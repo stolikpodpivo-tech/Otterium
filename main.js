@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-
+  
   // Where the "Download" buttons point (GitHub Release).
   const DOWNLOAD_URL = 'https://github.com/stolikpodpivo-tech/Otterium/releases/download/v0.1.0/Otterium_0.1.0_x64-setup.exe';
 
