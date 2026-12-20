@@ -13,6 +13,8 @@ mod model;
 #[cfg(desktop)]
 mod hotkeys;
 #[cfg(desktop)]
+mod tray;
+#[cfg(desktop)]
 mod passwords;
 #[cfg(desktop)]
 mod state;
@@ -77,6 +79,10 @@ pub fn run() {
             });
             #[cfg(desktop)]
             hotkeys::init(app.handle());
+            #[cfg(desktop)]
+            if let Err(e) = tray::init(app.handle()) {
+                eprintln!("tray icon failed: {e}");
+            }
             browser::start_housekeeping(app.handle().clone());
             default_browser::register_in_background();
 
@@ -148,6 +154,7 @@ pub fn run() {
             hotkeys::hotkeys_set,
             hotkeys::hotkeys_record,
             hotkeys::hotkeys_teach_discord,
+            tray::tray_update,
             default_browser::default_browser_status,
             default_browser::make_default_browser,
             updater::check_update,

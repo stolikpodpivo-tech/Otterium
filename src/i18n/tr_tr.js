@@ -20,5 +20,6 @@ OT_I18N.lang('tr_tr', [
 "Animasyonlar", "Sekmeler, menüler, paneller ve pencereler yumuşakça açılır",
 "Şifre yöneticisi", "Aç", "Kayıtlı şifreler ve diğer tarayıcılardan içe aktarma",
 "Kısayollar", "Her yerde çalışır, oyunlarda ve tarayıcı simge durumundayken bile", "Bas konuş (basılı tut)", "Mikrofon aç/kapat", "Ses aç/kapat", "Duraklat / oynat", "Sonraki parça", "Önceki parça", "Daha yüksek", "Daha alçak", "Ata", "Bir tuşa veya fare düğmesine basın…", "Kaldır", "Panelden kaldır", "Orta fare düğmesi", "Yan fare düğmesi 1", "Yan fare düğmesi 2", "Tuş başka bir eylemden taşındı", "Discord'da bas konuş nasıl ayarlanır", "Discord'da: Ayarlar → Ses ve Görüntü → Giriş Modu “Bas Konuş”.", "“Discord'a öğret”e tıklayın, ardından 4 saniye içinde Discord'da “Kısayol kaydet”e tıklayın.", "Discord'a öğret", "Şimdi Discord'da “Kısayol kaydet”e tıklayın", "“{name}” açık değil — yan panelde açın",
-"Güncellemeler", "Yeni sürüm olup olmadığını görmek için “Denetle”ye tıklayın", "Denetle", "Yükle", "Güncellemeleri otomatik denetle", "Otterium açılışta denetler ve yeni sürümü önerir", "Denetleniyor…", "En son sürümü kullanıyorsunuz", "Güncellemeler denetlenemedi: GitHub bağlantısı yok", "Güncelleme indirilemedi"
+"Güncellemeler", "Yeni sürüm olup olmadığını görmek için “Denetle”ye tıklayın", "Denetle", "Yükle", "Güncellemeleri otomatik denetle", "Otterium açılışta denetler ve yeni sürümü önerir", "Denetleniyor…", "En son sürümü kullanıyorsunuz", "Güncellemeler denetlenemedi: GitHub bağlantısı yok", "Güncelleme indirilemedi",
+"Otterium'u aç", "Otterium'dan çık"
 ]);

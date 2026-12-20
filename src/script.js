@@ -660,7 +660,18 @@
   /* ------------------------------------------------------------------
      New tab page: speed dial + wallpaper
      ------------------------------------------------------------------ */
+  /* Tray menu: quick-access sites and labels in the UI language. */
+  let trayTimer = 0;
+  function syncTray() {
+    clearTimeout(trayTimer);
+    trayTimer = setTimeout(() => call('tray_update', {
+      labels: { open: t('Открыть Otterium'), newTab: t('Новая вкладка'), settings: t('Настройки'), passwords: t('Менеджер паролей'), exit: t('Выйти из Otterium') },
+      sites: state.speedDial.map(s => ({ title: s.title || hostLabel(s.url) || s.url, url: s.url })),
+    }, { silent: true }), 300);
+  }
+
   function renderSpeedDial() {
+    syncTray();
     dom.speedDial.replaceChildren();
     const empty = !state.speedDial.length;
     dom.speedDial.classList.toggle('empty', empty);

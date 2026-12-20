@@ -22,5 +22,6 @@ OT_I18N.lang('vi_vn', [
 "Hiệu ứng động", "Thẻ, menu, bảng và cửa sổ xuất hiện mượt mà",
 "Trình quản lý mật khẩu", "Mở", "Mật khẩu đã lưu và nhập từ trình duyệt khác",
 "Phím tắt", "Hoạt động ở mọi nơi, kể cả trong game và khi thu nhỏ trình duyệt", "Nhấn để nói (giữ)", "Bật/tắt micrô", "Bật/tắt âm thanh", "Tạm dừng / phát", "Bài tiếp theo", "Bài trước", "To hơn", "Nhỏ hơn", "Gán", "Nhấn một phím hoặc nút chuột…", "Gỡ", "Gỡ khỏi bảng", "Nút giữa chuột", "Nút bên chuột 1", "Nút bên chuột 2", "Phím đã được chuyển từ thao tác khác", "Cách thiết lập nhấn để nói trong Discord", "Trong Discord: Cài đặt → Giọng nói & Video → Chế độ nhập “Nhấn để nói”.", "Nhấn “Dạy Discord”, rồi trong 4 giây nhấn “Ghi phím tắt” trong Discord.", "Dạy Discord", "Bây giờ nhấn “Ghi phím tắt” trong Discord", "“{name}” chưa mở — hãy mở trên bảng bên",
-"Cập nhật", "Nhấn “Kiểm tra” để xem có phiên bản mới không", "Kiểm tra", "Cài đặt", "Tự động kiểm tra cập nhật", "Otterium kiểm tra khi khởi động và đề xuất phiên bản mới", "Đang kiểm tra…", "Bạn đang dùng phiên bản mới nhất", "Không thể kiểm tra cập nhật: không kết nối được GitHub", "Không thể tải bản cập nhật"
+"Cập nhật", "Nhấn “Kiểm tra” để xem có phiên bản mới không", "Kiểm tra", "Cài đặt", "Tự động kiểm tra cập nhật", "Otterium kiểm tra khi khởi động và đề xuất phiên bản mới", "Đang kiểm tra…", "Bạn đang dùng phiên bản mới nhất", "Không thể kiểm tra cập nhật: không kết nối được GitHub", "Không thể tải bản cập nhật",
+"Mở Otterium", "Thoát Otterium"
 ]);
