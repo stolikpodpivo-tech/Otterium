@@ -10,7 +10,7 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use tauri::image::Image;
-use tauri::menu::{IconMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, IconMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -24,7 +24,13 @@ pub struct TrayLabels {
     new_tab: String,
     settings: String,
     passwords: String,
+    #[serde(default = "vpn_label")]
+    vpn: String,
     exit: String,
+}
+
+fn vpn_label() -> String {
+    "Otterium VPN".into()
 }
 
 #[derive(Deserialize, Clone)]
@@ -40,6 +46,7 @@ impl Default for TrayLabels {
             new_tab: "Новая вкладка".into(),
             settings: "Настройки".into(),
             passwords: "Менеджер паролей".into(),
+            vpn: vpn_label(),
             exit: "Выйти из Otterium".into(),
         }
     }
@@ -140,6 +147,8 @@ fn build_menu(app: &AppHandle, labels: &TrayLabels) -> tauri::Result<Menu<tauri:
     menu.append(&MenuItem::with_id(app, "settings", &labels.settings, true, None::<&str>)?)?;
     menu.append(&MenuItem::with_id(app, "passwords", &labels.passwords, true, None::<&str>)?)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
+    menu.append(&CheckMenuItem::with_id(app, "vpn", &labels.vpn, true, crate::vpn::is_on(), None::<&str>)?)?;
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&MenuItem::with_id(app, "exit", &labels.exit, true, None::<&str>)?)?;
     Ok(menu)
 }
@@ -163,6 +172,7 @@ fn on_menu(app: &AppHandle, id: &str) {
             app.exit(0);
         }
         "open" => show_main(app),
+        "vpn" => crate::vpn::toggle_from_tray(app),
         "new-tab" | "settings" | "passwords" => {
             show_main(app);
             let _ = app.emit_to("main", "menu-action", id);

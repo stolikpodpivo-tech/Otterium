@@ -1,0 +1,906 @@
+//! Otterium VPN: the browser's own traffic goes through the user's server
+//! (their own keys or subscription, the same links Happ, v2rayN and others
+//! take: vless://, vmess://, trojan://, ss://). Other programs are not
+//! affected.
+//!
+//! * The Xray core (open source, XTLS/Xray-core) is downloaded the first time
+//!   the user turns the VPN on, checked against its published SHA-256, and
+//!   kept in the local app data folder. The installer stays small.
+//! * At start, before any page exists, Otterium starts the core with a local
+//!   SOCKS port and hands WebView2 `--proxy-server` through
+//!   `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`, together with the browser's
+//!   usual arguments, so every page view gets the same settings. WebView2
+//!   cannot change the proxy while running, so turning the VPN on or off
+//!   restarts the browser (tabs come back).
+//! * The core runs in a Windows job object: it stops with the browser, even
+//!   if the browser crashes.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::AppHandle;
+
+const IDENTIFIER: &str = "com.otterium.browser";
+const FILE: &str = "vpn.json";
+const CORE_URL: &str = "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-windows-64.zip";
+const SUB_AGENT: &str = "v2rayN/7.0";
+const WAIT_ARG: &str = "--otterium-wait-pid=";
+const ENV_ARGS: &str = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Server {
+    id: String,
+    name: String,
+    uri: String,
+    /// Subscription it came from.
+    sub: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Sub {
+    id: String,
+    url: String,
+    name: String,
+    updated: i64,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct VpnFile {
+    enabled: bool,
+    direct_ru: bool,
+    selected: Option<String>,
+    servers: Vec<Server>,
+    subs: Vec<Sub>,
+}
+
+#[derive(Serialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+struct Status {
+    /// `off`, `on` or `error`.
+    state: String,
+    server: String,
+    error: String,
+}
+
+static STATUS: Mutex<Option<Status>> = Mutex::new(None);
+static FILE_LOCK: Mutex<()> = Mutex::new(());
+
+fn roaming_dir() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("APPDATA")?).join(IDENTIFIER))
+}
+fn core_dir() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(IDENTIFIER).join("xray"))
+}
+fn core_exe() -> Option<PathBuf> {
+    core_dir().map(|d| d.join("xray.exe"))
+}
+
+fn load() -> VpnFile {
+    roaming_dir()
+        .and_then(|d| std::fs::read(d.join(FILE)).ok())
+        .and_then(|raw| serde_json::from_slice(&raw).ok())
+        .unwrap_or_default()
+}
+
+fn save(f: &VpnFile) -> Result<(), String> {
+    let dir = roaming_dir().ok_or("Нет папки данных")?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let tmp = dir.join(format!("{FILE}.tmp"));
+    std::fs::write(&tmp, serde_json::to_vec_pretty(f).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, dir.join(FILE)).map_err(|e| e.to_string())
+}
+
+fn edit<T>(f: impl FnOnce(&mut VpnFile) -> Result<T, String>) -> Result<T, String> {
+    let _g = FILE_LOCK.lock().map_err(|_| "VPN недоступен".to_string())?;
+    let mut file = load();
+    let out = f(&mut file)?;
+    save(&file)?;
+    Ok(out)
+}
+
+fn new_id() -> String {
+    uuid::Uuid::new_v4().simple().to_string()[..10].to_string()
+}
+
+fn hidden(cmd: &mut std::process::Command) -> &mut std::process::Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    cmd
+}
+
+// ---------------------------------------------------------------------------
+// Share links -> Xray outbound
+// ---------------------------------------------------------------------------
+
+fn b64(s: &str) -> Option<Vec<u8>> {
+    let clean: String = s.trim().chars().filter(|c| !c.is_whitespace()).collect();
+    let clean = clean.replace('-', "+").replace('_', "/");
+    let clean = clean.trim_end_matches('=');
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = Vec::with_capacity(clean.len() * 3 / 4);
+    let (mut buf, mut bits) = (0u32, 0u32);
+    for c in clean.bytes() {
+        let v = T.iter().position(|&t| t == c)? as u32;
+        buf = (buf << 6) | v;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((buf >> bits) as u8);
+            buf &= (1 << bits) - 1;
+        }
+    }
+    Some(out)
+}
+
+fn pct(s: &str) -> String {
+    url::form_urlencoded::parse(format!("x={}", s.replace('+', "%2B")).as_bytes())
+        .next()
+        .map(|(_, v)| v.into_owned())
+        .unwrap_or_else(|| s.to_string())
+}
+
+struct Link {
+    name: String,
+    host: String,
+    port: u16,
+    outbound: Value,
+}
+
+type Params = std::collections::HashMap<String, String>;
+
+fn stream(net: &str, security: &str, p: &Params, host: &str) -> Value {
+    let get = |k: &str| p.get(k).cloned().unwrap_or_default();
+    let net = match net {
+        "" => "tcp",
+        "splithttp" => "xhttp",
+        other => other,
+    };
+    let mut s = json!({ "network": net, "security": if security.is_empty() { "none" } else { security } });
+    let sni = if get("sni").is_empty() { get("host") } else { get("sni") };
+    let fp = if get("fp").is_empty() { "chrome".to_string() } else { get("fp") };
+    match security {
+        "tls" => {
+            let mut tls = json!({ "serverName": if sni.is_empty() { host.to_string() } else { sni }, "fingerprint": fp });
+            let alpn = get("alpn");
+            if !alpn.is_empty() {
+                tls["alpn"] = json!(alpn.split(',').map(str::trim).collect::<Vec<_>>());
+            }
+            if matches!(get("allowInsecure").as_str(), "1" | "true") || matches!(get("insecure").as_str(), "1" | "true") {
+                tls["allowInsecure"] = json!(true);
+            }
+            s["tlsSettings"] = tls;
+        }
+        "reality" => {
+            s["realitySettings"] = json!({
+                "serverName": sni, "fingerprint": fp, "publicKey": get("pbk"),
+                "shortId": get("sid"), "spiderX": get("spx"),
+            });
+        }
+        _ => {}
+    }
+    let path = if get("path").is_empty() { "/".to_string() } else { get("path") };
+    let h = get("host");
+    match net {
+        "ws" => s["wsSettings"] = json!({ "path": path, "host": h }),
+        "httpupgrade" => s["httpupgradeSettings"] = json!({ "path": path, "host": h }),
+        "grpc" => {
+            s["grpcSettings"] = json!({ "serviceName": get("serviceName"), "multiMode": get("mode") == "multi" })
+        }
+        "xhttp" => {
+            let mode = if get("mode").is_empty() { "auto".to_string() } else { get("mode") };
+            s["xhttpSettings"] = json!({ "path": path, "host": h, "mode": mode });
+        }
+        "tcp" if get("headerType") == "http" => {
+            s["tcpSettings"] = json!({ "header": { "type": "http", "request": {
+                "path": [path], "headers": { "Host": if h.is_empty() { vec![] } else { vec![h] } } } } });
+        }
+        _ => {}
+    }
+    s
+}
+
+fn params(u: &url::Url) -> Params {
+    u.query_pairs().map(|(k, v)| (k.into_owned(), v.into_owned())).collect()
+}
+
+fn frag_name(u: &url::Url, host: &str) -> String {
+    u.fragment().map(pct).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| host.to_string())
+}
+
+fn parse_link(raw: &str) -> Option<Link> {
+    let raw = raw.trim();
+    let scheme = raw.split("://").next()?.to_ascii_lowercase();
+    match scheme.as_str() {
+        "vless" | "trojan" => {
+            let u = url::Url::parse(raw).ok()?;
+            let host = u.host_str()?.trim_matches(['[', ']']).to_string();
+            let port = u.port()?;
+            let user = pct(u.username());
+            if user.is_empty() {
+                return None;
+            }
+            let p = params(&u);
+            let get = |k: &str| p.get(k).cloned().unwrap_or_default();
+            let default_sec = if scheme == "trojan" { "tls" } else { "none" };
+            let sec = if get("security").is_empty() { default_sec.to_string() } else { get("security") };
+            let stream = stream(&get("type"), &sec, &p, &host);
+            let outbound = if scheme == "vless" {
+                let enc = if get("encryption").is_empty() { "none".to_string() } else { get("encryption") };
+                json!({ "protocol": "vless", "settings": { "vnext": [{ "address": host, "port": port,
+                    "users": [{ "id": user, "encryption": enc, "flow": get("flow") }] }] }, "streamSettings": stream })
+            } else {
+                json!({ "protocol": "trojan", "settings": { "servers": [{ "address": host, "port": port, "password": user }] },
+                    "streamSettings": stream })
+            };
+            Some(Link { name: frag_name(&u, &host), host, port, outbound })
+        }
+        "vmess" => {
+            let body = raw.splitn(2, "://").nth(1)?;
+            let body = body.split('#').next()?;
+            let v: Value = serde_json::from_slice(&b64(body)?).ok()?;
+            let s = |k: &str| match &v[k] {
+                Value::String(x) => x.clone(),
+                Value::Number(n) => n.to_string(),
+                _ => String::new(),
+            };
+            let host = s("add");
+            let port: u16 = s("port").parse().ok()?;
+            if host.is_empty() || s("id").is_empty() {
+                return None;
+            }
+            let mut p = Params::new();
+            for (k, key) in [("sni", "sni"), ("host", "host"), ("path", "path"), ("alpn", "alpn"), ("fp", "fp"), ("headerType", "type")] {
+                p.insert(k.to_string(), s(key));
+            }
+            if s("net") == "grpc" {
+                p.insert("serviceName".into(), s("path"));
+            }
+            let sec = if s("tls") == "tls" { "tls" } else { "none" };
+            let stream = stream(&s("net"), sec, &p, &host);
+            let scy = if s("scy").is_empty() { "auto".to_string() } else { s("scy") };
+            let aid: u32 = s("aid").parse().unwrap_or(0);
+            let name = if s("ps").trim().is_empty() { host.clone() } else { s("ps") };
+            let outbound = json!({ "protocol": "vmess", "settings": { "vnext": [{ "address": host, "port": port,
+                "users": [{ "id": s("id"), "alterId": aid, "security": scy }] }] }, "streamSettings": stream });
+            Some(Link { name, host, port, outbound })
+        }
+        "ss" => {
+            let rest = raw.splitn(2, "://").nth(1)?;
+            let (rest, name) = match rest.split_once('#') {
+                Some((r, n)) => (r, pct(n)),
+                None => (rest, String::new()),
+            };
+            let rest = rest.split(['?', '/']).next()?;
+            // SIP002: userinfo@host:port, or legacy: base64(method:password@host:port).
+            let (userinfo, hostport) = match rest.rsplit_once('@') {
+                Some((ui, hp)) => (
+                    b64(ui).and_then(|b| String::from_utf8(b).ok()).filter(|s| s.contains(':')).unwrap_or_else(|| pct(ui)),
+                    hp.to_string(),
+                ),
+                None => {
+                    let dec = String::from_utf8(b64(rest)?).ok()?;
+                    let (ui, hp) = dec.rsplit_once('@')?;
+                    (ui.to_string(), hp.to_string())
+                }
+            };
+            let (method, password) = userinfo.split_once(':')?;
+            let (host, port) = hostport.rsplit_once(':')?;
+            let host = host.trim_matches(['[', ']']).to_string();
+            let port: u16 = port.parse().ok()?;
+            let outbound = json!({ "protocol": "shadowsocks", "settings": { "servers": [{ "address": host, "port": port,
+                "method": method, "password": password }] } });
+            let name = if name.trim().is_empty() { host.clone() } else { name };
+            Some(Link { name, host, port, outbound })
+        }
+        _ => None,
+    }
+}
+
+/// Links from a subscription body: base64 of a link list, or the plain list.
+fn links_in(text: &str) -> Vec<String> {
+    let plain = if text.contains("://") {
+        text.to_string()
+    } else {
+        b64(text).and_then(|b| String::from_utf8(b).ok()).unwrap_or_default()
+    };
+    plain.lines().map(str::trim).filter(|l| parse_link(l).is_some()).map(String::from).collect()
+}
+
+fn config(server: &Server, port: u16, direct_ru: bool) -> Option<Value> {
+    let link = parse_link(&server.uri)?;
+    let mut proxy = link.outbound;
+    proxy["tag"] = json!("proxy");
+    let mut rules = vec![json!({ "type": "field", "ip": ["geoip:private"], "outboundTag": "direct" })];
+    if direct_ru {
+        rules.push(json!({ "type": "field", "domain": ["domain:ru", "domain:su", "domain:xn--p1ai", "geosite:category-ru"], "outboundTag": "direct" }));
+        rules.push(json!({ "type": "field", "ip": ["geoip:ru"], "outboundTag": "direct" }));
+    }
+    Some(json!({
+        "log": { "loglevel": "warning" },
+        "inbounds": [{ "tag": "in", "listen": "127.0.0.1", "port": port, "protocol": "socks",
+            "settings": { "udp": true, "auth": "noauth" },
+            "sniffing": { "enabled": true, "destOverride": ["http", "tls", "quic"], "routeOnly": true } }],
+        "outbounds": [proxy, { "protocol": "freedom", "tag": "direct" }, { "protocol": "blackhole", "tag": "block" }],
+        "routing": { "domainStrategy": "AsIs", "rules": rules },
+    }))
+}
+
+// ---------------------------------------------------------------------------
+// Core process
+// ---------------------------------------------------------------------------
+
+#[cfg(windows)]
+fn kill_with_browser(child: &std::process::Child) {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::JobObjects::*;
+    unsafe {
+        let Ok(job) = CreateJobObjectW(None, None) else { return };
+        let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let _ = SetInformationJobObject(
+            job,
+            JobObjectExtendedLimitInformation,
+            &info as *const _ as *const std::ffi::c_void,
+            std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        );
+        let _ = AssignProcessToJobObject(job, HANDLE(child.as_raw_handle()));
+        // The job handle stays open for the browser's lifetime on purpose.
+    }
+}
+#[cfg(not(windows))]
+fn kill_with_browser(_: &std::process::Child) {}
+
+fn free_port() -> Option<u16> {
+    std::net::TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok().map(|a| a.port())
+}
+
+fn set_status(state: &str, server: &str, error: &str) {
+    if let Ok(mut s) = STATUS.lock() {
+        *s = Some(Status { state: state.into(), server: server.into(), error: error.into() });
+    }
+}
+
+/// Checks a config with the core itself (`xray run -test`).
+fn test_config(exe: &Path, cfg: &Path) -> Result<(), String> {
+    let out = hidden(&mut std::process::Command::new(exe))
+        .args(["run", "-test", "-c"])
+        .arg(cfg)
+        .current_dir(exe.parent().unwrap_or(Path::new(".")))
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
+    let line = text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
+    Err(line.chars().take(200).collect())
+}
+
+/// Called before the browser starts: waits for a previous copy that is
+/// restarting, then starts the VPN when it is on.
+pub fn prepare() {
+    // Never reuse a proxy address inherited from the copy that restarted us.
+    std::env::remove_var(ENV_ARGS);
+    // A restart (VPN on/off) waits for the old copy to close first.
+    if let Some(pid) = std::env::args().find_map(|a| a.strip_prefix(WAIT_ARG).and_then(|p| p.parse::<u32>().ok())) {
+        wait_for_exit(pid);
+    }
+    let file = load();
+    if !file.enabled {
+        set_status("off", "", "");
+        return;
+    }
+    let Some(server) = file.servers.iter().find(|s| Some(&s.id) == file.selected.as_ref()).cloned() else {
+        set_status("error", "", "Не выбран сервер");
+        return;
+    };
+    match start_core(&server, file.direct_ru) {
+        Ok(port) => {
+            let args = format!(
+                "{} --proxy-server=socks5://127.0.0.1:{port} --force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+                crate::browser::BROWSER_ARGS
+            );
+            std::env::set_var(ENV_ARGS, args);
+            set_status("on", &server.name, "");
+        }
+        Err(e) => set_status("error", &server.name, &e),
+    }
+}
+
+fn start_core(server: &Server, direct_ru: bool) -> Result<u16, String> {
+    let exe = core_exe().filter(|p| p.exists()).ok_or("Ядро VPN не установлено")?;
+    let port = free_port().ok_or("Нет свободного порта")?;
+    let cfg = config(server, port, direct_ru).ok_or("Ключ сервера не распознан")?;
+    let path = exe.with_file_name("otterium.json");
+    std::fs::write(&path, serde_json::to_vec_pretty(&cfg).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let child = hidden(&mut std::process::Command::new(&exe))
+        .args(["run", "-c"])
+        .arg(&path)
+        .current_dir(exe.parent().unwrap_or(Path::new(".")))
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| format!("Не удалось запустить ядро VPN: {e}"))?;
+    kill_with_browser(&child);
+    let mut child = child;
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(4) {
+        if std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_millis(200)).is_ok() {
+            std::mem::forget(child);
+            return Ok(port);
+        }
+        if let Ok(Some(_)) = child.try_wait() {
+            return Err(test_config(&exe, &path).err().unwrap_or_else(|| "Ядро VPN остановилось".into()));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let _ = child.kill();
+    Err("Ядро VPN не ответило".into())
+}
+
+#[cfg(windows)]
+fn wait_for_exit(pid: u32) {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE};
+    unsafe {
+        if let Ok(h) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
+            let _ = WaitForSingleObject(h, 15_000);
+            let _ = CloseHandle(h);
+        }
+    }
+}
+#[cfg(not(windows))]
+fn wait_for_exit(_: u32) {}
+
+/// Starts a new copy of the browser (after this one closes) and closes this one.
+fn restart(app: &AppHandle) -> Result<(), String> {
+    crate::browser::persist_session(app);
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    std::process::Command::new(exe)
+        .env_remove(ENV_ARGS)
+        .arg(format!("{WAIT_ARG}{}", std::process::id()))
+        .spawn()
+        .map_err(|e| format!("Не удалось перезапустить браузер: {e}"))?;
+    app.exit(0);
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Commands
+// ---------------------------------------------------------------------------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ServerView {
+    id: String,
+    name: String,
+    proto: String,
+    host: String,
+    port: u16,
+    sub: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VpnState {
+    enabled: bool,
+    direct_ru: bool,
+    selected: Option<String>,
+    servers: Vec<ServerView>,
+    subs: Vec<Sub>,
+    status: Status,
+    core_installed: bool,
+}
+
+fn state() -> VpnState {
+    let f = load();
+    let servers = f
+        .servers
+        .iter()
+        .map(|s| {
+            let l = parse_link(&s.uri);
+            ServerView {
+                id: s.id.clone(),
+                name: s.name.clone(),
+                proto: s.uri.split("://").next().unwrap_or("").to_ascii_uppercase(),
+                host: l.as_ref().map(|l| l.host.clone()).unwrap_or_default(),
+                port: l.map(|l| l.port).unwrap_or(0),
+                sub: s.sub.clone(),
+            }
+        })
+        .collect();
+    VpnState {
+        enabled: f.enabled,
+        direct_ru: f.direct_ru,
+        selected: f.selected,
+        servers,
+        subs: f.subs,
+        status: STATUS.lock().ok().and_then(|s| s.clone()).unwrap_or_else(|| Status { state: "off".into(), ..Default::default() }),
+        core_installed: core_exe().is_some_and(|p| p.exists()),
+    }
+}
+
+#[tauri::command]
+pub fn vpn_state() -> VpnState {
+    state()
+}
+
+fn fetch_sub(url: &str) -> Result<(Vec<String>, String), String> {
+    let out = hidden(&mut std::process::Command::new("curl.exe"))
+        .args(["-s", "-f", "-L", "--max-time", "20", "-A", SUB_AGENT, "-D", "-"])
+        .arg(url)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err("Не удалось загрузить подписку".into());
+    }
+    let text = String::from_utf8_lossy(&out.stdout).to_string();
+    // Headers of the last response, then the body.
+    let (head, body) = match text.rfind("\r\n\r\n") {
+        Some(i) if text[..i].contains("HTTP/") => (text[..i].to_string(), text[i + 4..].to_string()),
+        _ => (String::new(), text),
+    };
+    let mut title = String::new();
+    for line in head.lines() {
+        if let Some(v) = line.strip_prefix("profile-title:").or_else(|| line.strip_prefix("Profile-Title:")) {
+            let v = v.trim();
+            title = v
+                .strip_prefix("base64:")
+                .and_then(|b| b64(b).and_then(|x| String::from_utf8(x).ok()))
+                .unwrap_or_else(|| v.to_string());
+        }
+    }
+    let links = links_in(&body);
+    if links.is_empty() {
+        return Err("В подписке нет поддерживаемых серверов".into());
+    }
+    Ok((links, title))
+}
+
+fn apply_sub(f: &mut VpnFile, sub_id: &str, links: Vec<String>) {
+    let selected_uri = f.selected.as_ref().and_then(|id| f.servers.iter().find(|s| &s.id == id)).map(|s| s.uri.clone());
+    f.servers.retain(|s| s.sub.as_deref() != Some(sub_id));
+    for uri in links {
+        if f.servers.iter().any(|s| s.uri == uri) {
+            continue;
+        }
+        let name = parse_link(&uri).map(|l| l.name).unwrap_or_default();
+        let id = new_id();
+        if selected_uri.as_deref() == Some(uri.as_str()) {
+            f.selected = Some(id.clone());
+        }
+        f.servers.push(Server { id, name, uri, sub: Some(sub_id.to_string()) });
+    }
+}
+
+/// Adds a subscription address or one or more keys. Returns how many servers
+/// were added.
+#[tauri::command(async)]
+pub fn vpn_add(text: String) -> Result<usize, String> {
+    let text = text.trim().to_string();
+    if text.starts_with("http://") || text.starts_with("https://") {
+        let (links, title) = fetch_sub(&text)?;
+        let count = links.len();
+        edit(|f| {
+            let id = match f.subs.iter().find(|s| s.url == text) {
+                Some(s) => s.id.clone(),
+                None => {
+                    let id = new_id();
+                    let name = if title.is_empty() {
+                        url::Url::parse(&text).ok().and_then(|u| u.host_str().map(String::from)).unwrap_or_default()
+                    } else {
+                        title.clone()
+                    };
+                    f.subs.push(Sub { id: id.clone(), url: text.clone(), name, updated: 0 });
+                    id
+                }
+            };
+            if let Some(s) = f.subs.iter_mut().find(|s| s.id == id) {
+                s.updated = chrono::Utc::now().timestamp();
+            }
+            apply_sub(f, &id, links);
+            if f.selected.is_none() {
+                f.selected = f.servers.first().map(|s| s.id.clone());
+            }
+            Ok(count)
+        })
+    } else {
+        let links = links_in(&text);
+        if links.is_empty() {
+            return Err("Не похоже на ключ VPN. Нужна ссылка vless://, vmess://, trojan://, ss:// или адрес подписки".into());
+        }
+        edit(|f| {
+            let mut n = 0;
+            for uri in links {
+                if f.servers.iter().any(|s| s.uri == uri) {
+                    continue;
+                }
+                let name = parse_link(&uri).map(|l| l.name).unwrap_or_default();
+                f.servers.push(Server { id: new_id(), name, uri, sub: None });
+                n += 1;
+            }
+            if f.selected.is_none() {
+                f.selected = f.servers.first().map(|s| s.id.clone());
+            }
+            Ok(n)
+        })
+    }
+}
+
+#[tauri::command(async)]
+pub fn vpn_refresh() -> Result<usize, String> {
+    let subs = load().subs;
+    let mut total = 0;
+    let mut last_err = None;
+    for s in subs {
+        match fetch_sub(&s.url) {
+            Ok((links, _)) => {
+                total += links.len();
+                edit(|f| {
+                    apply_sub(f, &s.id, links);
+                    if let Some(x) = f.subs.iter_mut().find(|x| x.id == s.id) {
+                        x.updated = chrono::Utc::now().timestamp();
+                    }
+                    Ok(())
+                })?;
+            }
+            Err(e) => last_err = Some(e),
+        }
+    }
+    match (total, last_err) {
+        (0, Some(e)) => Err(e),
+        _ => Ok(total),
+    }
+}
+
+#[tauri::command]
+pub fn vpn_remove(id: String) -> Result<(), String> {
+    edit(|f| {
+        f.servers.retain(|s| s.id != id);
+        if f.subs.iter().any(|s| s.id == id) {
+            f.subs.retain(|s| s.id != id);
+            f.servers.retain(|s| s.sub.as_deref() != Some(id.as_str()));
+        }
+        if f.selected.as_ref().is_some_and(|sel| !f.servers.iter().any(|s| &s.id == sel)) {
+            f.selected = f.servers.first().map(|s| s.id.clone());
+        }
+        Ok(())
+    })
+}
+
+/// Picks a server; while the VPN is on the browser restarts to use it.
+#[tauri::command(async)]
+pub fn vpn_select(app: AppHandle, id: String) -> Result<bool, String> {
+    let enabled = edit(|f| {
+        if !f.servers.iter().any(|s| s.id == id) {
+            return Err("Сервер не найден".into());
+        }
+        f.selected = Some(id.clone());
+        Ok(f.enabled)
+    })?;
+    if enabled {
+        check_selected()?;
+        restart(&app)?;
+    }
+    Ok(enabled)
+}
+
+#[tauri::command(async)]
+pub fn vpn_set_direct_ru(app: AppHandle, on: bool) -> Result<bool, String> {
+    let enabled = edit(|f| {
+        f.direct_ru = on;
+        Ok(f.enabled)
+    })?;
+    if enabled {
+        check_selected()?;
+        restart(&app)?;
+    }
+    Ok(enabled)
+}
+
+/// Builds and tests the config of the selected server.
+fn check_selected() -> Result<(), String> {
+    let f = load();
+    let server = f.servers.iter().find(|s| Some(&s.id) == f.selected.as_ref()).ok_or("Выберите сервер")?;
+    let exe = core_exe().filter(|p| p.exists()).ok_or("Ядро VPN не установлено")?;
+    let cfg = config(server, free_port().unwrap_or(10808), f.direct_ru).ok_or("Ключ сервера не распознан")?;
+    let path = exe.with_file_name("otterium-test.json");
+    std::fs::write(&path, serde_json::to_vec(&cfg).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let r = test_config(&exe, &path);
+    let _ = std::fs::remove_file(&path);
+    r.map_err(|e| format!("Сервер не подходит: {e}"))
+}
+
+/// Turns the VPN on or off; the browser restarts.
+#[tauri::command(async)]
+pub fn vpn_connect(app: AppHandle, on: bool) -> Result<(), String> {
+    if on {
+        if !core_exe().is_some_and(|p| p.exists()) {
+            install_core()?;
+        }
+        check_selected()?;
+    }
+    edit(|f| {
+        f.enabled = on;
+        Ok(())
+    })?;
+    restart(&app)
+}
+
+/// Measures how fast each server answers (TCP connect time, in ms).
+#[tauri::command(async)]
+pub fn vpn_ping() -> Vec<(String, Option<u32>)> {
+    let f = load();
+    let handles: Vec<_> = f
+        .servers
+        .into_iter()
+        .map(|s| {
+            std::thread::spawn(move || {
+                let ms = parse_link(&s.uri).and_then(|l| {
+                    use std::net::ToSocketAddrs;
+                    let addr = (l.host.as_str(), l.port).to_socket_addrs().ok()?.next()?;
+                    let t = Instant::now();
+                    std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(3)).ok()?;
+                    Some(t.elapsed().as_millis() as u32)
+                });
+                (s.id, ms)
+            })
+        })
+        .collect();
+    handles.into_iter().filter_map(|h| h.join().ok()).collect()
+}
+
+/// Downloads the Xray core and checks it against the published SHA-256.
+fn install_core() -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    let dir = core_dir().ok_or("Нет папки данных")?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let zip = dir.join("core.zip");
+    let ok = hidden(&mut std::process::Command::new("curl.exe"))
+        .args(["-s", "-f", "-L", "--max-time", "300", "-o"])
+        .arg(&zip)
+        .arg(CORE_URL)
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    if !ok {
+        let _ = std::fs::remove_file(&zip);
+        return Err("Не удалось скачать ядро VPN".into());
+    }
+    let dgst = hidden(&mut std::process::Command::new("curl.exe"))
+        .args(["-s", "-f", "-L", "--max-time", "30"])
+        .arg(format!("{CORE_URL}.dgst"))
+        .output()
+        .map_err(|e| e.to_string())?;
+    let expected = String::from_utf8_lossy(&dgst.stdout)
+        .lines()
+        .find_map(|l| l.strip_prefix("SHA2-256=").map(|h| h.trim().to_ascii_lowercase()))
+        .ok_or("Не удалось проверить ядро VPN")?;
+    let bytes = std::fs::read(&zip).map_err(|e| e.to_string())?;
+    let actual: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
+    if actual != expected {
+        let _ = std::fs::remove_file(&zip);
+        return Err("Ядро VPN повреждено при скачивании, попробуйте ещё раз".into());
+    }
+    let tar = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into()))
+        .join("System32")
+        .join("tar.exe");
+    let ok = hidden(&mut std::process::Command::new(tar))
+        .args(["-xf"])
+        .arg(&zip)
+        .args(["-C"])
+        .arg(&dir)
+        .args(["xray.exe", "geoip.dat", "geosite.dat", "LICENSE"])
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    let _ = std::fs::remove_file(&zip);
+    if !ok || !dir.join("xray.exe").exists() {
+        return Err("Не удалось распаковать ядро VPN".into());
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn vpn_install_core() -> Result<(), String> {
+    install_core()
+}
+
+/// For the tray: turn on/off from the menu.
+pub fn toggle_from_tray(app: &AppHandle) {
+    let file = load();
+    let on = !file.enabled;
+    if on && file.servers.is_empty() {
+        // Nothing to connect to yet: open the VPN window.
+        crate::tray::show_main(app);
+        let _ = tauri::Emitter::emit_to(app, "main", "menu-action", "vpn");
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(e) = vpn_connect(app.clone(), on) {
+            crate::tray::show_main(&app);
+            let _ = tauri::Emitter::emit_to(&app, "main", "vpn-error", e);
+        }
+    });
+}
+
+pub fn is_on() -> bool {
+    STATUS.lock().ok().and_then(|s| s.as_ref().map(|s| s.state == "on")).unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn links() {
+        let v = parse_link("vless://11111111-2222-3333-4444-555555555555@example.com:443?type=tcp&security=reality&sni=www.microsoft.com&fp=chrome&pbk=abc&sid=12&flow=xtls-rprx-vision#My%20server").unwrap();
+        assert_eq!(v.name, "My server");
+        assert_eq!(v.port, 443);
+        assert_eq!(v.outbound["streamSettings"]["realitySettings"]["publicKey"], "abc");
+        assert_eq!(v.outbound["settings"]["vnext"][0]["users"][0]["flow"], "xtls-rprx-vision");
+
+        let t = parse_link("trojan://pass@t.example.com:443?type=ws&path=%2Fws&host=t.example.com#Tro").unwrap();
+        assert_eq!(t.outbound["streamSettings"]["security"], "tls");
+        assert_eq!(t.outbound["streamSettings"]["wsSettings"]["path"], "/ws");
+
+        // ss://base64(aes-256-gcm:secret)@1.2.3.4:8388#SS
+        let s = parse_link("ss://YWVzLTI1Ni1nY206c2VjcmV0@1.2.3.4:8388#SS").unwrap();
+        assert_eq!(s.outbound["settings"]["servers"][0]["method"], "aes-256-gcm");
+        assert_eq!(s.outbound["settings"]["servers"][0]["password"], "secret");
+
+        // vmess with base64 JSON
+        let js = r#"{"v":"2","ps":"VM","add":"v.example.com","port":"443","id":"11111111-2222-3333-4444-555555555555","aid":"0","net":"ws","type":"none","host":"v.example.com","path":"/p","tls":"tls"}"#;
+        const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut enc = String::new();
+        for chunk in js.as_bytes().chunks(3) {
+            let b = [chunk[0], *chunk.get(1).unwrap_or(&0), *chunk.get(2).unwrap_or(&0)];
+            let n = (b[0] as u32) << 16 | (b[1] as u32) << 8 | b[2] as u32;
+            for i in 0..4 {
+                if i <= chunk.len() {
+                    enc.push(T[((n >> (18 - 6 * i)) & 63) as usize] as char);
+                } else {
+                    enc.push('=');
+                }
+            }
+        }
+        let m = parse_link(&format!("vmess://{enc}")).unwrap();
+        assert_eq!(m.name, "VM");
+        assert_eq!(m.outbound["streamSettings"]["wsSettings"]["path"], "/p");
+
+        assert!(parse_link("hello").is_none());
+        assert_eq!(links_in(&format!("vless://u@h.com:1#a\nnot a link\nss://YWVzLTI1Ni1nY206c2VjcmV0@1.2.3.4:8388")).len(), 2);
+    }
+
+    /// Writes configs for every kind of link so the real core can test them
+    /// (`OTTERIUM_XRAY_TEST_DIR`).
+    #[test]
+    fn write_sample_configs() {
+        let Some(dir) = std::env::var_os("OTTERIUM_XRAY_TEST_DIR") else { return };
+        let samples = [
+            "vless://11111111-2222-3333-4444-555555555555@example.com:443?type=tcp&security=reality&sni=www.microsoft.com&fp=chrome&pbk=Z84J2IelR9ch3k8VtlVhhs5ycBUlXA7wHBWcBrjqnAw&sid=12&flow=xtls-rprx-vision#R",
+            "vless://11111111-2222-3333-4444-555555555555@example.com:443?type=xhttp&security=tls&sni=example.com&path=%2Fx#X",
+            "vless://11111111-2222-3333-4444-555555555555@example.com:443?type=grpc&security=tls&serviceName=g#G",
+            "trojan://pass@t.example.com:443?type=ws&path=%2Fws&host=t.example.com#Tro",
+            "ss://YWVzLTI1Ni1nY206c2VjcmV0@1.2.3.4:8388#SS",
+        ];
+        for (i, uri) in samples.iter().enumerate() {
+            let s = Server { id: i.to_string(), name: String::new(), uri: uri.to_string(), sub: None };
+            for ru in [false, true] {
+                let cfg = config(&s, 10808, ru).unwrap();
+                std::fs::write(Path::new(&dir).join(format!("c{i}_{ru}.json")), serde_json::to_vec_pretty(&cfg).unwrap()).unwrap();
+            }
+        }
+    }
+}

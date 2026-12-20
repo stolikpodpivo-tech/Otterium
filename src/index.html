@@ -123,6 +123,9 @@
           </form>
 
           <div class="nav-right">
+            <button class="vpn-pill hidden" id="btn-vpn" type="button" title="Otterium VPN" aria-label="Otterium VPN">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z"/></svg><span>VPN</span>
+            </button>
             <button class="icon-btn" id="btn-menu" type="button" title="Меню" aria-label="Открыть меню">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
             </button>
@@ -440,6 +443,42 @@
   </template>
 
   <!-- Password manager: its own window, opened from the menu or Settings -->
+  <template id="tmpl-vpn">
+    <div class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal vpn-modal">
+        <div class="modal-head">
+          <div class="pw-title"><span class="pw-title-icon vpn-title-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m9 12 2 2 4-4"/></svg></span><div><h3>Otterium VPN</h3><p>Через VPN идёт только браузер, остальные программы работают как обычно</p></div></div>
+          <button class="icon-btn modal-close" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="vpn-hero">
+          <button class="vpn-power" id="vpn-power" type="button" aria-label="Включить VPN">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
+          </button>
+          <div class="vpn-status">
+            <div class="vpn-state" id="vpn-state">Отключён</div>
+            <div class="vpn-sub" id="vpn-sub"></div>
+          </div>
+        </div>
+        <form class="vpn-add" id="vpn-add">
+          <input class="text-input" id="vpn-input" type="text" placeholder="Вставьте ключ (vless://, vmess://, trojan://, ss://) или ссылку на подписку" aria-label="Ключ или подписка" autocomplete="off" spellcheck="false">
+          <button class="btn btn-primary btn-sm" type="submit">Добавить</button>
+        </form>
+        <div class="vpn-tools">
+          <span class="vpn-count" id="vpn-count"></span>
+          <button class="btn btn-sm" id="vpn-ping" type="button">Проверить пинг</button>
+          <button class="btn btn-sm" id="vpn-refresh" type="button">Обновить подписки</button>
+        </div>
+        <div class="vpn-list" id="vpn-list"></div>
+        <div class="pw-foot vpn-foot">
+          <div>
+            <div class="setting-label">Российские сайты напрямую</div>
+            <div class="setting-desc">Сайты в зонах .ru, .su, .рф и российские адреса открываются без VPN</div>
+          </div>
+          <button class="toggle" id="vpn-ru" type="button" role="switch" aria-label="Российские сайты напрямую"></button>
+        </div>
+      </div>
+    </div>
+  </template>
   <template id="tmpl-hotkeys">
     <div class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal hk-modal">

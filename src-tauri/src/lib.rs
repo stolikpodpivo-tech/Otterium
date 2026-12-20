@@ -15,6 +15,8 @@ mod hotkeys;
 #[cfg(desktop)]
 mod tray;
 #[cfg(desktop)]
+mod vpn;
+#[cfg(desktop)]
 mod passwords;
 #[cfg(desktop)]
 mod state;
@@ -40,6 +42,8 @@ pub fn run() {
 
 #[cfg(desktop)]
 pub fn run() {
+    // Otterium VPN must be up before the first page view exists.
+    vpn::prepare();
     default_browser::set_launch_urls(default_browser::urls_from_args(std::env::args()));
     tauri::Builder::default()
         // A second launch (a link clicked in another app) hands its links to
@@ -155,6 +159,15 @@ pub fn run() {
             hotkeys::hotkeys_record,
             hotkeys::hotkeys_teach_discord,
             tray::tray_update,
+            vpn::vpn_state,
+            vpn::vpn_add,
+            vpn::vpn_refresh,
+            vpn::vpn_remove,
+            vpn::vpn_select,
+            vpn::vpn_set_direct_ru,
+            vpn::vpn_connect,
+            vpn::vpn_ping,
+            vpn::vpn_install_core,
             default_browser::default_browser_status,
             default_browser::make_default_browser,
             updater::check_update,

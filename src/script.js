@@ -428,6 +428,7 @@
     if (a === 'print') return call('print_page');
     if (a === 'settings') return navigate('otterium://settings');
     if (a === 'passwords') return openPasswordManager();
+    if (a === 'vpn') return openVpn();
     if (a === 'about') {
       await navigate('otterium://settings');
       setTimeout(() => $('#set-about')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 220);
@@ -1638,6 +1639,168 @@
     };
   }
 
+  // ---------------------------------------------------------------------------
+  // Otterium VPN (the user's own keys or subscription; only the browser uses it)
+  // ---------------------------------------------------------------------------
+  let vpnPings = {};
+  async function refreshVpnBadge() {
+    const st = await call('vpn_state', {}, { silent: true });
+    const pill = $('#btn-vpn');
+    if (!st || !pill) return st;
+    const s = st.status || {};
+    pill.classList.toggle('hidden', !(st.enabled || s.state === 'error'));
+    pill.classList.toggle('on', s.state === 'on');
+    pill.classList.toggle('error', s.state === 'error');
+    pill.title = s.state === 'on' ? t('VPN включён · {name}', { name: s.server }) : s.state === 'error' ? t('VPN не подключился: {e}', { e: s.error }) : 'Otterium VPN';
+    return st;
+  }
+
+  function openVpn() {
+    if ($('#vpn-list')) return;
+    const node = $('#tmpl-vpn').content.firstElementChild.cloneNode(true);
+    if (window.OT_I18N) window.OT_I18N.translate(node);
+    document.body.appendChild(node);
+    call('set_overlay', { open: true }, { silent: true });
+    const close = () => { node.remove(); if (!document.querySelector('.modal-backdrop')) call('set_overlay', { open: false }, { silent: true }); };
+    node.querySelector('.modal-close').onclick = close;
+    node.onclick = (e) => { if (e.target === node) close(); };
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.querySelector('.modal-backdrop .confirm-ok')) { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    const $n = (sel) => node.querySelector(sel);
+    let st = null, busy = false;
+
+    const setBusy = (text) => {
+      busy = !!text;
+      node.classList.toggle('vpn-busy', busy);
+      if (text) { $n('#vpn-state').textContent = text; $n('#vpn-sub').textContent = t('Браузер перезапустится, вкладки откроются снова'); }
+    };
+
+    const draw = () => {
+      const s = (st && st.status) || {};
+      const on = !!(st && st.enabled && s.state === 'on');
+      const hero = $n('.vpn-hero');
+      hero.classList.toggle('on', on);
+      hero.classList.toggle('error', s.state === 'error');
+      $n('#vpn-power').setAttribute('aria-label', on ? t('Выключить VPN') : t('Включить VPN'));
+      if (!busy) {
+        $n('#vpn-state').textContent = on ? t('Подключён') : s.state === 'error' ? t('Не подключился') : t('Отключён');
+        const sel = st && st.servers.find(x => x.id === st.selected);
+        $n('#vpn-sub').textContent = on ? s.server
+          : s.state === 'error' ? s.error
+          : sel ? t('Сервер: {name}', { name: sel.name }) : t('Добавьте ключ или подписку');
+      }
+      $n('#vpn-ru').classList.toggle('on', !!(st && st.directRu));
+      const list = $n('#vpn-list');
+      list.replaceChildren();
+      const servers = (st && st.servers) || [];
+      $n('#vpn-count').textContent = servers.length ? t('Серверов: {n}', { n: servers.length }) : '';
+      $n('#vpn-refresh').classList.toggle('hidden', !(st && st.subs.length));
+      $n('#vpn-ping').classList.toggle('hidden', !servers.length);
+      if (!servers.length) {
+        list.appendChild(el('div', 'vpn-empty', t('Здесь появятся серверы из ваших ключей и подписок')));
+        return;
+      }
+      const groups = [[null, t('Свои ключи')], ...st.subs.map(x => [x.id, x.name || t('Подписка')])];
+      for (const [subId, title] of groups) {
+        const items = servers.filter(x => (x.sub || null) === subId);
+        if (!items.length) continue;
+        const head = el('div', 'vpn-group');
+        head.appendChild(el('span', '', title));
+        if (subId) {
+          const del = el('button', 'vpn-group-del', t('Удалить подписку'));
+          del.type = 'button';
+          del.onclick = async () => {
+            if (!(await askConfirm(t('Удалить подписку «{name}» и её серверы?', { name: title }), t('Удалить')))) return;
+            await call('vpn_remove', { id: subId });
+            reload();
+          };
+          head.appendChild(del);
+        }
+        list.appendChild(head);
+        for (const x of items) {
+          const row = el('div', 'vpn-row' + (x.id === st.selected ? ' sel' : ''));
+          row.tabIndex = 0;
+          const radio = el('span', 'vpn-radio');
+          const text = el('div', 'vpn-row-text');
+          text.append(el('div', 'vpn-name', x.name), el('div', 'vpn-host', `${x.proto} · ${x.host}`));
+          const ping = el('span', 'vpn-ping');
+          const ms = vpnPings[x.id];
+          if (ms === null) { ping.textContent = t('нет ответа'); ping.classList.add('bad'); }
+          else if (typeof ms === 'number') { ping.textContent = ms + ' ' + t('мс'); ping.classList.add(ms < 150 ? 'good' : ms < 350 ? 'mid' : 'bad'); }
+          const del = el('button', 'icon-btn vpn-del');
+          del.type = 'button'; del.title = t('Удалить'); del.setAttribute('aria-label', t('Удалить'));
+          del.innerHTML = ICON_TRASH;
+          del.onclick = async (e) => {
+            e.stopPropagation();
+            if (!(await askConfirm(t('Удалить сервер «{name}»?', { name: x.name }), t('Удалить')))) return;
+            await call('vpn_remove', { id: x.id });
+            reload();
+          };
+          const choose = async () => {
+            if (busy || x.id === st.selected) return;
+            if (st.enabled) setBusy(t('Переключаю сервер…'));
+            const r = await call('vpn_select', { id: x.id }, { rethrow: true }).catch(() => 'err');
+            if (r === 'err') { setBusy(''); }
+            reload();
+          };
+          row.onclick = choose;
+          row.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } };
+          row.append(radio, text, ping, del);
+          list.appendChild(row);
+        }
+      }
+    };
+    const reload = async () => { st = await call('vpn_state', {}, { silent: true }); draw(); refreshVpnBadge(); };
+
+    $n('#vpn-power').onclick = async () => {
+      if (busy || !st) return;
+      const on = !st.enabled;
+      if (on && !st.servers.length) { toast(t('Сначала добавьте ключ или подписку'), true); $n('#vpn-input').focus(); return; }
+      setBusy(on ? (st.coreInstalled ? t('Подключаю…') : t('Скачиваю ядро VPN (около 17 МБ)…')) : t('Отключаю…'));
+      try { await call('vpn_connect', { on }, { rethrow: true }); }
+      catch { setBusy(''); reload(); }
+    };
+    $n('#vpn-add').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = $n('#vpn-input');
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      const btn = $n('#vpn-add button');
+      btn.disabled = true;
+      const n = await call('vpn_add', { text }, { rethrow: true }).catch(() => null);
+      btn.disabled = false;
+      if (n == null) return;
+      input.value = '';
+      toast(t('Добавлено серверов: {n}', { n }));
+      reload();
+    };
+    $n('#vpn-refresh').onclick = async () => {
+      const b = $n('#vpn-refresh'); b.disabled = true;
+      const n = await call('vpn_refresh', {}, { rethrow: true }).catch(() => null);
+      b.disabled = false;
+      if (n != null) toast(t('Подписки обновлены'));
+      reload();
+    };
+    $n('#vpn-ping').onclick = async () => {
+      const b = $n('#vpn-ping'); b.disabled = true; b.textContent = t('Проверяю…');
+      const res = await call('vpn_ping', {}, { silent: true });
+      b.disabled = false; b.textContent = t('Проверить пинг');
+      vpnPings = {};
+      for (const [id, ms] of (res || [])) vpnPings[id] = ms;
+      draw();
+    };
+    $n('#vpn-ru').onclick = async () => {
+      if (busy) return;
+      const on = !$n('#vpn-ru').classList.contains('on');
+      if (st && st.enabled) setBusy(t('Применяю…'));
+      const r = await call('vpn_set_direct_ru', { on }, { rethrow: true }).catch(() => 'err');
+      if (r === 'err') setBusy('');
+      reload();
+    };
+    reload();
+  }
+
   function openPasswordManager() {
     if ($('#pw-list')) return;
     const node = $('#tmpl-passwords').content.firstElementChild.cloneNode(true);
@@ -1724,6 +1887,7 @@
     await listen('menu-closed', () => { menuClosedAt = Date.now(); dom.menuBtn.classList.remove('active'); });
     await listen('shortcut', e => handleShortcut(String(e.payload || '')));
     await listen('password-offer', e => showPasswordOffer(e.payload));
+    await listen('vpn-error', e => toast(String(e.payload || ''), true));
     await listen('hotkey-captured', e => { if (hotkeyRecord) hotkeyRecord.done(e.payload || null); });
     await listen('hotkey-toggle-site', e => {
       const { site: host, open } = e.payload || {};
@@ -1751,6 +1915,8 @@
 
     await wireEvents();
     loadHotkeys().then(renderRailSites);
+    refreshVpnBadge();
+    $('#btn-vpn').onclick = openVpn;
     const data = await call('init');
     if (!data) { toast(t('Не удалось запустить Otterium'), true); return; }
     state.config = data.config;
