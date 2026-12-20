@@ -84,12 +84,13 @@ main { flex: 1 1 auto; position: relative; min-height: 0; }
 }
 @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 
-/* Furry mode: a small otter peeks from the home page corner */
-body.furry .home::after {
-  content: ""; position: absolute; right: 12px; bottom: 12px; width: 90px; height: 90px;
-  background: url(assets/otter.png) center / contain no-repeat; opacity: .35; pointer-events: none;
+/* Furry mode: the two furries from the desktop new-tab page, behind the home screen */
+body.furry .home {
+  background: url(assets/furry-dark.webp) center bottom / cover no-repeat;
 }
-
+body.furry.light .home {
+  background: url(assets/furry-light.webp) center bottom / cover no-repeat;
+}
 /* search pill above the nav, like the Yandex app */
 .search { flex: 0 0 auto; padding: 8px 12px; background: var(--bg); }
 .search input {
