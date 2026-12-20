@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  
+
   // Where the "Download" buttons point (GitHub Release).
   const DOWNLOAD_URL = 'https://github.com/stolikpodpivo-tech/Otterium/releases/download/v0.1.0/Otterium_0.1.0_x64-setup.exe';
 
@@ -66,21 +66,25 @@
   const title = $('#gallery-title');
   const tabs = $$('.tab');
   let userPicked = false;
+  let galleryReqId = 0;
 
   function show(tab) {
     if (!tab) return;
     tabs.forEach((t) => t.classList.toggle('active', t === tab));
     if (title) title.textContent = tab.textContent;
     if (!img || !tab.dataset.shot) return;
+    const reqId = ++galleryReqId;
     img.classList.add('swap');
     const src = `assets/${tab.dataset.shot}.webp`;
     const pre = new Image();
     pre.onload = () => {
+      if (reqId !== galleryReqId) return;
       img.src = src;
       img.alt = tab.textContent;
       requestAnimationFrame(() => img.classList.remove('swap'));
     };
     pre.onerror = () => {
+      if (reqId !== galleryReqId) return;
       requestAnimationFrame(() => img.classList.remove('swap'));
     };
     pre.src = src;
@@ -273,29 +277,51 @@
   }));
 
   // ---- Counters ----
+  const animatedCounters = new WeakSet();
+  const animateCounter = (el) => {
+    if (animatedCounters.has(el)) return;
+    animatedCounters.add(el);
+    const target = Number(el.dataset.count) || 0;
+    if (reduce) { el.textContent = String(target); return; }
+    const start = performance.now();
+    const dur = 1400;
+    const step = (now) => {
+      const t = Math.min((now - start) / dur, 1);
+      el.textContent = String(Math.round(target * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+
   const counterIO = typeof IntersectionObserver !== 'undefined'
     ? new IntersectionObserver((entries) => {
         entries.forEach((e) => {
           if (!e.isIntersecting) return;
-          const el = e.target;
-          const target = Number(el.dataset.count);
-          const start = performance.now();
-          const dur = 1400;
-          const step = (now) => {
-            const t = Math.min((now - start) / dur, 1);
-            el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
-            if (t < 1) requestAnimationFrame(step);
-          };
-          requestAnimationFrame(step);
-          counterIO.unobserve(el);
+          animateCounter(e.target);
+          counterIO.unobserve(e.target);
         });
-      }, { threshold: 0.5 })
+      }, { threshold: 0.2 })
     : null;
 
-  $$('[data-count]').forEach((el) => {
+  const counterEls = $$('[data-count]');
+  counterEls.forEach((el) => {
     if (counterIO) counterIO.observe(el);
-    else el.textContent = String(Number(el.dataset.count) || 0);
+    else animateCounter(el);
   });
+
+  // Fallback for elements already in/above viewport on load or fast scroll
+  const checkCountersInView = () => {
+    counterEls.forEach((el) => {
+      if (animatedCounters.has(el)) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < innerHeight * 0.95 && r.bottom > 0) {
+        animateCounter(el);
+        if (counterIO) counterIO.unobserve(el);
+      }
+    });
+  };
+  window.addEventListener('scroll', checkCountersInView, { passive: true });
+  setTimeout(checkCountersInView, 300);
 
   syncGalleryTheme();
 })();
