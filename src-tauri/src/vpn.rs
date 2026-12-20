@@ -25,7 +25,15 @@ use tauri::AppHandle;
 const IDENTIFIER: &str = "com.otterium.browser";
 const FILE: &str = "vpn.json";
 const CORE_URL: &str = "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-windows-64.zip";
-const SUB_AGENT: &str = "v2rayN/7.0";
+/// Free public server lists (collected by others from open sources). They
+/// come and go, so Otterium checks that a server really works before using it.
+const FREE_SUBS: [(&str, &str); 3] = [
+    ("Бесплатные серверы 1", "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Sub1.txt"),
+    ("Бесплатные серверы 2", "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub1.txt"),
+    ("Бесплатные серверы 3", "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity.txt"),
+];
+/// At most this many servers are taken from one subscription.
+const MAX_PER_SUB: usize = 200;
 const WAIT_ARG: &str = "--otterium-wait-pid=";
 const ENV_ARGS: &str = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
 
@@ -46,6 +54,8 @@ struct Sub {
     url: String,
     name: String,
     updated: i64,
+    /// One of the free public lists Otterium adds on its own.
+    free: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -56,6 +66,8 @@ struct VpnFile {
     selected: Option<String>,
     servers: Vec<Server>,
     subs: Vec<Sub>,
+    /// The free lists were added once (the user may delete them).
+    seeded: bool,
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -399,12 +411,24 @@ pub fn prepare() {
         set_status("off", "", "");
         return;
     }
-    let Some(server) = file.servers.iter().find(|s| Some(&s.id) == file.selected.as_ref()).cloned() else {
-        set_status("error", "", "Не выбран сервер");
+    if file.servers.is_empty() {
+        set_status("error", "", "Нет серверов");
         return;
-    };
-    match start_core(&server, file.direct_ru) {
-        Ok(port) => {
+    }
+    if !core_exe().is_some_and(|p| p.exists()) {
+        set_status("error", "", "Ядро VPN не установлено");
+        return;
+    }
+    // The chosen server usually works; if not, try a few others (by ping).
+    match find_working(&file, file.selected.as_deref(), 4, Duration::from_secs(20)) {
+        Some((server, port, child)) => {
+            std::mem::forget(child);
+            if file.selected.as_deref() != Some(server.id.as_str()) {
+                let _ = edit(|f| {
+                    f.selected = Some(server.id.clone());
+                    Ok(())
+                });
+            }
             let args = format!(
                 "{} --proxy-server=socks5://127.0.0.1:{port} --force-webrtc-ip-handling-policy=disable_non_proxied_udp",
                 crate::browser::BROWSER_ARGS
@@ -412,15 +436,15 @@ pub fn prepare() {
             std::env::set_var(ENV_ARGS, args);
             set_status("on", &server.name, "");
         }
-        Err(e) => set_status("error", &server.name, &e),
+        None => set_status("error", "", "Серверы не отвечают, браузер работает без VPN"),
     }
 }
 
-fn start_core(server: &Server, direct_ru: bool) -> Result<u16, String> {
+fn start_core(server: &Server, direct_ru: bool) -> Result<(u16, std::process::Child), String> {
     let exe = core_exe().filter(|p| p.exists()).ok_or("Ядро VPN не установлено")?;
     let port = free_port().ok_or("Нет свободного порта")?;
     let cfg = config(server, port, direct_ru).ok_or("Ключ сервера не распознан")?;
-    let path = exe.with_file_name("otterium.json");
+    let path = exe.with_file_name(format!("otterium-{port}.json"));
     std::fs::write(&path, serde_json::to_vec_pretty(&cfg).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let child = hidden(&mut std::process::Command::new(&exe))
         .args(["run", "-c"])
@@ -436,8 +460,8 @@ fn start_core(server: &Server, direct_ru: bool) -> Result<u16, String> {
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(4) {
         if std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_millis(200)).is_ok() {
-            std::mem::forget(child);
-            return Ok(port);
+            let _ = std::fs::remove_file(&path);
+            return Ok((port, child));
         }
         if let Ok(Some(_)) = child.try_wait() {
             return Err(test_config(&exe, &path).err().unwrap_or_else(|| "Ядро VPN остановилось".into()));
@@ -445,7 +469,90 @@ fn start_core(server: &Server, direct_ru: bool) -> Result<u16, String> {
         std::thread::sleep(Duration::from_millis(100));
     }
     let _ = child.kill();
+    let _ = std::fs::remove_file(&path);
     Err("Ядро VPN не ответило".into())
+}
+
+/// Whether the internet opens through the local proxy (a real page request).
+fn proxy_works(port: u16, secs: u32) -> bool {
+    let out = hidden(&mut std::process::Command::new("curl.exe"))
+        .args(["-s", "-o", "NUL", "-w", "%{http_code}", "--max-time", &secs.to_string()])
+        .arg("--socks5-hostname")
+        .arg(format!("127.0.0.1:{port}"))
+        .arg("https://www.gstatic.com/generate_204")
+        .output();
+    matches!(out, Ok(o) if String::from_utf8_lossy(&o.stdout).trim() == "204")
+}
+
+/// Starts the core with a server and checks the internet opens through it.
+fn try_server(server: &Server, direct_ru: bool, secs: u32) -> Option<(u16, std::process::Child)> {
+    let (port, mut child) = start_core(server, direct_ru).ok()?;
+    if proxy_works(port, secs) {
+        Some((port, child))
+    } else {
+        let _ = child.kill();
+        let _ = child.wait();
+        None
+    }
+}
+
+/// TCP connect time to each server, measured many at a time.
+fn ping_all(servers: &[Server], timeout: Duration) -> Vec<(String, Option<u32>)> {
+    let mut out = Vec::with_capacity(servers.len());
+    for chunk in servers.chunks(48) {
+        let handles: Vec<_> = chunk
+            .iter()
+            .cloned()
+            .map(|s| {
+                std::thread::spawn(move || {
+                    let ms = parse_link(&s.uri).and_then(|l| {
+                        use std::net::ToSocketAddrs;
+                        let addr = (l.host.as_str(), l.port).to_socket_addrs().ok()?.next()?;
+                        let t = Instant::now();
+                        std::net::TcpStream::connect_timeout(&addr, timeout).ok()?;
+                        Some(t.elapsed().as_millis() as u32)
+                    });
+                    (s.id, ms)
+                })
+            })
+            .collect();
+        out.extend(handles.into_iter().filter_map(|h| h.join().ok()));
+    }
+    out
+}
+
+/// Finds a working server: `first` (if given), then the others by ping.
+/// Returns the server and its running core.
+fn find_working(f: &VpnFile, first: Option<&str>, tries: usize, deadline: Duration) -> Option<(Server, u16, std::process::Child)> {
+    let start = Instant::now();
+    let mut order: Vec<Server> = Vec::new();
+    if let Some(s) = first.and_then(|id| f.servers.iter().find(|s| s.id == id)) {
+        order.push(s.clone());
+    }
+    let mut pings: Vec<(String, u32)> = ping_all(&f.servers, Duration::from_millis(1500))
+        .into_iter()
+        .filter_map(|(id, ms)| ms.map(|m| (id, m)))
+        .collect();
+    pings.sort_by_key(|p| p.1);
+    for (id, _) in pings {
+        if order.len() >= tries {
+            break;
+        }
+        if let Some(s) = f.servers.iter().find(|s| s.id == id) {
+            if !order.iter().any(|o| o.id == s.id) {
+                order.push(s.clone());
+            }
+        }
+    }
+    for s in order {
+        if start.elapsed() > deadline {
+            break;
+        }
+        if let Some((port, child)) = try_server(&s, f.direct_ru, 6) {
+            return Some((s, port, child));
+        }
+    }
+    None
 }
 
 #[cfg(windows)]
@@ -500,6 +607,7 @@ pub struct VpnState {
     subs: Vec<Sub>,
     status: Status,
     core_installed: bool,
+    seeded: bool,
 }
 
 fn state() -> VpnState {
@@ -527,6 +635,7 @@ fn state() -> VpnState {
         subs: f.subs,
         status: STATUS.lock().ok().and_then(|s| s.clone()).unwrap_or_else(|| Status { state: "off".into(), ..Default::default() }),
         core_installed: core_exe().is_some_and(|p| p.exists()),
+        seeded: f.seeded,
     }
 }
 
@@ -535,9 +644,28 @@ pub fn vpn_state() -> VpnState {
     state()
 }
 
+/// A stable id of this computer for subscription panels that limit devices
+/// (Remnawave and others require an `x-hwid` header). Derived from the
+/// Windows machine id, so it never reveals it.
+fn hwid() -> String {
+    use sha2::{Digest, Sha256};
+    #[cfg(windows)]
+    let guid: String = winreg::RegKey::predef(winreg::enums::HKEY_LOCAL_MACHINE)
+        .open_subkey("SOFTWARE\\Microsoft\\Cryptography")
+        .and_then(|k| k.get_value("MachineGuid"))
+        .unwrap_or_default();
+    #[cfg(not(windows))]
+    let guid = String::new();
+    let hash = Sha256::digest(format!("otterium-hwid:{guid}").as_bytes());
+    hash.iter().take(16).map(|b| format!("{b:02x}")).collect()
+}
+
 fn fetch_sub(url: &str) -> Result<(Vec<String>, String), String> {
+    let agent = format!("Otterium/{}", env!("CARGO_PKG_VERSION"));
     let out = hidden(&mut std::process::Command::new("curl.exe"))
-        .args(["-s", "-f", "-L", "--max-time", "20", "-A", SUB_AGENT, "-D", "-"])
+        .args(["-s", "-f", "-L", "--max-time", "20", "-A", &agent, "-D", "-"])
+        .args(["-H", &format!("x-hwid: {}", hwid())])
+        .args(["-H", "x-device-os: Windows", "-H", "x-ver-os: 10", "-H", "x-device-model: Otterium"])
         .arg(url)
         .output()
         .map_err(|e| e.to_string())?;
@@ -570,7 +698,7 @@ fn fetch_sub(url: &str) -> Result<(Vec<String>, String), String> {
 fn apply_sub(f: &mut VpnFile, sub_id: &str, links: Vec<String>) {
     let selected_uri = f.selected.as_ref().and_then(|id| f.servers.iter().find(|s| &s.id == id)).map(|s| s.uri.clone());
     f.servers.retain(|s| s.sub.as_deref() != Some(sub_id));
-    for uri in links {
+    for uri in links.into_iter().take(MAX_PER_SUB) {
         if f.servers.iter().any(|s| s.uri == uri) {
             continue;
         }
@@ -601,7 +729,7 @@ pub fn vpn_add(text: String) -> Result<usize, String> {
                     } else {
                         title.clone()
                     };
-                    f.subs.push(Sub { id: id.clone(), url: text.clone(), name, updated: 0 });
+                    f.subs.push(Sub { id: id.clone(), url: text.clone(), name, updated: 0, free: false });
                     id
                 }
             };
@@ -729,6 +857,15 @@ pub fn vpn_connect(app: AppHandle, on: bool) -> Result<(), String> {
             install_core()?;
         }
         check_selected()?;
+        let f = load();
+        let (server, _, mut child) = find_working(&f, f.selected.as_deref(), 12, Duration::from_secs(70))
+            .ok_or("Не нашлось рабочего сервера, обновите подписки или добавьте свой ключ")?;
+        let _ = child.kill();
+        let _ = child.wait();
+        edit(|x| {
+            x.selected = Some(server.id.clone());
+            Ok(())
+        })?;
     }
     edit(|f| {
         f.enabled = on;
@@ -740,24 +877,61 @@ pub fn vpn_connect(app: AppHandle, on: bool) -> Result<(), String> {
 /// Measures how fast each server answers (TCP connect time, in ms).
 #[tauri::command(async)]
 pub fn vpn_ping() -> Vec<(String, Option<u32>)> {
+    ping_all(&load().servers, Duration::from_secs(3))
+}
+
+/// Finds the fastest server that really opens the internet and picks it.
+/// While the VPN is on the browser restarts to use it.
+#[tauri::command(async)]
+pub fn vpn_best(app: AppHandle) -> Result<String, String> {
+    if !core_exe().is_some_and(|p| p.exists()) {
+        install_core()?;
+    }
     let f = load();
-    let handles: Vec<_> = f
-        .servers
-        .into_iter()
-        .map(|s| {
-            std::thread::spawn(move || {
-                let ms = parse_link(&s.uri).and_then(|l| {
-                    use std::net::ToSocketAddrs;
-                    let addr = (l.host.as_str(), l.port).to_socket_addrs().ok()?.next()?;
-                    let t = Instant::now();
-                    std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(3)).ok()?;
-                    Some(t.elapsed().as_millis() as u32)
-                });
-                (s.id, ms)
-            })
-        })
-        .collect();
-    handles.into_iter().filter_map(|h| h.join().ok()).collect()
+    if f.servers.is_empty() {
+        return Err("Сначала добавьте ключ или подписку".into());
+    }
+    let (server, _, mut child) = find_working(&f, None, 12, Duration::from_secs(70)).ok_or("Не нашлось рабочего сервера, обновите подписки")?;
+    let _ = child.kill();
+    let _ = child.wait();
+    let enabled = edit(|x| {
+        x.selected = Some(server.id.clone());
+        Ok(x.enabled)
+    })?;
+    if enabled {
+        restart(&app)?;
+    }
+    Ok(server.name)
+}
+
+/// Adds the free public lists once.
+#[tauri::command(async)]
+pub fn vpn_seed() -> Result<usize, String> {
+    let first = edit(|f| {
+        if f.seeded {
+            return Ok(false);
+        }
+        f.seeded = true;
+        Ok(true)
+    })?;
+    if !first {
+        return Ok(0);
+    }
+    let mut total = 0;
+    for (name, url) in FREE_SUBS {
+        let Ok((links, _)) = fetch_sub(url) else { continue };
+        total += links.len().min(MAX_PER_SUB);
+        edit(|f| {
+            let id = new_id();
+            f.subs.push(Sub { id: id.clone(), url: url.into(), name: name.into(), updated: chrono::Utc::now().timestamp(), free: true });
+            apply_sub(f, &id, links);
+            if f.selected.is_none() {
+                f.selected = f.servers.first().map(|s| s.id.clone());
+            }
+            Ok(())
+        })?;
+    }
+    Ok(total)
 }
 
 /// Downloads the Xray core and checks it against the published SHA-256.
@@ -881,6 +1055,23 @@ mod tests {
 
         assert!(parse_link("hello").is_none());
         assert_eq!(links_in(&format!("vless://u@h.com:1#a\nnot a link\nss://YWVzLTI1Ni1nY206c2VjcmV0@1.2.3.4:8388")).len(), 2);
+    }
+
+    /// Parses a saved subscription body (`OTTERIUM_SUB_FILE`) and writes the
+    /// config of each server for the real core to test; prints counts only.
+    #[test]
+    fn saved_subscription() {
+        let (Some(file), Some(dir)) = (std::env::var_os("OTTERIUM_SUB_FILE"), std::env::var_os("OTTERIUM_XRAY_TEST_DIR")) else { return };
+        let body = std::fs::read_to_string(file).unwrap();
+        let lines = body.lines().count();
+        let links = links_in(&body);
+        let total = if body.contains("://") { body.lines().filter(|l| l.contains("://")).count() } else { links.len() };
+        println!("lines={lines} with_scheme={total} parsed={}", links.len());
+        for (i, uri) in links.iter().enumerate() {
+            let s = Server { id: i.to_string(), name: String::new(), uri: uri.clone(), sub: None };
+            let cfg = config(&s, 10808, true).unwrap();
+            std::fs::write(Path::new(&dir).join(format!("sub{i}.json")), serde_json::to_vec(&cfg).unwrap()).unwrap();
+        }
     }
 
     /// Writes configs for every kind of link so the real core can test them

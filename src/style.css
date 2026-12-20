@@ -1098,3 +1098,15 @@ select.text-input {
 .vpn-del { opacity: 0; transition: opacity .15s; }
 .vpn-row:hover .vpn-del, .vpn-row:focus-within .vpn-del { opacity: .8; }
 .vpn-foot { align-items: center; }
+.vpn-free { margin-left: 8px; font-size: 10.5px; font-weight: 500; text-transform: none; letter-spacing: 0; opacity: .75; }
+
+/* ---------- Extensions ---------- */
+.store-pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px 0 9px; margin-right: 6px; border-radius: 999px; border: 0; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); font: 600 12px/1 inherit; cursor: pointer; box-shadow: 0 4px 14px rgba(139,92,246,.35); animation: ot-pop .25s ease-out; }
+.store-pill:disabled { opacity: .6; cursor: progress; }
+@keyframes ot-pop { from { transform: scale(.9); opacity: 0; } }
+.ext-row { cursor: default; }
+.ext-row.off .ext-icon, .ext-row.off .vpn-row-text { opacity: .5; }
+.ext-icon { width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; display: grid; place-items: center; overflow: hidden; background: var(--surface); }
+.ext-icon img { width: 26px; height: 26px; object-fit: contain; }
+.ext-icon svg { width: 18px; height: 18px; }
+.ext-row .vpn-del { opacity: .7; }

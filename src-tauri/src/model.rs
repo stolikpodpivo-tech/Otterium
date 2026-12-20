@@ -194,6 +194,14 @@ pub fn resolve_input(input: &str, config: &Config) -> Result<String, String> {
                 if scheme.eq_ignore_ascii_case("otterium") {
                     return Ok("otterium://settings".to_string());
                 }
+                // Pages of installed extensions (their menus and settings).
+                if scheme.eq_ignore_ascii_case("chrome-extension") {
+                    return url::Url::parse(input)
+                        .ok()
+                        .filter(|u| u.host_str().is_some_and(|h| h.len() == 32 && h.bytes().all(|b| (b'a'..=b'p').contains(&b))))
+                        .map(|u| u.to_string())
+                        .ok_or_else(|| "Некорректный адрес".to_string());
+                }
                 return Err("Otterium открывает только адреса http://, https:// или otterium://".into());
             }
         }

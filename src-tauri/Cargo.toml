@@ -1,6 +1,6 @@
 [package]
 name = "otterium"
-version = "0.1.8"
+version = "0.1.9"
 description = "Otterium - a fast, private, open-source browser built with Tauri and the system WebView"
 authors = ["Otterium contributors"]
 edition = "2021"

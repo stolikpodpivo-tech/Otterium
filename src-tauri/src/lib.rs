@@ -17,6 +17,8 @@ mod tray;
 #[cfg(desktop)]
 mod vpn;
 #[cfg(desktop)]
+mod extensions;
+#[cfg(desktop)]
 mod passwords;
 #[cfg(desktop)]
 mod state;
@@ -167,6 +169,12 @@ pub fn run() {
             vpn::vpn_set_direct_ru,
             vpn::vpn_connect,
             vpn::vpn_ping,
+            vpn::vpn_best,
+            vpn::vpn_seed,
+            extensions::ext_list,
+            extensions::ext_install,
+            extensions::ext_remove,
+            extensions::ext_enable,
             vpn::vpn_install_core,
             default_browser::default_browser_status,
             default_browser::make_default_browser,

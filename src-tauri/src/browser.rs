@@ -33,7 +33,7 @@ use windows_core::{Interface, BOOL, PCWSTR, PWSTR};
 /// WebView2 requires identical environment options for webviews that share a
 /// user data directory, otherwise creating a page fails with
 /// `ERROR_INVALID_STATE` (0x8007139F).
-pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OptimizationHints,MediaRouter,Translate,AutofillServerCommunication,SpareRendererForSitePerProcess,BackForwardCache --disable-background-networking --disable-component-update --disable-domain-reliability --disable-sync --no-pings --disk-cache-size=268435456";
+pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OptimizationHints,MediaRouter,Translate,AutofillServerCommunication,SpareRendererForSitePerProcess,BackForwardCache --disable-background-networking --disable-domain-reliability --disable-sync --no-pings --disk-cache-size=268435456";
 
 pub const HOME_URL: &str = "about:home";
 
@@ -92,7 +92,7 @@ fn err_state<T>(_: T) -> String {
 }
 
 fn is_web(url: &str) -> bool {
-    url.starts_with("http://") || url.starts_with("https://")
+    url.starts_with("http://") || url.starts_with("https://") || url.starts_with("chrome-extension://")
 }
 
 // ---------------------------------------------------------------------------
@@ -587,7 +587,9 @@ fn handle_page_event(app: &AppHandle, id: &str, event: PageLoadEvent, url: &str)
         true
     });
     if let Some((url, title)) = record {
-        history::record(&app.state::<AppState>().history, &url, &title);
+        if !url.starts_with("chrome-extension://") {
+            history::record(&app.state::<AppState>().history, &url, &title);
+        }
     }
 }
 
@@ -669,6 +671,7 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
 
     let builder = WebviewBuilder::<tauri::Wry>::new(label, WebviewUrl::External(parsed))
         .additional_browser_args(BROWSER_ARGS)
+        .browser_extensions_enabled(true)
         .enable_clipboard_access()
         .initialization_script(crate::passwords::PAGE_SCRIPT)
         .on_new_window(move |url, features| {
@@ -688,7 +691,7 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
             NewWindowResponse::Deny
         })
         .on_navigation(move |url| match url.scheme() {
-            "http" | "https" | "about" | "blob" | "data" => true,
+            "http" | "https" | "about" | "blob" | "data" | "chrome-extension" => true,
             "mailto" | "tel" => {
                 let _ = open::that(url.as_str());
                 false
@@ -1566,6 +1569,7 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
         WebviewUrl::External(parsed),
     )
     .additional_browser_args(BROWSER_ARGS)
+        .browser_extensions_enabled(true)
     .enable_clipboard_access()
     .initialization_script(crate::passwords::PAGE_SCRIPT)
     .on_new_window(move |url, features| {
@@ -1583,7 +1587,7 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
         NewWindowResponse::Deny
     })
     .on_navigation(move |url| match url.scheme() {
-        "http" | "https" | "about" | "blob" | "data" => true,
+        "http" | "https" | "about" | "blob" | "data" | "chrome-extension" => true,
         "mailto" | "tel" => {
             let _ = open::that(url.as_str());
             false
@@ -1748,6 +1752,7 @@ pub fn show_menu(app: AppHandle, right: f64, top: f64) -> Result<(), String> {
             let window = app.get_window("main").ok_or("Главное окно не найдено")?;
             let builder = WebviewBuilder::<tauri::Wry>::new(MENU_LABEL, WebviewUrl::App("menu.html".into()))
                 .additional_browser_args(BROWSER_ARGS)
+        .browser_extensions_enabled(true)
                 .background_color(tauri::webview::Color(24, 16, 38, 255));
             let (_, _, w, h) = MENU_GEOMETRY.lock().map(|g| *g).unwrap_or((290.0, 400.0, 290.0, 400.0));
             window

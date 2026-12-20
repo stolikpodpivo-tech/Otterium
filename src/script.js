@@ -365,6 +365,7 @@
     if (!nav) return;
     const prevUrl = state.nav.url;
     state.nav = nav;
+    syncStorePill(nav.url);
 
     dom.back.disabled = !nav.canBack;
     dom.forward.disabled = !nav.canForward;
@@ -429,6 +430,7 @@
     if (a === 'settings') return navigate('otterium://settings');
     if (a === 'passwords') return openPasswordManager();
     if (a === 'vpn') return openVpn();
+    if (a === 'extensions') return openExtensions();
     if (a === 'about') {
       await navigate('otterium://settings');
       setTimeout(() => $('#set-about')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 220);
@@ -1648,7 +1650,6 @@
     const pill = $('#btn-vpn');
     if (!st || !pill) return st;
     const s = st.status || {};
-    pill.classList.toggle('hidden', !(st.enabled || s.state === 'error'));
     pill.classList.toggle('on', s.state === 'on');
     pill.classList.toggle('error', s.state === 'error');
     pill.title = s.state === 'on' ? t('VPN включён · {name}', { name: s.server }) : s.state === 'error' ? t('VPN не подключился: {e}', { e: s.error }) : 'Otterium VPN';
@@ -1668,7 +1669,7 @@
       if (e.key === 'Escape' && !document.querySelector('.modal-backdrop .confirm-ok')) { e.preventDefault(); e.stopPropagation(); close(); }
     });
     const $n = (sel) => node.querySelector(sel);
-    let st = null, busy = false;
+    let st = null, busy = false, seeding = false;
 
     const setBusy = (text) => {
       busy = !!text;
@@ -1697,16 +1698,20 @@
       $n('#vpn-count').textContent = servers.length ? t('Серверов: {n}', { n: servers.length }) : '';
       $n('#vpn-refresh').classList.toggle('hidden', !(st && st.subs.length));
       $n('#vpn-ping').classList.toggle('hidden', !servers.length);
+      $n('#vpn-best').classList.toggle('hidden', !servers.length);
       if (!servers.length) {
-        list.appendChild(el('div', 'vpn-empty', t('Здесь появятся серверы из ваших ключей и подписок')));
+        list.appendChild(el('div', 'vpn-empty', seeding ? t('Загружаю бесплатные серверы…') : t('Здесь появятся серверы из ваших ключей и подписок')));
         return;
       }
-      const groups = [[null, t('Свои ключи')], ...st.subs.map(x => [x.id, x.name || t('Подписка')])];
+      const groups = [[null, t('Свои ключи')], ...st.subs.map(x => [x.id, x.free ? t('Бесплатные серверы {n}', { n: x.name.replace(/\D/g, '') }) : (x.name || t('Подписка'))])];
       for (const [subId, title] of groups) {
         const items = servers.filter(x => (x.sub || null) === subId);
         if (!items.length) continue;
         const head = el('div', 'vpn-group');
-        head.appendChild(el('span', '', title));
+        const sub = subId && st.subs.find(x => x.id === subId);
+        const label = el('span', '', title);
+        if (sub && sub.free) label.appendChild(el('small', 'vpn-free', t('публичные, могут быть медленными')));
+        head.appendChild(label);
         if (subId) {
           const del = el('button', 'vpn-group-del', t('Удалить подписку'));
           del.type = 'button';
@@ -1757,7 +1762,7 @@
       if (busy || !st) return;
       const on = !st.enabled;
       if (on && !st.servers.length) { toast(t('Сначала добавьте ключ или подписку'), true); $n('#vpn-input').focus(); return; }
-      setBusy(on ? (st.coreInstalled ? t('Подключаю…') : t('Скачиваю ядро VPN (около 17 МБ)…')) : t('Отключаю…'));
+      setBusy(on ? (st.coreInstalled ? t('Ищу рабочий сервер…') : t('Скачиваю ядро VPN (около 17 МБ)…')) : t('Отключаю…'));
       try { await call('vpn_connect', { on }, { rethrow: true }); }
       catch { setBusy(''); reload(); }
     };
@@ -1782,6 +1787,15 @@
       if (n != null) toast(t('Подписки обновлены'));
       reload();
     };
+    $n('#vpn-best').onclick = async () => {
+      if (busy) return;
+      setBusy(t('Ищу самый быстрый сервер…'));
+      if (!(st && st.enabled)) $n('#vpn-sub').textContent = '';
+      const name = await call('vpn_best', {}, { rethrow: true }).catch(() => null);
+      setBusy('');
+      if (name) toast(t('Выбран сервер: {name}', { name }));
+      reload();
+    };
     $n('#vpn-ping').onclick = async () => {
       const b = $n('#vpn-ping'); b.disabled = true; b.textContent = t('Проверяю…');
       const res = await call('vpn_ping', {}, { silent: true });
@@ -1798,6 +1812,87 @@
       if (r === 'err') setBusy('');
       reload();
     };
+    reload().then(async () => {
+      if (!st || st.seeded) return;
+      seeding = true; draw();
+      await call('vpn_seed', {}, { silent: true });
+      seeding = false;
+      reload();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Extensions (Chrome Web Store)
+  // ---------------------------------------------------------------------------
+  const STORE_RE = /^https:\/\/(chromewebstore\.google\.com\/detail\/|chrome\.google\.com\/webstore\/detail\/)/;
+  async function installExtension(link, btn) {
+    if (btn) btn.disabled = true;
+    toast(t('Устанавливаю расширение…'));
+    const name = await call('ext_install', { input: link }, { rethrow: true }).catch(() => null);
+    if (btn) btn.disabled = false;
+    if (name) toast(t('Установлено: {name}', { name }));
+    return name;
+  }
+  function syncStorePill(url) {
+    const pill = $('#btn-store-install');
+    if (pill) pill.classList.toggle('hidden', !STORE_RE.test(url || ''));
+  }
+
+  function openExtensions() {
+    if ($('#ext-list')) return;
+    const node = $('#tmpl-ext').content.firstElementChild.cloneNode(true);
+    if (window.OT_I18N) window.OT_I18N.translate(node);
+    document.body.appendChild(node);
+    call('set_overlay', { open: true }, { silent: true });
+    const close = () => { node.remove(); if (!document.querySelector('.modal-backdrop')) call('set_overlay', { open: false }, { silent: true }); };
+    node.querySelector('.modal-close').onclick = close;
+    node.onclick = (e) => { if (e.target === node) close(); };
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.querySelector('.modal-backdrop .confirm-ok')) { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    const $n = (sel) => node.querySelector(sel);
+    const draw = (list) => {
+      const box = $n('#ext-list');
+      box.replaceChildren();
+      if (!list || !list.length) { box.appendChild(el('div', 'vpn-empty', t('Расширений пока нет'))); return; }
+      for (const x of list) {
+        const row = el('div', 'vpn-row ext-row' + (x.enabled ? '' : ' off'));
+        const ic = el('span', 'ext-icon');
+        if (x.icon) { const img = document.createElement('img'); img.src = x.icon; img.alt = ''; ic.appendChild(img); }
+        else ic.innerHTML = $n('.pw-title-icon').innerHTML;
+        const text = el('div', 'vpn-row-text');
+        text.append(el('div', 'vpn-name', x.name), el('div', 'vpn-host', x.version ? t('Версия {v}', { v: x.version }) : ''));
+        row.append(ic, text);
+        if (x.page) {
+          const open = el('button', 'btn btn-sm', t('Открыть'));
+          open.type = 'button';
+          open.onclick = () => { close(); call('new_tab', { url: `chrome-extension://${x.id}/${x.page}` }); };
+          row.appendChild(open);
+        }
+        const tg = el('button', 'toggle' + (x.enabled ? ' on' : ''));
+        tg.type = 'button'; tg.setAttribute('role', 'switch'); tg.setAttribute('aria-label', x.name);
+        tg.onclick = async () => { await call('ext_enable', { id: x.id, on: !x.enabled }); reload(); };
+        const del = el('button', 'icon-btn vpn-del');
+        del.type = 'button'; del.title = t('Удалить'); del.setAttribute('aria-label', t('Удалить'));
+        del.innerHTML = ICON_TRASH;
+        del.onclick = async () => {
+          if (!(await askConfirm(t('Удалить расширение «{name}»?', { name: x.name }), t('Удалить')))) return;
+          await call('ext_remove', { id: x.id, name: x.name });
+          reload();
+        };
+        row.append(tg, del);
+        box.appendChild(row);
+      }
+    };
+    const reload = async () => draw(await call('ext_list', {}, { silent: true }));
+    $n('#ext-add').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = $n('#ext-input');
+      if (!input.value.trim()) { input.focus(); return; }
+      if (await installExtension(input.value.trim(), $n('#ext-add button'))) { input.value = ''; reload(); }
+    };
+    $n('#ext-store').onclick = () => { close(); call('new_tab', { url: 'https://chromewebstore.google.com/' }); };
+    $n('#ext-list').appendChild(el('div', 'vpn-empty', t('Загружаю…')));
     reload();
   }
 
@@ -1917,6 +2012,7 @@
     loadHotkeys().then(renderRailSites);
     refreshVpnBadge();
     $('#btn-vpn').onclick = openVpn;
+    $('#btn-store-install').onclick = (e) => installExtension(state.nav.url || '', e.currentTarget);
     const data = await call('init');
     if (!data) { toast(t('Не удалось запустить Otterium'), true); return; }
     state.config = data.config;
