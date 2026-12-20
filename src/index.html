@@ -310,39 +310,11 @@
                   </div>
                   <div class="setting-row">
                     <div>
-                      <div class="setting-label">Импорт из другого браузера</div>
-                      <div class="setting-desc">Файл CSV из Chrome, Edge, Яндекса, Opera, Firefox или Safari</div>
-                      <details class="pw-howto">
-                        <summary>Как экспортировать пароли</summary>
-                        <ul>
-                          <li><b>Chrome, Edge, Yandex, Opera, Brave</b> — Настройки → Пароли (или Менеджер паролей) → ⋮ → Экспорт паролей</li>
-                          <li><b>Firefox</b> — about:logins → ⋯ → Экспорт паролей</li>
-                          <li><b>Safari</b> — Файл → Экспортировать → Пароли</li>
-                        </ul>
-                        <p>После импорта удалите файл CSV: пароли в нём не зашифрованы.</p>
-                      </details>
+                      <div class="setting-label">Менеджер паролей</div>
+                      <div class="setting-desc">Сохранённые пароли и импорт из других браузеров</div>
                     </div>
-                    <button class="btn btn-primary" id="set-pw-import" type="button">Импорт</button>
-                    <input type="file" id="set-pw-file" accept=".csv,text/csv" hidden>
+                    <button class="btn btn-primary" id="set-pw-open" type="button">Открыть</button>
                   </div>
-                  <div class="setting-row pw-head">
-                    <div>
-                      <div class="setting-label">Сохранённые пароли</div>
-                      <div class="setting-desc">Хранятся только на этом компьютере и зашифрованы Windows</div>
-                    </div>
-                    <div class="setting-actions">
-                      <button class="btn" id="set-pw-add" type="button">Добавить пароль</button>
-                      <button class="btn btn-danger" id="set-pw-clear" type="button">Удалить все</button>
-                    </div>
-                  </div>
-                  <form class="pw-form hidden" id="pw-form" autocomplete="off">
-                    <input class="text-input" id="pw-new-site" type="text" placeholder="Сайт" aria-label="Сайт" spellcheck="false">
-                    <input class="text-input" id="pw-new-user" type="text" placeholder="Логин" aria-label="Логин" spellcheck="false">
-                    <input class="text-input" id="pw-new-pass" type="password" placeholder="Пароль" aria-label="Пароль">
-                    <button class="btn btn-primary" type="submit">Сохранить</button>
-                  </form>
-                  <input class="text-input pw-search" id="pw-search" type="text" placeholder="Поиск по паролям" aria-label="Поиск по паролям" autocomplete="off" spellcheck="false">
-                  <div class="pw-list" id="pw-list"></div>
                 </div>
               </section>
 
@@ -447,6 +419,68 @@
           <label class="field"><span>Название</span><input id="custom-site-name" type="text" class="text-input" placeholder="Мой сайт"></label>
           <label class="field"><span>Адрес</span><input id="custom-site-url" type="text" class="text-input" placeholder="https://example.com"></label>
           <button class="btn btn-primary" id="custom-site-add" type="button">Добавить</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Password manager: its own window, opened from the menu or Settings -->
+  <template id="tmpl-hotkeys">
+    <div class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal hk-modal">
+        <div class="modal-head">
+          <div class="pw-title"><span class="hk-icon"></span><div><h3><span class="hk-site"></span> · <span>Горячие клавиши</span></h3><p>Работают везде, даже в играх и когда браузер свёрнут</p></div></div>
+          <button class="icon-btn modal-close" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="hk-list" id="hk-list"></div>
+        <div class="hk-discord">
+          <details class="pw-howto">
+            <summary>Как настроить рацию в Discord</summary>
+            <ol>
+              <li>В Discord: Настройки → Голос и видео → Режим ввода «Рация».</li>
+              <li>Нажмите «Научить Discord», затем за 4 секунды нажмите в Discord «Записать сочетание клавиш».</li>
+            </ol>
+            <button class="btn btn-sm" id="hk-teach" type="button">Научить Discord</button>
+          </details>
+        </div>
+        <div class="pw-foot hk-foot">
+          <span></span>
+          <button class="btn btn-danger btn-sm" id="hk-remove" type="button">Удалить с панели</button>
+        </div>
+      </div>
+    </div>
+  </template>
+  <template id="tmpl-passwords">
+    <div class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal pw-modal">
+        <div class="modal-head">
+          <div class="pw-title"><span class="pw-title-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16 7l3 3M14 9l2 2"/></svg></span><div><h3>Менеджер паролей</h3><p>Хранятся только на этом компьютере и зашифрованы Windows</p></div></div>
+          <button class="icon-btn modal-close" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="pw-toolbar">
+          <input class="text-input pw-search" id="pw-search" type="text" placeholder="Поиск по паролям" aria-label="Поиск по паролям" autocomplete="off" spellcheck="false">
+          <button class="btn" id="set-pw-add" type="button">Добавить пароль</button>
+          <button class="btn btn-primary" id="set-pw-import" type="button">Импорт</button>
+          <input type="file" id="set-pw-file" accept=".csv,text/csv" hidden>
+        </div>
+        <form class="pw-form hidden" id="pw-form" autocomplete="off">
+          <input class="text-input" id="pw-new-site" type="text" placeholder="Сайт" aria-label="Сайт" spellcheck="false">
+          <input class="text-input" id="pw-new-user" type="text" placeholder="Логин" aria-label="Логин" spellcheck="false">
+          <input class="text-input" id="pw-new-pass" type="password" placeholder="Пароль" aria-label="Пароль">
+          <button class="btn btn-primary" type="submit">Сохранить</button>
+        </form>
+        <div class="pw-list" id="pw-list"></div>
+        <div class="pw-foot">
+          <details class="pw-howto">
+            <summary>Как экспортировать пароли</summary>
+            <ul>
+              <li><b>Chrome, Edge, Yandex, Opera, Brave</b> — Настройки → Пароли (или Менеджер паролей) → ⋮ → Экспорт паролей</li>
+              <li><b>Firefox</b> — about:logins → ⋯ → Экспорт паролей</li>
+              <li><b>Safari</b> — Файл → Экспортировать → Пароли</li>
+            </ul>
+            <p>После импорта удалите файл CSV: пароли в нём не зашифрованы.</p>
+          </details>
+          <button class="btn btn-danger btn-sm" id="set-pw-clear" type="button">Удалить все</button>
         </div>
       </div>
     </div>

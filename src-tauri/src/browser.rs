@@ -25,6 +25,7 @@ use webview2_com::{
     FaviconChangedEventHandler,
     HistoryChangedEventHandler, IsDocumentPlayingAudioChangedEventHandler,
     SourceChangedEventHandler, TrySuspendCompletedHandler, WebMessageReceivedEventHandler,
+    CallDevToolsProtocolMethodCompletedHandler,
 };
 use windows_core::{Interface, BOOL, PCWSTR, PWSTR};
 
@@ -238,6 +239,68 @@ fn with_core(webview: &Webview, f: impl FnOnce(ICoreWebView2) + Send + 'static) 
             f(core);
         }
     });
+}
+
+/// Sends one Chrome DevTools Protocol command to a page (used by hotkeys to
+/// press keys inside a page that does not have the focus).
+pub(crate) fn send_cdp(webview: &Webview, method: &'static str, params: String) {
+    with_core(webview, move |core| unsafe {
+        let m: Vec<u16> = method.encode_utf16().chain(std::iter::once(0)).collect();
+        let p: Vec<u16> = params.encode_utf16().chain(std::iter::once(0)).collect();
+        let _ = core.CallDevToolsProtocolMethod(
+            PCWSTR(m.as_ptr()),
+            PCWSTR(p.as_ptr()),
+            &CallDevToolsProtocolMethodCompletedHandler::create(Box::new(|_, _| Ok(()))),
+        );
+    });
+}
+
+/// `discord.com` for `https://www.discord.com/app`.
+pub(crate) fn site_host(url: &str) -> Option<String> {
+    let u = url::Url::parse(url).ok()?;
+    Some(u.host_str()?.trim_start_matches("www.").to_ascii_lowercase())
+}
+
+/// Every loaded page of a site: the side panel (shown or kept) and tabs.
+pub(crate) fn webviews_for_site(app: &AppHandle, host: &str) -> Vec<Webview> {
+    let state = app.state::<AppState>();
+    let Ok(ui) = state.ui.lock() else { return Vec::new() };
+    let matches = |url: &str| site_host(url).is_some_and(|h| h == host || h.ends_with(&format!(".{host}")));
+    let mut out = Vec::new();
+    if let (Some(w), Some(u)) = (&ui.dock, &ui.dock_url) {
+        if matches(u) {
+            out.push(w.clone());
+        }
+    }
+    for (u, w) in &ui.dock_kept {
+        if matches(u) {
+            out.push(w.clone());
+        }
+    }
+    for t in &ui.tabs {
+        if let (Some(w), Some(u)) = (&t.webview, &t.url) {
+            if matches(u) {
+                out.push(w.clone());
+            }
+        }
+    }
+    out
+}
+
+/// Unloads kept panel sites that no longer have hotkeys.
+pub(crate) fn prune_kept_dock(app: &AppHandle) {
+    let gone: Vec<Webview> = {
+        let state = app.state::<AppState>();
+        let Ok(mut ui) = state.ui.lock() else { return };
+        let (keep, gone): (Vec<_>, Vec<_>) = std::mem::take(&mut ui.dock_kept)
+            .into_iter()
+            .partition(|(u, _)| crate::hotkeys::url_has_binds(u));
+        ui.dock_kept = keep;
+        gone.into_iter().map(|(_, w)| w).collect()
+    };
+    for w in gone {
+        let _ = w.close();
+    }
 }
 
 fn set_low_memory(webview: &Webview, low: bool) {
@@ -775,7 +838,9 @@ pub fn start_housekeeping(app: AppHandle) {
             let mut suspend = Vec::new();
             let mut unload = Vec::new();
             for tab in ui.tabs.iter_mut() {
-                if Some(&tab.id) == active.as_ref() || tab.audible || tab.webview.is_none() {
+                // Sites with hotkeys (Discord push-to-talk, music) never sleep.
+                let has_binds = tab.url.as_deref().is_some_and(crate::hotkeys::url_has_binds);
+                if Some(&tab.id) == active.as_ref() || tab.audible || tab.webview.is_none() || has_binds {
                     continue;
                 }
                 let idle = tab.last_active.elapsed();
@@ -1427,16 +1492,51 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
     let state = app.state::<AppState>();
     let _guard = VIEWS.lock().map_err(err_state)?;
 
-    let (existing, same_url, overlay) = {
+    // Which view shows the new site: the current one (same site, or navigated
+    // to the new one), a kept one (a site with hotkeys), or a new view.
+    // A current view whose site has hotkeys is kept loaded instead of being
+    // navigated away, so its hotkeys keep working.
+    let (reuse, overlay, park, close) = {
         let mut ui = state.ui.lock().map_err(err_state)?;
         let same = ui.dock_url.as_deref() == Some(url.as_str());
-        ui.dock_url = Some(url.clone());
+        let old_url = ui.dock_url.replace(url.clone());
         ui.dock_bounds = Some((x, y, w, h));
         ui.dock_hidden = false;
-        (ui.dock.clone(), same, ui.overlay)
+        let overlay = ui.overlay;
+        let (mut park, mut close) = (None, None);
+        let reuse = if same {
+            ui.dock.clone().map(|w| (w, false))
+        } else {
+            let mut current = ui.dock.take();
+            if let (Some(cur), Some(old)) = (&current, &old_url) {
+                if crate::hotkeys::url_has_binds(old) {
+                    ui.dock_kept.push((old.clone(), cur.clone()));
+                    park = current.take();
+                }
+            }
+            if let Some(i) = ui.dock_kept.iter().position(|(u, _)| u == &url) {
+                let (_, kept) = ui.dock_kept.remove(i);
+                close = current;
+                ui.dock = Some(kept.clone());
+                Some((kept, false))
+            } else if let Some(cur) = current {
+                ui.dock = Some(cur.clone());
+                Some((cur, true))
+            } else {
+                None
+            }
+        };
+        (reuse, overlay, park, close)
     };
-    if let Some(webview) = existing {
-        if !same_url {
+    if let Some(p) = park {
+        let _ = p.hide();
+    }
+    if let Some(c) = close {
+        let _ = c.hide();
+        let _ = c.close();
+    }
+    if let Some((webview, navigate)) = reuse {
+        if navigate {
             webview.navigate(parsed).map_err(|e| e.to_string())?;
         }
         let _ = webview.set_position(LogicalPosition::new(bx, by));
@@ -1600,6 +1700,27 @@ fn place_menu(app: &AppHandle, webview: &Webview) {
     let y = top.clamp(0.0, (win_h - h).max(0.0));
     let _ = webview.set_position(LogicalPosition::new(x, y));
     let _ = webview.set_size(LogicalSize::new(w, h.min(win_h)));
+    let scale = app.get_window("main").and_then(|w| w.scale_factor().ok()).unwrap_or(1.0);
+    round_corners(webview, (w * scale).round() as i32, (h.min(win_h) * scale).round() as i32, (MENU_RADIUS * scale).round() as i32);
+}
+
+/// Corner radius of the main menu, in logical pixels (matches menu.html).
+const MENU_RADIUS: f64 = 12.0;
+
+/// Clips a child webview to a rounded rectangle. Child windows get no
+/// rounded corners from Windows, so the webview's host window gets a
+/// window region instead (`width`/`height`/`radius` in physical pixels).
+fn round_corners(webview: &Webview, width: i32, height: i32, radius: i32) {
+    let _ = webview.with_webview(move |pw| unsafe {
+        use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
+        let mut host = windows::Win32::Foundation::HWND::default();
+        if pw.controller().ParentWindow(&mut host).is_err() || host.is_invalid() {
+            return;
+        }
+        // The window owns the region after SetWindowRgn; it must not be freed here.
+        let region = CreateRoundRectRgn(0, 0, width + 1, height + 1, radius * 2, radius * 2);
+        let _ = SetWindowRgn(host, Some(region), true);
+    });
 }
 
 #[tauri::command(async)]

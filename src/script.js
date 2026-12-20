@@ -427,6 +427,7 @@
     if (a === 'find') return openFind();
     if (a === 'print') return call('print_page');
     if (a === 'settings') return navigate('otterium://settings');
+    if (a === 'passwords') return openPasswordManager();
     if (a === 'about') {
       await navigate('otterium://settings');
       setTimeout(() => $('#set-about')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 220);
@@ -497,15 +498,8 @@
       b.style.background = site.color ? `linear-gradient(135deg, ${site.color}33, rgba(255,255,255,0.05))` : '';
       b.appendChild(siteIcon('rail-site-icon', site.url, (site.icon || faviconLetter(site.url)).slice(0, 2).toUpperCase()));
       b.onclick = () => toggleSiteDock(site.id);
-      b.oncontextmenu = async (e) => {
-        e.preventDefault();
-        if (await askConfirm(t('Удалить «{name}» с панели?', { name: site.name }), t('Удалить'))) {
-          state.railSites = state.railSites.filter(s => s.id !== site.id);
-          store.set('ot.railSites', state.railSites);
-          if (state.dock.siteId === site.id) closeDock(true);
-          renderRailSites();
-        }
-      };
+      if (hotkeySiteHas(site.url)) b.classList.add('has-hotkeys');
+      b.oncontextmenu = (e) => { e.preventDefault(); openHotkeys(site); };
       dom.railSites.appendChild(b);
     }
   }
@@ -711,7 +705,8 @@
       ok.textContent = okLabel;
       document.body.appendChild(node);
       call('set_overlay', { open: true }, { silent: true });
-      const done = (v) => { node.remove(); call('set_overlay', { open: false }, { silent: true }); resolve(v); };
+      // Another window (the password manager) may still be open underneath.
+      const done = (v) => { node.remove(); if (!document.querySelector('.modal-backdrop')) call('set_overlay', { open: false }, { silent: true }); resolve(v); };
       ok.onclick = () => done(true);
       node.querySelector('.confirm-cancel').onclick = () => done(false);
       node.onclick = (e) => { if (e.target === node) done(false); };
@@ -851,7 +846,6 @@
     dom.setCustomWrap.classList.toggle('hidden', provider !== 'custom');
     dom.setRestore.classList.toggle('on', !!cfg.restoreSession);
     $('#set-pw-offer').classList.toggle('on', cfg.offerPasswords !== false);
-    renderPasswords();
     for (const node of dom.versions) node.textContent = state.version || '';
   }
   /* Otterium Dark / Otterium Light. The menu view reads the same key when it opens. */
@@ -1181,7 +1175,11 @@
     for (const p of PRESET_SITES) {
       const b = el('button', 'preset-site');
       b.type = 'button';
-      b.innerHTML = `<span class="preset-icon" style="background:${p.color}22;color:${p.color === '#ffffff' ? '#ddd' : p.color}">${esc(p.icon)}</span><span>${esc(p.name)}</span>`;
+      // Real site icon; the coloured letters stay only as a fallback.
+      const icon = siteIcon('preset-icon', p.url, p.icon);
+      icon.style.background = p.color + '22';
+      icon.style.color = p.color === '#ffffff' ? '#ddd' : p.color;
+      b.append(icon, el('span', '', p.name));
       b.onclick = () => { addRailSite({ name: p.name, url: p.url, icon: p.icon, color: p.color }); close(); };
       presets.appendChild(b);
     }
@@ -1337,7 +1335,9 @@
   let pwOffer = null;
 
   async function renderPasswords() {
+    if (!$('#pw-list')) return;
     const list = await call('passwords_list', {}, { silent: true });
+    if (!$('#pw-list')) return;
     pwItems = Array.isArray(list) ? list : [];
     drawPasswords();
   }
@@ -1345,7 +1345,6 @@
     const box = $('#pw-list');
     const q = $('#pw-search').value.trim().toLowerCase();
     const items = pwItems.filter(p => !q || p.host.toLowerCase().includes(q) || p.username.toLowerCase().includes(q));
-    $('#pw-search').classList.toggle('hidden', pwItems.length < 6);
     $('#set-pw-clear').classList.toggle('hidden', !pwItems.length);
     box.textContent = '';
     if (!items.length) {
@@ -1358,10 +1357,9 @@
     for (const p of items) {
       const row = document.createElement('div');
       row.className = 'pw-row';
-      // A letter badge: no network request to the saved sites.
-      const icon = document.createElement('div');
-      icon.className = 'pw-favicon';
-      icon.textContent = (p.host[0] || '?').toUpperCase();
+      // The site's real icon (same source as tabs and the panel); a letter until it loads.
+      const icon = siteIcon('pw-favicon', p.origin, (p.host[0] || '?').toUpperCase());
+      icon.style.setProperty('--h', String(tabHue(p.origin)));
       const site = document.createElement('div');
       site.className = 'pw-site';
       site.textContent = p.host; site.title = p.origin;
@@ -1422,17 +1420,155 @@
     if (answer === 'save') toast(offer.update ? t('Пароль обновлён') : t('Пароль сохранён'));
   }
 
-  function bindPasswords() {
-    $('#pwbar-save').onclick = () => answerPasswordOffer('save');
-    $('#pwbar-later').onclick = () => answerPasswordOffer('dismiss');
-    $('#pwbar-never').onclick = () => answerPasswordOffer('never');
-    $('#set-pw-offer').onclick = async () => {
-      const b = $('#set-pw-offer');
-      const on = !b.classList.contains('on');
-      b.classList.toggle('on', on);
-      const cfg = await call('update_settings', { update: { offerPasswords: on } });
-      if (cfg) state.config = cfg;
+  /* The password manager opens as its own window (menu ☰ → Пароли, or Settings). */
+  // ---------------------------------------------------------------------------
+  // Hotkeys for panel sites (right click on a site in the rail)
+  // ---------------------------------------------------------------------------
+  let hotkeys = [];
+  let hotkeyRecord = null; // { action, done(captured|null) }
+  const DISCORD_ACTIONS = [['ptt', 'Рация (держать)'], ['mute', 'Микрофон вкл/выкл'], ['deafen', 'Звук вкл/выкл']];
+  const MUSIC_ACTIONS = [['play', 'Пауза / играть'], ['next', 'Следующий трек'], ['prev', 'Предыдущий трек'], ['volUp', 'Громче'], ['volDown', 'Тише']];
+  const hotkeyHost = (url) => { try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
+  const isDiscord = (host) => host === 'discord.com' || host.endsWith('.discord.com');
+  function hotkeySiteHas(url) { const h = hotkeyHost(url); return hotkeys.some(b => b.site === h); }
+  async function loadHotkeys() {
+    const list = await call('hotkeys_list', {}, { silent: true });
+    hotkeys = Array.isArray(list) ? list : [];
+  }
+  const VK_NAMES = {
+    4: 'Средняя кнопка мыши', 5: 'Боковая кнопка мыши 1', 6: 'Боковая кнопка мыши 2',
+    8: 'Backspace', 9: 'Tab', 13: 'Enter', 16: 'Shift', 17: 'Ctrl', 18: 'Alt', 19: 'Pause', 20: 'CapsLock', 27: 'Esc', 32: 'Space',
+    33: 'PageUp', 34: 'PageDown', 35: 'End', 36: 'Home', 37: '←', 38: '↑', 39: '→', 40: '↓', 44: 'PrintScreen', 45: 'Insert', 46: 'Delete',
+    91: 'Win', 93: 'Menu', 106: 'Num *', 107: 'Num +', 109: 'Num -', 110: 'Num .', 111: 'Num /', 144: 'NumLock', 145: 'ScrollLock',
+    173: 'Mute', 174: 'Vol -', 175: 'Vol +', 176: 'Next', 177: 'Prev', 179: 'Play/Pause',
+    186: ';', 187: '=', 188: ',', 189: '-', 190: '.', 191: '/', 192: '`', 219: '[', 220: '\\', 221: ']', 222: "'",
+  };
+  function keyName(b) {
+    const v = b.vk;
+    let k = VK_NAMES[v];
+    if (k && v <= 6) k = t(k);
+    if (!k && ((v >= 48 && v <= 57) || (v >= 65 && v <= 90))) k = String.fromCharCode(v);
+    if (!k && v >= 96 && v <= 105) k = 'Num ' + (v - 96);
+    if (!k && v >= 112 && v <= 135) k = 'F' + (v - 111);
+    if (!k) k = '#' + v;
+    const mods = [b.ctrl && 'Ctrl', b.shift && 'Shift', b.alt && 'Alt', b.win && 'Win'].filter(Boolean);
+    return [...mods, k].join(' + ');
+  }
+  const sameKey = (a, b) => a.vk === b.vk && !!a.ctrl === !!b.ctrl && !!a.shift === !!b.shift && !!a.alt === !!b.alt && !!a.win === !!b.win;
+  async function saveHotkeys(list) {
+    const saved = await call('hotkeys_set', { binds: list }, { rethrow: true }).catch(() => null);
+    if (Array.isArray(saved)) hotkeys = saved;
+    renderRailSites();
+  }
+  function stopHotkeyRecord() {
+    if (!hotkeyRecord) return;
+    hotkeyRecord = null;
+    call('hotkeys_record', { start: false }, { silent: true });
+  }
+
+  function openHotkeys(site) {
+    if ($('#hk-list')) return;
+    const host = hotkeyHost(site.url);
+    if (!host) return;
+    const discord = isDiscord(host);
+    const node = $('#tmpl-hotkeys').content.firstElementChild.cloneNode(true);
+    if (window.OT_I18N) window.OT_I18N.translate(node);
+    node.querySelector('.hk-icon').replaceWith(siteIcon('hk-icon', site.url, faviconLetter(site.url)));
+    node.querySelector('.hk-site').textContent = site.name;
+    node.querySelector('.hk-discord').classList.toggle('hidden', !discord);
+    document.body.appendChild(node);
+    call('set_overlay', { open: true }, { silent: true });
+    const close = () => {
+      stopHotkeyRecord();
+      node.remove();
+      if (!document.querySelector('.modal-backdrop')) call('set_overlay', { open: false }, { silent: true });
     };
+    node.querySelector('.modal-close').onclick = close;
+    node.onclick = (e) => { if (e.target === node) close(); };
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !hotkeyRecord && !document.querySelector('.modal-backdrop .confirm-ok')) { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+
+    const list = node.querySelector('#hk-list');
+    const draw = () => {
+      list.replaceChildren();
+      for (const [action, label] of (discord ? DISCORD_ACTIONS : MUSIC_ACTIONS)) {
+        const bind = hotkeys.find(b => b.site === host && b.action === action);
+        const row = el('div', 'hk-row');
+        row.appendChild(el('span', 'hk-label', t(label)));
+        const key = el('button', 'hk-key' + (bind ? ' set' : ''));
+        key.type = 'button';
+        const recording = hotkeyRecord && hotkeyRecord.action === action;
+        key.classList.toggle('recording', !!recording);
+        key.textContent = recording ? t('Нажмите клавишу или кнопку мыши…') : bind ? keyName(bind) : t('Назначить');
+        key.onclick = () => {
+          if (hotkeyRecord) { stopHotkeyRecord(); draw(); return; }
+          hotkeyRecord = {
+            action,
+            done: async (c) => {
+              hotkeyRecord = null;
+              if (c) {
+                const next = { site: host, action, vk: c.vk, ctrl: c.ctrl, shift: c.shift, alt: c.alt, win: c.win };
+                const clash = hotkeys.some(b => sameKey(b, next) && !(b.site === host && b.action === action));
+                const rest = hotkeys.filter(b => !(b.site === host && b.action === action) && !sameKey(b, next));
+                await saveHotkeys([...rest, next]);
+                if (clash) toast(t('Клавиша перенесена с другого действия'));
+              }
+              if (document.body.contains(list)) draw();
+            },
+          };
+          call('hotkeys_record', { start: true }, { silent: true });
+          draw();
+        };
+        row.appendChild(key);
+        const clear = el('button', 'icon-btn hk-clear' + (bind ? '' : ' invisible'));
+        clear.type = 'button';
+        clear.title = t('Убрать');
+        clear.setAttribute('aria-label', t('Убрать'));
+        clear.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+        clear.onclick = async () => { await saveHotkeys(hotkeys.filter(b => !(b.site === host && b.action === action))); draw(); };
+        row.appendChild(clear);
+        list.appendChild(row);
+      }
+    };
+    list.classList.add('intro');
+    draw();
+    setTimeout(() => list.classList.remove('intro'), 500);
+
+    const teach = node.querySelector('#hk-teach');
+    if (teach) teach.onclick = async () => {
+      close();
+      if (!(state.dock.open && state.dock.siteId === site.id)) await openSiteDock(site.id);
+      toast(t('Сейчас нажмите в Discord «Записать сочетание клавиш»'));
+      call('hotkeys_teach_discord', { site: host, delay: 4 }, { silent: true });
+    };
+    node.querySelector('#hk-remove').onclick = async () => {
+      if (!(await askConfirm(t('Удалить «{name}» с панели?', { name: site.name }), t('Удалить')))) return;
+      close();
+      state.railSites = state.railSites.filter(s => s.id !== site.id);
+      store.set('ot.railSites', state.railSites);
+      if (state.dock.siteId === site.id) closeDock(true);
+      if (!state.railSites.some(s => hotkeyHost(s.url) === host)) await saveHotkeys(hotkeys.filter(b => b.site !== host));
+      renderRailSites();
+    };
+  }
+
+  function openPasswordManager() {
+    if ($('#pw-list')) return;
+    const node = $('#tmpl-passwords').content.firstElementChild.cloneNode(true);
+    if (window.OT_I18N) window.OT_I18N.translate(node);
+    document.body.appendChild(node);
+    call('set_overlay', { open: true }, { silent: true });
+    const close = () => {
+      node.remove();
+      pwItems = [];
+      call('set_overlay', { open: false }, { silent: true });
+    };
+    node.querySelector('.modal-close').onclick = close;
+    node.onclick = (e) => { if (e.target === node) close(); };
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.querySelector('.modal-backdrop .confirm-ok')) { e.preventDefault(); e.stopPropagation(); close(); }
+    });
     $('#pw-search').oninput = drawPasswords;
     $('#set-pw-add').onclick = () => {
       const f = $('#pw-form');
@@ -1468,6 +1604,22 @@
       toast(t('Импортировано: {added}, обновлено: {updated}, пропущено: {skipped}', r));
       renderPasswords();
     };
+    renderPasswords();
+    $('#pw-search').focus();
+  }
+
+  function bindPasswords() {
+    $('#pwbar-save').onclick = () => answerPasswordOffer('save');
+    $('#pwbar-later').onclick = () => answerPasswordOffer('dismiss');
+    $('#pwbar-never').onclick = () => answerPasswordOffer('never');
+    $('#set-pw-offer').onclick = async () => {
+      const b = $('#set-pw-offer');
+      const on = !b.classList.contains('on');
+      b.classList.toggle('on', on);
+      const cfg = await call('update_settings', { update: { offerPasswords: on } });
+      if (cfg) state.config = cfg;
+    };
+    $('#set-pw-open').onclick = openPasswordManager;
   }
 
   async function wireEvents() {
@@ -1487,6 +1639,12 @@
     await listen('menu-closed', () => { menuClosedAt = Date.now(); dom.menuBtn.classList.remove('active'); });
     await listen('shortcut', e => handleShortcut(String(e.payload || '')));
     await listen('password-offer', e => showPasswordOffer(e.payload));
+    await listen('hotkey-captured', e => { if (hotkeyRecord) hotkeyRecord.done(e.payload || null); });
+    await listen('hotkey-no-site', e => {
+      const host = String(e.payload || '');
+      const site = state.railSites.find(s => hotkeyHost(s.url) === host);
+      toast(t('«{name}» не открыт — откройте его на боковой панели', { name: site ? site.name : host }), true);
+    });
   }
 
   async function main() {
@@ -1500,6 +1658,7 @@
     reportLayout();
 
     await wireEvents();
+    loadHotkeys().then(renderRailSites);
     const data = await call('init');
     if (!data) { toast(t('Не удалось запустить Otterium'), true); return; }
     state.config = data.config;

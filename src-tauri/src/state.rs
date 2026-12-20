@@ -85,6 +85,9 @@ pub struct Ui {
     pub dock_url: Option<String>,
     pub dock_bounds: Option<(f64, f64, f64, f64)>, // x,y,w,h logical
     pub dock_hidden: bool,
+    /// Panel sites that have hotkeys stay loaded (hidden) when the panel
+    /// switches to another site, so their hotkeys keep working: (url, view).
+    pub dock_kept: Vec<(String, Webview)>,
     pub closed: Vec<String>,
     /// The active page requested HTML fullscreen (YouTube, video players).
     pub fullscreen: bool,
@@ -102,6 +105,7 @@ impl Ui {
             dock_url: None,
             dock_bounds: None,
             dock_hidden: false,
+            dock_kept: Vec::new(),
             closed: Vec::new(),
             fullscreen: false,
         }

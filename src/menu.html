@@ -19,6 +19,8 @@
     html, body { background: var(--bg); color: var(--text); font: 13px/1.2 var(--font); overflow: hidden; user-select: none; }
     body {
       border: 1px solid rgba(139, 92, 246, 0.35);
+      /* The view itself is clipped to the same radius by the browser (browser.rs, MENU_RADIUS). */
+      border-radius: 12px;
       background:
         radial-gradient(120% 60% at 100% 0%, rgba(139, 92, 246, 0.16), transparent 60%),
         linear-gradient(180deg, #1c1230, #150d24);
@@ -38,13 +40,32 @@
     .item.danger svg { color: #fca5a5; }
     .sep { height: 1px; margin: 5px 6px; background: rgba(255, 255, 255, 0.08); }
     .item kbd { padding-right: 2px; }
-    /* Opening: items slide in one after another (opacity and transform only). */
-    @keyframes menu-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
-    body.anim #menu > * { animation: menu-in 170ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-    body.anim #menu > *:nth-child(n+4) { animation-delay: 15ms; }
-    body.anim #menu > *:nth-child(n+8) { animation-delay: 30ms; }
-    body.anim #menu > *:nth-child(n+12) { animation-delay: 45ms; }
-    [data-motion="off"] body.anim #menu > * { animation: none; }
+    /* Opening: the items cascade in from the right one by one, the icons pop.
+       Only opacity and transform; nothing runs after the menu has opened. */
+    @keyframes menu-in { from { opacity: 0; transform: translateX(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+    @keyframes menu-icon { 0% { transform: scale(0.4) rotate(-20deg); } 70% { transform: scale(1.15) rotate(4deg); } 100% { transform: none; } }
+    @keyframes menu-sep { from { transform: scaleX(0); } to { transform: none; } }
+    body.anim #menu > * { animation: menu-in 280ms cubic-bezier(0.2, 0.9, 0.25, 1.1) both; }
+    body.anim #menu > .sep { animation-name: menu-sep; transform-origin: right; }
+    body.anim #menu > .item svg { animation: menu-icon 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; animation-delay: inherit; }
+    body.anim #menu > *:nth-child(2) { animation-delay: 22ms; }
+    body.anim #menu > *:nth-child(3) { animation-delay: 44ms; }
+    body.anim #menu > *:nth-child(4) { animation-delay: 66ms; }
+    body.anim #menu > *:nth-child(5) { animation-delay: 88ms; }
+    body.anim #menu > *:nth-child(6) { animation-delay: 110ms; }
+    body.anim #menu > *:nth-child(7) { animation-delay: 132ms; }
+    body.anim #menu > *:nth-child(8) { animation-delay: 154ms; }
+    body.anim #menu > *:nth-child(9) { animation-delay: 176ms; }
+    body.anim #menu > *:nth-child(10) { animation-delay: 198ms; }
+    body.anim #menu > *:nth-child(11) { animation-delay: 220ms; }
+    body.anim #menu > *:nth-child(12) { animation-delay: 242ms; }
+    body.anim #menu > *:nth-child(13) { animation-delay: 264ms; }
+    body.anim #menu > *:nth-child(14) { animation-delay: 286ms; }
+    body.anim #menu > *:nth-child(15) { animation-delay: 308ms; }
+    .item svg { transition: transform 160ms ease; }
+    .item:hover svg, .item.sel svg { transform: scale(1.15) rotate(-6deg); }
+    [data-motion="off"] body.anim #menu > *, [data-motion="off"] body.anim #menu svg { animation: none; }
+    [data-motion="off"] .item svg { transition: none; transform: none; }
     /* Otterium Light */
     [data-theme=light], [data-theme=light] body { --bg: #ffffff; --text: #1f1530; --text-dim: #7a6e93; --accent-3: #7c3aed; }
     [data-theme=light] body { border-color: rgba(124, 58, 237, 0.28); background: radial-gradient(120% 60% at 100% 0%, rgba(124, 58, 237, 0.07), transparent 60%), linear-gradient(180deg, #ffffff, #faf7ff); }
@@ -69,6 +90,9 @@
     <button class="item" data-id="history" role="menuitem">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
       <span class="label">История</span><kbd>Ctrl+H</kbd></button>
+    <button class="item" data-id="passwords" role="menuitem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16 7l3 3M14 9l2 2"/></svg>
+      <span class="label">Пароли</span></button>
     <div class="sep"></div>
     <button class="item" data-id="find" role="menuitem">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>

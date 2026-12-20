@@ -11,6 +11,8 @@ mod history;
 #[cfg(desktop)]
 mod model;
 #[cfg(desktop)]
+mod hotkeys;
+#[cfg(desktop)]
 mod passwords;
 #[cfg(desktop)]
 mod state;
@@ -73,6 +75,8 @@ pub fn run() {
                 ui: Mutex::new(Ui::new()),
                 history: Mutex::new(history),
             });
+            #[cfg(desktop)]
+            hotkeys::init(app.handle());
             browser::start_housekeeping(app.handle().clone());
             default_browser::register_in_background();
 
@@ -140,6 +144,10 @@ pub fn run() {
             passwords::password_add,
             passwords::passwords_clear,
             passwords::passwords_import_csv,
+            hotkeys::hotkeys_list,
+            hotkeys::hotkeys_set,
+            hotkeys::hotkeys_record,
+            hotkeys::hotkeys_teach_discord,
             default_browser::default_browser_status,
             default_browser::make_default_browser,
             updater::check_update,
