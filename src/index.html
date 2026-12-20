@@ -50,6 +50,12 @@
           <div class="dock-title" id="dock-title">Панель</div>
         </div>
         <div class="dock-actions">
+          <button class="icon-btn dock-action hidden" id="dock-mobile" type="button" title="Как на телефоне" aria-label="Как на телефоне">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+          </button>
+          <button class="icon-btn dock-action hidden" id="dock-volume" type="button" title="Громкость" aria-label="Громкость">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          </button>
           <button class="icon-btn dock-action" id="dock-pin" type="button" title="Закрепить" aria-label="Закрепить">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5zM12 14v6"/></svg>
           </button>
@@ -63,6 +69,11 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
           </button>
         </div>
+      </div>
+      <div class="dock-vol hidden" id="dock-vol">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        <input type="range" id="dock-vol-range" min="0" max="100" step="1" value="100" aria-label="Громкость">
+        <span class="dock-vol-val" id="dock-vol-val">100%</span>
       </div>
       <div class="dock-body" id="dock-body"></div>
       <div class="dock-resizer" id="dock-resizer" aria-hidden="true"></div>
@@ -356,6 +367,17 @@
                   </div>
                   <div class="setting-row">
                     <div>
+                      <div class="setting-label">Размер интерфейса</div>
+                      <div class="setting-desc">Масштаб вкладок, панелей, меню и окон браузера. Сами сайты не меняются</div>
+                    </div>
+                    <div class="zoom-ctl">
+                      <input type="range" id="set-ui-zoom" min="50" max="500" step="10" value="100" aria-label="Размер интерфейса">
+                      <span class="zoom-val" id="set-ui-zoom-val">100%</span>
+                      <button class="btn" id="set-ui-zoom-reset" type="button">Сбросить</button>
+                    </div>
+                  </div>
+                  <div class="setting-row">
+                    <div>
                       <div class="setting-label">Анимации</div>
                       <div class="setting-desc">Плавное появление вкладок, меню, панелей и окон</div>
                     </div>
@@ -623,5 +645,38 @@
   </template>
 
   <script src="./script.js"></script>
+  <div class="player-bar hidden" id="player-bar" aria-label="Плеер">
+    <div class="pb-left">
+      <button class="pb-site" id="pb-site" type="button" title="Открыть на панели" aria-label="Открыть на панели"></button>
+      <button class="pb-cover" id="pb-cover" type="button" title="Открыть на панели" aria-label="Открыть на панели"></button>
+      <div class="pb-meta">
+        <div class="pb-title" id="pb-title"></div>
+        <div class="pb-artist" id="pb-artist"></div>
+      </div>
+    </div>
+    <div class="pb-center">
+      <div class="pb-buttons">
+        <button class="pb-btn" id="pb-prev" type="button" title="Предыдущий трек" aria-label="Предыдущий трек">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg>
+        </button>
+        <button class="pb-btn pb-play" id="pb-play" type="button" title="Пауза / играть" aria-label="Пауза / играть"></button>
+        <button class="pb-btn" id="pb-next" type="button" title="Следующий трек" aria-label="Следующий трек">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg>
+        </button>
+      </div>
+      <div class="pb-progress">
+        <span class="pb-time" id="pb-pos">0:00</span>
+        <input type="range" id="pb-seek" min="0" max="1000" step="1" value="0" aria-label="Перемотка">
+        <span class="pb-time" id="pb-dur">0:00</span>
+      </div>
+    </div>
+    <div class="pb-right">
+      <span class="pb-vol-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span>
+      <input type="range" id="pb-vol" min="0" max="100" step="1" value="100" aria-label="Громкость">
+      <button class="pb-btn pb-close" id="pb-close" type="button" title="Закрыть плеер" aria-label="Закрыть плеер">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  </div>
 </body>
 </html>

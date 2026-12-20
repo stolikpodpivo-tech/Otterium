@@ -202,7 +202,8 @@ fn content_rect(app: &AppHandle, top: f64, left: f64, fullscreen: bool) -> (f64,
     if fullscreen {
         (0.0, 0.0, w.max(1.0), h.max(1.0))
     } else {
-        (left, top, (w - left).max(1.0), (h - top).max(1.0))
+        let bottom = app.state::<AppState>().ui.lock().map(|u| u.bottom_inset).unwrap_or(0.0);
+        (left, top, (w - left).max(1.0), (h - top - bottom).max(1.0))
     }
 }
 
@@ -272,7 +273,7 @@ pub(crate) fn webviews_for_site(app: &AppHandle, host: &str) -> Vec<Webview> {
             out.push(w.clone());
         }
     }
-    for (u, w) in &ui.dock_kept {
+    for (u, w) in ui.dock_kept.iter().chain(ui.player.iter()) {
         if matches(u) {
             out.push(w.clone());
         }
@@ -393,6 +394,7 @@ fn shortcut_for(vk: u32) -> Option<String> {
 fn attach_password_messages(app: &AppHandle, webview: &Webview, id: &str) {
     let app = app.clone();
     let id = id.to_string();
+    let label = webview.label().to_string();
     let _ = webview.with_webview(move |pw| unsafe {
         let Ok(core) = pw.controller().CoreWebView2() else { return };
         let mut token = 0i64;
@@ -405,6 +407,12 @@ fn attach_password_messages(app: &AppHandle, webview: &Webview, id: &str) {
                     return Ok(());
                 }
                 let msg = take_pwstr(raw);
+                if let Some(state) = msg.strip_prefix("otmedia:") {
+                    if let Ok(state) = serde_json::from_str::<serde_json::Value>(state) {
+                        let _ = a.emit_to("main", "media-state", serde_json::json!({ "id": i, "label": label, "state": state }));
+                    }
+                    return Ok(());
+                }
                 let Some(body) = msg.strip_prefix("otpw:") else { return Ok(()) };
                 let mut src = PWSTR::null();
                 if args.Source(&mut src).is_err() {
@@ -586,6 +594,12 @@ fn handle_page_event(app: &AppHandle, id: &str, event: PageLoadEvent, url: &str)
         }
         true
     });
+    if record.is_some() {
+        let view = app.state::<AppState>().ui.lock().ok().and_then(|u| u.tab(id).and_then(|t| t.webview.clone()));
+        if let Some(w) = view {
+            restore_volume(&w, id);
+        }
+    }
     if let Some((url, title)) = record {
         if !url.starts_with("chrome-extension://") {
             history::record(&app.state::<AppState>().history, &url, &title);
@@ -674,6 +688,7 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
         .browser_extensions_enabled(true)
         .enable_clipboard_access()
         .initialization_script(crate::passwords::PAGE_SCRIPT)
+        .initialization_script(MEDIA_SCRIPT)
         .on_new_window(move |url, features| {
             if !matches!(url.scheme(), "http" | "https") {
                 return NewWindowResponse::Deny;
@@ -1374,6 +1389,26 @@ pub fn find_in_page(app: AppHandle, query: String, backwards: bool) -> Result<()
     Ok(())
 }
 
+/// Size of the browser's own interface (1.0 = 100%). Sizes from the
+/// interface pages come in CSS pixels, which are this many window pixels.
+static UI_ZOOM: AtomicU64 = AtomicU64::new(0x3FF0_0000_0000_0000);
+
+pub(crate) fn ui_zoom() -> f64 {
+    f64::from_bits(UI_ZOOM.load(Ordering::Relaxed))
+}
+
+#[tauri::command(async)]
+pub fn set_ui_zoom(app: AppHandle, zoom: f64) -> Result<f64, String> {
+    let zoom = (zoom * 100.0).round().clamp(50.0, 500.0) / 100.0;
+    UI_ZOOM.store(zoom.to_bits(), Ordering::Relaxed);
+    for label in ["main", MENU_LABEL] {
+        if let Some(w) = app.get_webview(label) {
+            let _ = w.set_zoom(zoom);
+        }
+    }
+    Ok(zoom)
+}
+
 fn reposition(app: &AppHandle) {
     if let Some(webview) = active_webview(app) {
         place(app, &webview);
@@ -1383,7 +1418,7 @@ fn reposition(app: &AppHandle) {
 
 #[tauri::command(async)]
 pub fn set_chrome_height(app: AppHandle, height: f64) -> Result<(), String> {
-    let height = height.clamp(0.0, 300.0);
+    let height = (height * ui_zoom()).clamp(0.0, 3000.0);
     {
         let state = app.state::<AppState>();
         let mut ui = state.ui.lock().map_err(err_state)?;
@@ -1398,7 +1433,7 @@ pub fn set_chrome_height(app: AppHandle, height: f64) -> Result<(), String> {
 
 #[tauri::command(async)]
 pub fn set_sidebar_width(app: AppHandle, width: f64) -> Result<(), String> {
-    let width = width.clamp(0.0, 1200.0);
+    let width = (width * ui_zoom()).clamp(0.0, 6000.0);
     {
         let state = app.state::<AppState>();
         let mut ui = state.ui.lock().map_err(err_state)?;
@@ -1470,6 +1505,216 @@ pub fn clear_browsing_data(app: AppHandle) -> Result<(), String> {
 }
 
 // ---------------------------------------------------------------------------
+// Sound of pages: volume of each tab and panel site, the bottom player
+// ---------------------------------------------------------------------------
+
+const MEDIA_SCRIPT: &str = include_str!("media_page.js");
+
+/// Volume of a tab (by tab id) or of a panel view (by view label), 0..1.
+static VOLUMES: Mutex<Option<std::collections::HashMap<String, f64>>> = Mutex::new(None);
+
+fn volume_of(key: &str) -> f64 {
+    VOLUMES.lock().ok().and_then(|v| v.as_ref().and_then(|m| m.get(key).copied())).unwrap_or(1.0)
+}
+
+fn set_volume_js(webview: &Webview, volume: f64) {
+    let _ = webview.eval(format!("window.__otMedia && window.__otMedia.setVolume({volume})"));
+}
+
+fn restore_volume(webview: &Webview, key: &str) {
+    let v = volume_of(key);
+    if (v - 1.0).abs() > 0.001 {
+        set_volume_js(webview, v);
+    }
+}
+
+/// `tab:<id>`, `dock` (the panel) or `player` (the bottom player): its view
+/// and the key its volume is kept under.
+fn media_target(app: &AppHandle, target: &str) -> Option<(Webview, String)> {
+    let state = app.state::<AppState>();
+    let ui = state.ui.lock().ok()?;
+    if let Some(id) = target.strip_prefix("tab:") {
+        let w = ui.tab(id)?.webview.clone()?;
+        return Some((w, id.to_string()));
+    }
+    let w = match target {
+        "dock" => ui.dock.clone()?,
+        "player" => ui.player.as_ref()?.1.clone(),
+        _ => return None,
+    };
+    let label = w.label().to_string();
+    Some((w, label))
+}
+
+#[tauri::command(async)]
+pub fn set_media_volume(app: AppHandle, target: String, volume: f64) -> Result<f64, String> {
+    let volume = volume.clamp(0.0, 1.0);
+    let key = match media_target(&app, &target) {
+        Some((w, key)) => {
+            set_volume_js(&w, volume);
+            key
+        }
+        None => target.strip_prefix("tab:").ok_or("Нет страницы")?.to_string(),
+    };
+    if let Ok(mut v) = VOLUMES.lock() {
+        v.get_or_insert_with(Default::default).insert(key, volume);
+    }
+    Ok(volume)
+}
+
+#[tauri::command(async)]
+pub fn get_media_volume(app: AppHandle, target: String) -> f64 {
+    match media_target(&app, &target) {
+        Some((_, key)) => volume_of(&key),
+        None => target.strip_prefix("tab:").map(volume_of).unwrap_or(1.0),
+    }
+}
+
+/// Play, pause, toggle, nexttrack, previoustrack or seek (to `time` seconds).
+#[tauri::command(async)]
+pub fn media_action(app: AppHandle, target: String, action: String, time: Option<f64>) -> Result<(), String> {
+    if !matches!(action.as_str(), "play" | "pause" | "toggle" | "nexttrack" | "previoustrack" | "seek") {
+        return Err("Неизвестное действие".into());
+    }
+    let (w, _) = media_target(&app, &target).ok_or("Нет страницы")?;
+    let t = time.unwrap_or(0.0).max(0.0);
+    w.eval(format!("window.__otMedia && window.__otMedia.act('{action}', {t})")).map_err(|e| e.to_string())
+}
+
+/// The panel closes but its site keeps playing in the bottom player.
+#[tauri::command(async)]
+pub fn park_dock_player(app: AppHandle) -> Result<Option<String>, String> {
+    let _guard = VIEWS.lock().map_err(err_state)?;
+    let (old, label) = {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let (Some(view), Some(url)) = (ui.dock.take(), ui.dock_url.take()) else { return Ok(None) };
+        ui.dock_bounds = None;
+        ui.dock_hidden = false;
+        let label = view.label().to_string();
+        let _ = view.hide();
+        (ui.player.replace((url, view)), label)
+    };
+    if let Some((_, w)) = old {
+        let _ = w.close();
+    }
+    let _ = app.emit_to("main", "player-changed", ());
+    Ok(Some(label))
+}
+
+/// Stops the bottom player (its page is unloaded).
+#[tauri::command(async)]
+pub fn close_player(app: AppHandle) -> Result<(), String> {
+    let old = app.state::<AppState>().ui.lock().map_err(err_state)?.player.take();
+    if let Some((_, w)) = old {
+        let _ = w.hide();
+        let _ = w.close();
+    }
+    let _ = app.emit_to("main", "player-changed", ());
+    Ok(())
+}
+
+#[derive(Serialize)]
+pub struct PlayerInfo {
+    url: String,
+    label: String,
+}
+
+#[tauri::command(async)]
+pub fn player_info(app: AppHandle) -> Option<PlayerInfo> {
+    let state = app.state::<AppState>();
+    let ui = state.ui.lock().ok()?;
+    ui.player.as_ref().map(|(url, w)| PlayerInfo { url: url.clone(), label: w.label().to_string() })
+}
+
+/// Room for the bottom player bar under the pages.
+#[tauri::command(async)]
+pub fn set_bottom_inset(app: AppHandle, height: f64) -> Result<(), String> {
+    let height = (height * ui_zoom()).clamp(0.0, 2000.0);
+    {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        if (ui.bottom_inset - height).abs() < 0.4 {
+            return Ok(());
+        }
+        ui.bottom_inset = height;
+    }
+    reposition(&app);
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Phone mode of the panel: sites get a phone browser's identity
+// ---------------------------------------------------------------------------
+
+fn engine_version() -> String {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| unsafe {
+        let mut raw = PWSTR::null();
+        if GetAvailableCoreWebView2BrowserVersionString(PCWSTR::null(), &mut raw).is_ok() && !raw.is_null() {
+            let v = take_pwstr(raw);
+            let v = v.split_whitespace().next().unwrap_or("").to_string();
+            if v.split('.').next().is_some_and(|m| m.parse::<u32>().is_ok()) {
+                return v;
+            }
+        }
+        "131.0.0.0".to_string()
+    })
+    .clone()
+}
+
+fn mobile_ua() -> String {
+    let major = engine_version().split('.').next().unwrap_or("131").to_string();
+    format!("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{major}.0.0.0 Mobile Safari/537.36")
+}
+
+/// Switches a panel view between the phone and the computer identity.
+fn set_mobile(webview: &Webview, on: bool) {
+    let params = if on {
+        let full = engine_version();
+        let major = full.split('.').next().unwrap_or("131").to_string();
+        serde_json::json!({
+            "userAgent": mobile_ua(),
+            "platform": "Linux armv8l",
+            "userAgentMetadata": {
+                "brands": [{ "brand": "Chromium", "version": major }, { "brand": "Google Chrome", "version": major }, { "brand": "Not_A Brand", "version": "24" }],
+                "fullVersion": full,
+                "platform": "Android",
+                "platformVersion": "14.0.0",
+                "architecture": "",
+                "model": "Pixel 8",
+                "mobile": true
+            }
+        })
+        .to_string()
+    } else {
+        // An empty string goes back to the normal identity.
+        r#"{"userAgent":""}"#.to_string()
+    };
+    send_cdp(webview, "Emulation.setUserAgentOverride", params);
+}
+
+/// Turns phone mode of the panel on or off and reloads the site.
+#[tauri::command(async)]
+pub fn set_dock_mobile(app: AppHandle, on: bool) -> Result<(), String> {
+    let view = {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        if ui.dock_mobile == on {
+            return Ok(());
+        }
+        ui.dock_mobile = on;
+        ui.dock.clone()
+    };
+    if let Some(w) = view {
+        set_mobile(&w, on);
+        std::thread::sleep(Duration::from_millis(80));
+        let _ = w.reload();
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
 // Dock (web panel next to the rail: Telegram, WhatsApp, ...)
 // ---------------------------------------------------------------------------
 
@@ -1497,7 +1742,11 @@ fn reposition_dock(app: &AppHandle) {
 }
 
 #[tauri::command(async)]
-pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+/// Returns the label of the view that shows the site.
+pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64, mobile: Option<bool>) -> Result<String, String> {
+    let mobile = mobile.unwrap_or(false);
+    let z = ui_zoom();
+    let (x, y, w, h) = (x * z, y * z, w * z, h * z);
     let parsed = url::Url::parse(&url).map_err(|_| "Некорректный адрес".to_string())?;
     if !matches!(parsed.scheme(), "http" | "https") {
         return Err("Только http/https".into());
@@ -1510,7 +1759,7 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
     // to the new one), a kept one (a site with hotkeys), or a new view.
     // A current view whose site has hotkeys is kept loaded instead of being
     // navigated away, so its hotkeys keep working.
-    let (reuse, overlay, park, close) = {
+    let (reuse, overlay, park, close, mode_changed) = {
         let mut ui = state.ui.lock().map_err(err_state)?;
         let same = ui.dock_url.as_deref() == Some(url.as_str());
         let old_url = ui.dock_url.replace(url.clone());
@@ -1528,7 +1777,13 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
                     park = current.take();
                 }
             }
-            if let Some(i) = ui.dock_kept.iter().position(|(u, _)| u == &url) {
+            if ui.player.as_ref().is_some_and(|(u, _)| u == &url) {
+                // The site playing in the bottom player goes back to the panel.
+                let (_, view) = ui.player.take().unwrap();
+                close = current;
+                ui.dock = Some(view.clone());
+                Some((view, false))
+            } else if let Some(i) = ui.dock_kept.iter().position(|(u, _)| u == &url) {
                 let (_, kept) = ui.dock_kept.remove(i);
                 close = current;
                 ui.dock = Some(kept.clone());
@@ -1540,8 +1795,11 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
                 None
             }
         };
-        (reuse, overlay, park, close)
+        let mode_changed = ui.dock_mobile != mobile;
+        ui.dock_mobile = mobile;
+        (reuse, overlay, park, close, mode_changed)
     };
+    let _ = app.emit_to("main", "player-changed", ());
     if let Some(p) = park {
         let _ = p.hide();
     }
@@ -1550,8 +1808,13 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
         let _ = c.close();
     }
     if let Some((webview, navigate)) = reuse {
+        if navigate || mode_changed {
+            set_mobile(&webview, mobile);
+        }
         if navigate {
             webview.navigate(parsed).map_err(|e| e.to_string())?;
+        } else if mode_changed {
+            let _ = webview.reload();
         }
         let _ = webview.set_position(LogicalPosition::new(bx, by));
         let _ = webview.set_size(LogicalSize::new(bw, bh));
@@ -1559,7 +1822,7 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
             set_low_memory(&webview, false);
             let _ = webview.show();
         }
-        return Ok(());
+        return Ok(webview.label().to_string());
     }
 
     let window = app.get_window("main").ok_or_else(|| "Главное окно не найдено".to_string())?;
@@ -1572,6 +1835,13 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
         .browser_extensions_enabled(true)
     .enable_clipboard_access()
     .initialization_script(crate::passwords::PAGE_SCRIPT)
+    .initialization_script(MEDIA_SCRIPT)
+    .on_page_load(|webview, payload| {
+        if matches!(payload.event(), PageLoadEvent::Finished) {
+            let label = webview.label().to_string();
+            restore_volume(&webview, &label);
+        }
+    })
     .on_new_window(move |url, features| {
         if !matches!(url.scheme(), "http" | "https") {
             return NewWindowResponse::Deny;
@@ -1598,6 +1868,11 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
         .add_child(builder, LogicalPosition::new(bx, by), LogicalSize::new(bw, bh))
         .map_err(|e| format!("Не удалось открыть боковую панель: {e}"))?;
     attach_password_messages(&app, &webview, "dock");
+    let label = webview.label().to_string();
+    if mobile {
+        set_mobile(&webview, true);
+        let _ = webview.reload();
+    }
     let mut ui = state.ui.lock().map_err(err_state)?;
     if ui.dock.is_some() || ui.dock_url.is_none() {
         drop(ui);
@@ -1610,7 +1885,7 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
             let _ = webview.hide();
         }
     }
-    Ok(())
+    Ok(label)
 }
 
 /// Hides the web panel but keeps it loaded (messengers keep their session
@@ -1655,6 +1930,8 @@ pub fn close_dock(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command(async)]
 pub fn resize_dock(app: AppHandle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+    let z = ui_zoom();
+    let (x, y, w, h) = (x * z, y * z, w * z, h * z);
     {
         let state = app.state::<AppState>();
         let mut ui = state.ui.lock().map_err(err_state)?;
@@ -1718,7 +1995,7 @@ fn place_menu(app: &AppHandle, webview: &Webview) {
     let _ = webview.set_position(LogicalPosition::new(x, y));
     let _ = webview.set_size(LogicalSize::new(w, h.min(win_h)));
     let scale = app.get_window("main").and_then(|w| w.scale_factor().ok()).unwrap_or(1.0);
-    round_corners(webview, (w * scale).round() as i32, (h.min(win_h) * scale).round() as i32, (MENU_RADIUS * scale).round() as i32);
+    round_corners(webview, (w * scale).round() as i32, (h.min(win_h) * scale).round() as i32, (MENU_RADIUS * ui_zoom() * scale).round() as i32);
 }
 
 /// Corner radius of the main menu, in logical pixels (matches menu.html).
@@ -1742,6 +2019,7 @@ fn round_corners(webview: &Webview, width: i32, height: i32, radius: i32) {
 
 #[tauri::command(async)]
 pub fn show_menu(app: AppHandle, right: f64, top: f64) -> Result<(), String> {
+    let (right, top) = (right * ui_zoom(), top * ui_zoom());
     if let Ok(mut g) = MENU_GEOMETRY.lock() {
         g.0 = right;
         g.1 = top;
@@ -1755,9 +2033,13 @@ pub fn show_menu(app: AppHandle, right: f64, top: f64) -> Result<(), String> {
         .browser_extensions_enabled(true)
                 .background_color(tauri::webview::Color(24, 16, 38, 255));
             let (_, _, w, h) = MENU_GEOMETRY.lock().map(|g| *g).unwrap_or((290.0, 400.0, 290.0, 400.0));
-            window
+            let menu = window
                 .add_child(builder, LogicalPosition::new(right - w, top), LogicalSize::new(w, h))
-                .map_err(|e| format!("Не удалось открыть меню: {e}"))?
+                .map_err(|e| format!("Не удалось открыть меню: {e}"))?;
+            if (ui_zoom() - 1.0).abs() > 0.001 {
+                let _ = menu.set_zoom(ui_zoom());
+            }
+            menu
         }
     };
     place_menu(&app, &webview);
@@ -1781,8 +2063,8 @@ pub fn hide_menu(app: AppHandle) -> Result<(), String> {
 #[tauri::command(async)]
 pub fn set_menu_size(app: AppHandle, width: f64, height: f64) -> Result<(), String> {
     if let Ok(mut g) = MENU_GEOMETRY.lock() {
-        g.2 = width.clamp(160.0, 600.0);
-        g.3 = height.clamp(80.0, 900.0);
+        g.2 = (width * ui_zoom()).clamp(80.0, 3000.0);
+        g.3 = (height * ui_zoom()).clamp(40.0, 4500.0);
     }
     if let Some(webview) = app.get_webview(MENU_LABEL) {
         place_menu(&app, &webview);

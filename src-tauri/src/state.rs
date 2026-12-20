@@ -91,6 +91,13 @@ pub struct Ui {
     pub closed: Vec<String>,
     /// The active page requested HTML fullscreen (YouTube, video players).
     pub fullscreen: bool,
+    /// A panel site that kept playing after the panel was closed (the
+    /// bottom player): (url, view). Its view is hidden but keeps playing.
+    pub player: Option<(String, Webview)>,
+    /// Height of the bottom player bar in logical pixels (0 = none).
+    pub bottom_inset: f64,
+    /// The panel view shows sites as on a phone.
+    pub dock_mobile: bool,
 }
 
 impl Ui {
@@ -108,6 +115,9 @@ impl Ui {
             dock_kept: Vec::new(),
             closed: Vec::new(),
             fullscreen: false,
+            player: None,
+            bottom_inset: 0.0,
+            dock_mobile: false,
         }
     }
 

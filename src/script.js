@@ -238,6 +238,153 @@
   const TAB_IN_MS = 200, TAB_OUT_MS = 130;
   let seenTabs = null;              // id -> time the tab first appeared
   const closingTabs = new Map();    // id -> time closing started
+  /* Volume of one tab: a small slider over the tab itself (the page area
+     is a native view drawn above the interface, so nothing may cover it). */
+  async function openTabVolume(id, anchor) {
+    $('#tab-vol')?.remove();
+    const tabNode = anchor.closest('.tab') || anchor;
+    const r = tabNode.getBoundingClientRect();
+    const box = el('div', 'tab-vol');
+    box.id = 'tab-vol';
+    const w = Math.max(230, r.width);
+    box.style.left = Math.max(4, Math.min(window.innerWidth - w - 4, r.left)) + 'px';
+    box.style.top = r.top + 'px';
+    box.style.width = w + 'px';
+    box.style.height = r.height + 'px';
+    const mute = el('button', 'tab-vol-mute');
+    mute.type = 'button';
+    const range = el('input', 'tab-vol-range');
+    range.type = 'range'; range.min = 0; range.max = 100; range.step = 1;
+    range.setAttribute('aria-label', t('Громкость'));
+    const val = el('span', 'tab-vol-val');
+    const cur = () => state.tabs.find(x => x.id === id);
+    const drawMute = () => { const m = !!(cur() && cur().muted); mute.innerHTML = audioIcon(m); mute.title = m ? t('Включить звук') : t('Выключить звук'); };
+    drawMute();
+    const v0 = await call('get_media_volume', { target: 'tab:' + id }, { silent: true });
+    range.value = Math.round((v0 ?? 1) * 100); val.textContent = range.value + '%';
+    range.oninput = () => { val.textContent = range.value + '%'; call('set_media_volume', { target: 'tab:' + id, volume: Number(range.value) / 100 }, { silent: true }); };
+    mute.onclick = async () => {
+      const muted = await call('toggle_tab_mute', { id });
+      if (muted === null) return;
+      if (cur()) cur().muted = !!muted;
+      drawMute(); renderTabs();
+    };
+    box.append(mute, range, val);
+    document.body.appendChild(box);
+    let leaveTimer = 0;
+    const close = () => { box.remove(); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', esc, true); };
+    const outside = (e) => { if (!box.contains(e.target)) close(); };
+    const esc = (e) => { if (e.key === 'Escape') close(); };
+    box.onmouseleave = () => { leaveTimer = setTimeout(close, 900); };
+    box.onmouseenter = () => clearTimeout(leaveTimer);
+    setTimeout(() => { document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', esc, true); }, 0);
+    range.focus();
+  }
+
+  /* ------------------------------------------------------------------
+     Bottom player: a panel site that kept playing after the panel closed
+     ------------------------------------------------------------------ */
+  let player = null; // { url, label }
+  let pbSeeking = false, pbTick = 0;
+  const fmtClock = (sec) => {
+    sec = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s2 = String(sec % 60).padStart(2, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${s2}` : `${m}:${s2}`;
+  };
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+  function setPlayerVisible(on) {
+    const bar = $('#player-bar');
+    if (!bar || bar.classList.contains('hidden') === !on) return;
+    bar.classList.toggle('hidden', !on);
+    document.body.classList.toggle('has-player', on);
+    call('set_bottom_inset', { height: on ? bar.getBoundingClientRect().height || 72 : 0 }, { silent: true });
+    scheduleLayout();
+  }
+  async function refreshPlayer() {
+    const info = await call('player_info', {}, { silent: true });
+    const was = player && player.label;
+    player = info || null;
+    if (!player) { setPlayerVisible(false); return; }
+    if (was !== player.label) {
+      $('#pb-site').replaceChildren(siteIcon('pb-site-icon', player.url, faviconLetter(player.url)));
+      const v = await call('get_media_volume', { target: 'player' }, { silent: true });
+      $('#pb-vol').value = Math.round((v ?? 1) * 100);
+    }
+    setPlayerVisible(true);
+    drawPlayer();
+  }
+  function playerPos(m) {
+    if (!m) return 0;
+    const p = m.position + (m.playing ? (Date.now() - m.at) / 1000 : 0);
+    return m.duration ? Math.min(m.duration, p) : p;
+  }
+  function drawPlayer() {
+    if (!player) return;
+    const m = media[player.label];
+    const host = hostLabel(player.url);
+    $('#pb-title').textContent = (m && m.title) || host;
+    $('#pb-artist').textContent = (m && m.artist) || (m && m.title ? host : '');
+    const cover = $('#pb-cover');
+    const art = m && m.art;
+    if (cover.dataset.art !== (art || '')) {
+      cover.dataset.art = art || '';
+      cover.replaceChildren();
+      if (art) { const img = new Image(); img.alt = ''; img.draggable = false; img.referrerPolicy = 'no-referrer'; img.src = art; img.onerror = () => cover.replaceChildren(); cover.appendChild(img); }
+    }
+    cover.classList.toggle('empty', !art);
+    $('#pb-play').innerHTML = m && m.playing ? ICON_PAUSE : ICON_PLAY;
+    $('#pb-prev').disabled = !(m && m.prev);
+    $('#pb-next').disabled = !(m && m.next);
+    const dur = (m && m.duration) || 0;
+    $('#pb-dur').textContent = dur ? fmtClock(dur) : '';
+    const seek = $('#pb-seek');
+    seek.disabled = !dur;
+    if (!pbSeeking) {
+      const p = playerPos(m);
+      $('#pb-pos').textContent = dur ? fmtClock(p) : '';
+      seek.value = dur ? Math.round(p / dur * 1000) : 0;
+      seek.style.setProperty('--p', (dur ? p / dur * 100 : 0) + '%');
+    }
+    clearTimeout(pbTick);
+    if (m && m.playing) pbTick = setTimeout(drawPlayer, 500);
+  }
+  function bindPlayer() {
+    const act = (action, time) => call('media_action', { target: 'player', action, time }, { silent: true });
+    $('#pb-play').onclick = () => act('toggle');
+    $('#pb-next').onclick = () => act('nexttrack');
+    $('#pb-prev').onclick = () => act('previoustrack');
+    const seek = $('#pb-seek');
+    seek.oninput = () => {
+      pbSeeking = true;
+      const m = player && media[player.label];
+      const dur = (m && m.duration) || 0;
+      $('#pb-pos').textContent = fmtClock(dur * seek.value / 1000);
+      seek.style.setProperty('--p', seek.value / 10 + '%');
+    };
+    seek.onchange = () => {
+      const m = player && media[player.label];
+      const dur = (m && m.duration) || 0;
+      if (dur) {
+        const to = dur * seek.value / 1000;
+        act('seek', to);
+        if (m) { m.position = to; m.at = Date.now(); }
+      }
+      pbSeeking = false;
+      drawPlayer();
+    };
+    $('#pb-vol').oninput = (e) => call('set_media_volume', { target: 'player', volume: Number(e.target.value) / 100 }, { silent: true });
+    const reopen = () => {
+      if (!player) return;
+      const site = state.railSites.find(x => x.url === player.url);
+      if (site) openSiteDock(site.id);
+      else { call('new_tab', { url: player.url }); call('close_player', {}, { silent: true }); }
+    };
+    $('#pb-site').onclick = reopen;
+    $('#pb-cover').onclick = reopen;
+    $('#pb-close').onclick = () => call('close_player', {}, { silent: true });
+  }
+
   function closeTabAnimated(id) {
     const reduce = document.documentElement.dataset.motion === 'off';
     if (reduce || !dom.tabs.querySelector(`.tab[data-id="${CSS.escape(id)}"]`)) { call('close_tab', { id }); return; }
@@ -289,14 +436,7 @@
       audio.type = 'button';
       audio.title = tab.muted ? t('Включить звук') : t('Выключить звук');
       audio.innerHTML = audioIcon(!!tab.muted);
-      audio.onclick = async (e) => {
-        e.stopPropagation();
-        const muted = await call('toggle_tab_mute', { id: tab.id });
-        if (muted === null) return;
-        const current = state.tabs.find(t => t.id === tab.id);
-        if (current) current.muted = !!muted;
-        renderTabs();
-      };
+      audio.onclick = (e) => { e.stopPropagation(); openTabVolume(tab.id, audio); };
 
       const close = el('button', 'tab-close');
       close.type = 'button';
@@ -512,6 +652,9 @@
     dom.dockIcon.textContent = icon || '•';
     dom.dockReload.classList.toggle('hidden', !isSite);
     dom.dockOpenTab.classList.toggle('hidden', !isSite);
+    $('#dock-mobile').classList.toggle('hidden', !isSite);
+    $('#dock-volume').classList.toggle('hidden', !isSite);
+    if (!isSite) $('#dock-vol').classList.add('hidden');
     dom.dockPin.classList.toggle('active', !!state.dock.pinned);
   }
 
@@ -604,12 +747,24 @@
 
   /* Messenger panels are real page views placed over the dock body: sites
      like Telegram and WhatsApp refuse to work inside an <iframe>. */
-  let nativeDockUrl = null, nativeDockRect = '';
+  let nativeDockUrl = null, nativeDockRect = '', dockLabel = null;
+  // What each page view plays (by view label), from the pages themselves.
+  const media = {};
+  const isPlaying = (label) => !!(label && media[label] && media[label].playing);
+  // Phone mode and volume of each panel site (by its address).
+  const dockMobile = (url) => { const m = store.get('ot.dockMobile', {}) || {}; return url in m ? !!m[url] : !/whatsapp|discord/i.test(url); };
+  const dockVolume = (url) => { const m = store.get('ot.dockVol', {}) || {}; return url in m ? Number(m[url]) : 1; };
   function syncNativeDock() {
     const site = state.dock.open && state.dock.type === 'site' && !state.fullscreen
       ? state.railSites.find(s => s.id === state.dock.siteId) : null;
     if (!site) {
-      if (nativeDockUrl) { nativeDockUrl = null; nativeDockRect = ''; call('close_dock', {}, { silent: true }); }
+      if (nativeDockUrl) {
+        const label = dockLabel;
+        nativeDockUrl = null; nativeDockRect = ''; dockLabel = null;
+        // Music keeps playing in the bottom player.
+        if (isPlaying(label)) call('park_dock_player', {}, { silent: true }).then(refreshPlayer);
+        else call('close_dock', {}, { silent: true });
+      }
       return;
     }
     // The panel slides in: measure it once it stands still, or the page
@@ -621,8 +776,18 @@
     if (r.w < 20 || r.h < 20) return;
     const key = `${r.x},${r.y},${r.w},${r.h}`;
     if (nativeDockUrl !== site.url) {
+      const playing = nativeDockUrl && isPlaying(dockLabel);
       nativeDockUrl = site.url; nativeDockRect = key;
-      call('open_dock', { url: site.url, ...r });
+      const url = site.url;
+      const open = async () => {
+        const label = await call('open_dock', { url, ...r, mobile: dockMobile(url) });
+        if (!label || nativeDockUrl !== url) return;
+        dockLabel = label;
+        call('set_media_volume', { target: 'dock', volume: dockVolume(url) }, { silent: true });
+        refreshPlayer();
+      };
+      if (playing) call('park_dock_player', {}, { silent: true }).then(open);
+      else open();
     } else if (key !== nativeDockRect) {
       nativeDockRect = key;
       call('resize_dock', r, { silent: true });
@@ -637,6 +802,28 @@
     dom.dockBody.classList.add('web');
     dom.dockBody.replaceChildren(el('div', 'dock-empty', t('Загрузка…')));
     dom.dockReload.onclick = () => call('reload_dock');
+    const mob = $('#dock-mobile');
+    mob.classList.toggle('active', dockMobile(site.url));
+    mob.title = dockMobile(site.url) ? t('Как на телефоне: включено') : t('Как на телефоне');
+    mob.onclick = () => {
+      const on = !dockMobile(site.url);
+      const m = store.get('ot.dockMobile', {}) || {};
+      m[site.url] = on; store.set('ot.dockMobile', m);
+      mob.classList.toggle('active', on);
+      mob.title = on ? t('Как на телефоне: включено') : t('Как на телефоне');
+      call('set_dock_mobile', { on });
+    };
+    const volRow = $('#dock-vol'), volRange = $('#dock-vol-range'), volVal = $('#dock-vol-val');
+    const showVol = (v) => { volRange.value = Math.round(v * 100); volVal.textContent = Math.round(v * 100) + '%'; };
+    showVol(dockVolume(site.url));
+    $('#dock-volume').onclick = () => { volRow.classList.toggle('hidden'); scheduleLayout(); };
+    volRange.oninput = () => {
+      const v = Number(volRange.value) / 100;
+      showVol(v);
+      const m = store.get('ot.dockVol', {}) || {};
+      m[site.url] = v; store.set('ot.dockVol', m);
+      call('set_media_volume', { target: 'dock', volume: v }, { silent: true });
+    };
     dom.dockOpenTab.onclick = () => { call('new_tab', { url: site.url }); closeDock(true); };
     requestAnimationFrame(syncNativeDock);
   }
@@ -886,6 +1073,24 @@
     return on;
   }
   /* Interface animations (tabs, menus, panels, windows). Stored like the theme. */
+  /* Size of the whole interface, 50-500%. Changes apply when the slider is
+     let go (each step relays out every page view). */
+  async function applyUiZoom(pct) {
+    const z = await call('set_ui_zoom', { zoom: pct / 100 }, { silent: true });
+    if (z == null) return;
+    lastH = 0; lastLeft = 0; nativeDockRect = '';
+    setTimeout(() => { reportLayout(); scheduleLayout(); }, 60);
+  }
+  function bindUiZoom() {
+    const range = $('#set-ui-zoom'), val = $('#set-ui-zoom-val');
+    if (!range) return;
+    const show = (p) => { range.value = p; val.textContent = p + '%'; };
+    show(store.get('ot.uiZoom', 100));
+    range.oninput = () => { val.textContent = range.value + '%'; };
+    range.onchange = () => { const p = Number(range.value); store.set('ot.uiZoom', p); applyUiZoom(p); };
+    $('#set-ui-zoom-reset').onclick = () => { show(100); store.set('ot.uiZoom', 100); applyUiZoom(100); };
+  }
+
   function applyMotion(on) {
     if (on) delete document.documentElement.dataset.motion;
     else document.documentElement.dataset.motion = 'off';
@@ -1142,6 +1347,7 @@
     $('#set-tour').onclick = () => startTour();
     $('#set-furry').onclick = () => store.set('ot.furry', applyFurry(!$('#set-furry').classList.contains('on')));
     applyMotion(store.get('ot.motion', true) !== false);
+    bindUiZoom();
     $('#set-motion').onclick = () => store.set('ot.motion', applyMotion(!$('#set-motion').classList.contains('on')));
     bindUpdates();
     document.querySelectorAll('#set-theme button').forEach(b => {
@@ -1288,11 +1494,118 @@
     dom.omnibox.addEventListener('focus', () => dom.omnibox.select());
     dom.startForm.onsubmit = (e) => {
       e.preventDefault();
+      const pick = startSuggest.current();
       const value = dom.startInput.value;
+      startSuggest.hide();
       dom.startInput.value = '';
-      navigate(value);
+      navigate(pick || value);
     };
+    startSuggest.bind();
   }
+
+  /* New tab search: earlier searches and pages from history, then what the
+     search engine suggests. The typed part stays plain, the rest is bold. */
+  const startSuggest = (() => {
+    let box = null, items = [], sel = -1, seq = 0, timer = 0;
+    const SEARCH_PARAM = { 'google.': 'q', 'yandex.': 'text', 'duckduckgo.com': 'q', 'bing.com': 'q', 'ya.ru': 'text' };
+    const searchOf = (url) => {
+      try {
+        const u = new URL(url);
+        const key = Object.keys(SEARCH_PARAM).find(k => u.hostname.includes(k));
+        if (!key || (!/search/.test(u.pathname) && key !== 'duckduckgo.com')) return '';
+        return (u.searchParams.get(SEARCH_PARAM[key]) || '').trim();
+      } catch { return ''; }
+    };
+    const hide = () => { if (box) box.classList.add('hidden'); items = []; sel = -1; };
+    const current = () => (sel >= 0 && items[sel]) ? items[sel].go : '';
+    const mark = (text, q) => {
+      const frag = document.createDocumentFragment();
+      const i = text.toLowerCase().indexOf(q.toLowerCase());
+      if (i < 0) { frag.appendChild(el('b', '', text)); return frag; }
+      if (i > 0) frag.appendChild(el('b', '', text.slice(0, i)));
+      frag.appendChild(document.createTextNode(text.slice(i, i + q.length)));
+      if (i + q.length < text.length) frag.appendChild(el('b', '', text.slice(i + q.length)));
+      return frag;
+    };
+    const ICON_CLOCK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+    const ICON_SEARCH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>';
+    const draw = (q) => {
+      if (!box) return;
+      box.replaceChildren();
+      if (!items.length) { box.classList.add('hidden'); return; }
+      items.forEach((it, i) => {
+        const row = el('div', 'start-suggest-row' + (i === sel ? ' active' : ''));
+        row.setAttribute('role', 'option');
+        if (it.kind === 'page') {
+          row.appendChild(siteIcon('start-suggest-icon site', it.go, faviconLetter(it.go)));
+          const text = el('div', 'start-suggest-text');
+          text.append(el('span', 'start-suggest-title', it.title || it.go), el('span', 'start-suggest-url', hostLabel(it.go)));
+          row.appendChild(text);
+        } else {
+          const ic = el('span', 'start-suggest-icon'); ic.innerHTML = it.kind === 'past' ? ICON_CLOCK : ICON_SEARCH;
+          const text = el('div', 'start-suggest-text');
+          text.appendChild(mark(it.go, q));
+          row.append(ic, text);
+        }
+        row.onmousedown = (e) => { e.preventDefault(); sel = i; dom.startForm.requestSubmit(); };
+        row.onmouseenter = () => { sel = i; box.querySelectorAll('.start-suggest-row').forEach((r, k) => r.classList.toggle('active', k === i)); };
+        box.appendChild(row);
+      });
+      box.classList.remove('hidden');
+    };
+    const update = async () => {
+      const q = dom.startInput.value.trim();
+      const my = ++seq;
+      if (!q) { hide(); return; }
+      const hist = (await call('history_list', { query: q, limit: 60 }, { silent: true })) || [];
+      if (my !== seq) return;
+      const seen = new Set();
+      const past = [], pages = [];
+      for (const h of hist) {
+        const sq = searchOf(h.url);
+        if (sq) {
+          const k = sq.toLowerCase();
+          if (k.includes(q.toLowerCase()) && !seen.has(k)) { seen.add(k); past.push({ kind: 'past', go: sq }); }
+        } else if (/^https?:/.test(h.url) && !seen.has(h.url)) {
+          seen.add(h.url); pages.push({ kind: 'page', go: h.url, title: h.title });
+        }
+      }
+      items = [...past.slice(0, 3), ...pages.slice(0, 2)];
+      sel = -1;
+      draw(q);
+      const online = (await call('search_suggest', { query: q }, { silent: true })) || [];
+      if (my !== seq) return;
+      for (const sug of online) {
+        const k = sug.toLowerCase();
+        if (seen.has(k)) continue;
+        seen.add(k);
+        items.push({ kind: 'online', go: sug });
+        if (items.length >= 10) break;
+      }
+      draw(q);
+    };
+    const move = (d) => {
+      if (!items.length) return;
+      sel = sel + d;
+      if (sel < -1) sel = items.length - 1;
+      if (sel >= items.length) sel = -1;
+      box.querySelectorAll('.start-suggest-row').forEach((r, k) => r.classList.toggle('active', k === sel));
+    };
+    const bind = () => {
+      box = el('div', 'start-suggest hidden');
+      box.setAttribute('role', 'listbox');
+      dom.startForm.appendChild(box);
+      dom.startInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 120); });
+      dom.startInput.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+        else if (e.key === 'Escape' && items.length) { e.preventDefault(); hide(); }
+      });
+      dom.startInput.addEventListener('blur', () => setTimeout(hide, 100));
+      dom.startInput.addEventListener('focus', () => { if (dom.startInput.value.trim()) update(); });
+    };
+    return { bind, hide, current };
+  })();
 
   function bindRail() {
     dom.railToggle.onclick = () => setRailVisible(false);
@@ -1530,6 +1843,9 @@
     91: 'Win', 93: 'Menu', 106: 'Num *', 107: 'Num +', 109: 'Num -', 110: 'Num .', 111: 'Num /', 144: 'NumLock', 145: 'ScrollLock',
     173: 'Mute', 174: 'Vol -', 175: 'Vol +', 176: 'Next', 177: 'Prev', 179: 'Play/Pause',
     186: ';', 187: '=', 188: ',', 189: '-', 190: '.', 191: '/', 192: '`', 219: '[', 220: '\\', 221: ']', 222: "'",
+    3: 'Break', 12: 'Clear', 92: 'Win', 95: 'Sleep', 108: 'Num Enter', 166: 'Browser Back', 167: 'Browser Forward', 168: 'Browser Refresh',
+    169: 'Browser Stop', 170: 'Browser Search', 171: 'Favorites', 172: 'Browser Home', 178: 'Stop', 180: 'Mail', 181: 'Media', 182: 'App 1', 183: 'App 2',
+    223: '!', 226: '\\ (102)', 21: 'Kana', 25: 'Kanji', 28: 'Convert', 29: 'NonConvert',
   };
   function keyName(b) {
     const v = b.vk;
@@ -1539,7 +1855,7 @@
     if (!k && v >= 96 && v <= 105) k = 'Num ' + (v - 96);
     if (!k && v >= 112 && v <= 135) k = 'F' + (v - 111);
     if (!k) k = '#' + v;
-    const mods = [b.ctrl && 'Ctrl', b.shift && 'Shift', b.alt && 'Alt', b.win && 'Win'].filter(Boolean);
+    const mods = [b.ctrl && 'Ctrl', b.shift && 'Shift', b.alt && 'Alt', b.win && 'Win'].filter(Boolean).filter(m => m !== k);
     return [...mods, k].join(' + ');
   }
   const sameKey = (a, b) => a.vk === b.vk && !!a.ctrl === !!b.ctrl && !!a.shift === !!b.shift && !!a.alt === !!b.alt && !!a.win === !!b.win;
@@ -1588,7 +1904,7 @@
         key.type = 'button';
         const recording = hotkeyRecord && hotkeyRecord.action === action;
         key.classList.toggle('recording', !!recording);
-        key.textContent = recording ? t('Нажмите клавишу или кнопку мыши…') : bind ? keyName(bind) : t('Назначить');
+        key.textContent = recording ? t('Нажмите клавишу, сочетание или кнопку мыши…') : bind ? keyName(bind) : t('Назначить');
         key.onclick = () => {
           if (hotkeyRecord) { stopHotkeyRecord(); draw(); return; }
           hotkeyRecord = {
@@ -2023,6 +2339,13 @@
     await listen('shortcut', e => handleShortcut(String(e.payload || '')));
     await listen('password-offer', e => showPasswordOffer(e.payload));
     await listen('vpn-error', e => toast(String(e.payload || ''), true));
+    await listen('media-state', (e) => {
+      const p = e.payload || {};
+      if (!p.label || !p.state) return;
+      media[p.label] = Object.assign(p.state, { at: Date.now() });
+      if (player && p.label === player.label) drawPlayer();
+    });
+    await listen('player-changed', () => refreshPlayer());
     await listen('vpn-changed', () => {
       refreshVpnBadge();
       const back = [...document.querySelectorAll('.modal-backdrop')].find(b => b.__vpnReload);
@@ -2044,6 +2367,7 @@
   }
 
   async function main() {
+    bindPlayer();
     bindWindow(); bindMenu(); bindNav(); bindRail(); bindSettings(); bindPasswords(); bindFind(); bindKeyboard(); bindDockResizer(); bindWallpaper();
     applyWallpaper(); renderSpeedDial(); renderRailSites(); applyLayoutClasses(); updateStartPlaceholder();
     new ResizeObserver(scheduleLayout).observe(dom.chrome);
@@ -2051,6 +2375,8 @@
     new ResizeObserver(scheduleLayout).observe(dom.dock);
     new ResizeObserver(scheduleLayout).observe(dom.dockBody);
     window.addEventListener('resize', scheduleLayout);
+    const savedZoom = Number(store.get('ot.uiZoom', 100)) || 100;
+    if (savedZoom !== 100) await applyUiZoom(savedZoom);
     reportLayout();
 
     await wireEvents();

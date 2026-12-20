@@ -93,6 +93,42 @@ fn modifier(vk: u32) -> Option<(u32, u32)> {
     }
 }
 
+#[cfg(windows)]
+#[link(name = "user32")]
+extern "system" {
+    fn GetAsyncKeyState(vk: i32) -> i16;
+}
+
+/// Modifiers held right now. `own` is the modifier this very event presses
+/// or releases (Windows reports it only after the hook returns).
+#[cfg(windows)]
+fn held_mods(own: u32, down: bool) -> u32 {
+    let held = |vk: i32| unsafe { GetAsyncKeyState(vk) < 0 };
+    let mut m = 0;
+    if held(0x11) {
+        m |= M_CTRL;
+    }
+    if held(0x10) {
+        m |= M_SHIFT;
+    }
+    if held(0x12) {
+        m |= M_ALT;
+    }
+    if held(0x5B) || held(0x5C) {
+        m |= M_WIN;
+    }
+    if down {
+        m | own
+    } else {
+        m & !own
+    }
+}
+
+#[cfg(not(windows))]
+fn held_mods(_own: u32, _down: bool) -> u32 {
+    MODS.load(Ordering::Relaxed)
+}
+
 fn bind_mods(b: &Bind) -> u32 {
     (b.ctrl as u32) * M_CTRL | (b.shift as u32) * M_SHIFT | (b.alt as u32) * M_ALT | (b.win as u32) * M_WIN
 }
@@ -117,7 +153,11 @@ fn on_input(vk: u32, down: bool) -> bool {
             MODS.fetch_and(!flag, Ordering::Relaxed);
         }
     }
-    let mods = MODS.load(Ordering::Relaxed);
+    // Which modifiers are really held, asked from Windows: a release missed
+    // during Win+L, Alt+Tab or Ctrl+Alt+Del must not leave one "stuck" (then
+    // every key would be recorded with it and plain hotkeys stop working).
+    let mods = held_mods(generic.map(|g| g.1).unwrap_or(0), down);
+    MODS.store(mods, Ordering::Relaxed);
 
     if RECORDING.load(Ordering::Relaxed) {
         if down && generic.is_none() {
@@ -138,9 +178,16 @@ fn on_input(vk: u32, down: bool) -> bool {
             return true;
         }
         if !down && generic.is_some() && !REC_OTHER.load(Ordering::Relaxed) {
-            // A modifier pressed and released alone is the hotkey itself.
+            // A modifier released with no other key is the hotkey itself,
+            // together with the modifiers still held (Ctrl + Shift).
             RECORDING.store(false, Ordering::Relaxed);
-            send(Event::Captured(Captured { vk, ctrl: false, shift: false, alt: false, win: false }));
+            send(Event::Captured(Captured {
+                vk,
+                ctrl: mods & M_CTRL != 0,
+                shift: mods & M_SHIFT != 0,
+                alt: mods & M_ALT != 0,
+                win: mods & M_WIN != 0,
+            }));
         }
         return false;
     }
@@ -157,8 +204,12 @@ fn on_input(vk: u32, down: bool) -> bool {
             continue;
         }
         if down {
-            // A modifier as the hotkey ignores the other modifiers.
-            let ok = generic.is_some() || bind_mods(b) == mods;
+            // A lone modifier as the hotkey ignores the other modifiers; a
+            // combination of modifiers needs exactly those.
+            let ok = match generic {
+                Some((_, own)) => bind_mods(b) == 0 || bind_mods(b) == mods & !own,
+                None => bind_mods(b) == mods,
+            };
             if ok && held.insert(i) {
                 send(Event::Press(b.clone()));
             }

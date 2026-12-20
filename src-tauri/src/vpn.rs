@@ -97,7 +97,15 @@ fn core_exe() -> Option<PathBuf> {
 fn load() -> VpnFile {
     roaming_dir()
         .and_then(|d| std::fs::read(d.join(FILE)).ok())
-        .and_then(|raw| serde_json::from_slice(&raw).ok())
+        .and_then(|raw| serde_json::from_slice::<VpnFile>(&raw).ok())
+        .map(|mut f| {
+            // Keys saved by older versions that the core does not accept.
+            f.servers.retain(|s| parse_link(&s.uri).is_some());
+            if f.selected.as_ref().is_some_and(|id| !f.servers.iter().any(|s| &s.id == id)) {
+                f.selected = f.servers.first().map(|s| s.id.clone());
+            }
+            f
+        })
         .unwrap_or_default()
 }
 
@@ -187,9 +195,8 @@ fn stream(net: &str, security: &str, p: &Params, host: &str) -> Value {
             if !alpn.is_empty() {
                 tls["alpn"] = json!(alpn.split(',').map(str::trim).collect::<Vec<_>>());
             }
-            if matches!(get("allowInsecure").as_str(), "1" | "true") || matches!(get("insecure").as_str(), "1" | "true") {
-                tls["allowInsecure"] = json!(true);
-            }
+            // The core no longer has "allowInsecure": such servers get a normal
+            // certificate check (and are skipped if it fails).
             s["tlsSettings"] = tls;
         }
         "reality" => {
@@ -229,6 +236,21 @@ fn frag_name(u: &url::Url, host: &str) -> String {
     u.fragment().map(pct).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| host.to_string())
 }
 
+/// Shadowsocks ciphers the core supports.
+const SS_METHODS: &[&str] = &[
+    "aes-128-gcm", "aes-256-gcm", "chacha20-poly1305", "chacha20-ietf-poly1305", "xchacha20-poly1305",
+    "xchacha20-ietf-poly1305", "none", "plain", "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm",
+    "2022-blake3-chacha20-poly1305",
+];
+
+fn private_host(host: &str) -> bool {
+    match host.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(v)) => v.is_private() || v.is_loopback() || v.is_link_local(),
+        Ok(std::net::IpAddr::V6(v)) => v.is_loopback() || (v.segments()[0] & 0xfe00) == 0xfc00,
+        Err(_) => host == "localhost",
+    }
+}
+
 fn parse_link(raw: &str) -> Option<Link> {
     let raw = raw.trim();
     let scheme = raw.split("://").next()?.to_ascii_lowercase();
@@ -245,6 +267,11 @@ fn parse_link(raw: &str) -> Option<Link> {
             let get = |k: &str| p.get(k).cloned().unwrap_or_default();
             let default_sec = if scheme == "trojan" { "tls" } else { "none" };
             let sec = if get("security").is_empty() { default_sec.to_string() } else { get("security") };
+            // The core refuses VLESS with no encryption at all (except on a
+            // local network); such keys are not secure anyway.
+            if scheme == "vless" && sec == "none" && !private_host(&host) {
+                return None;
+            }
             let stream = stream(&get("type"), &sec, &p, &host);
             let outbound = if scheme == "vless" {
                 let enc = if get("encryption").is_empty() { "none".to_string() } else { get("encryption") };
@@ -306,6 +333,9 @@ fn parse_link(raw: &str) -> Option<Link> {
                 }
             };
             let (method, password) = userinfo.split_once(':')?;
+            if !SS_METHODS.contains(&method.to_ascii_lowercase().as_str()) {
+                return None;
+            }
             let (host, port) = hostport.rsplit_once(':')?;
             let host = host.trim_matches(['[', ']']).to_string();
             let port: u16 = port.parse().ok()?;
@@ -1260,7 +1290,16 @@ pub fn vpn_connect(app: AppHandle, on: bool) -> Result<(), String> {
         if !core_exe().is_some_and(|p| p.exists()) {
             install_core()?;
         }
-        check_selected()?;
+        if load().servers.is_empty() {
+            return Err("Сначала добавьте ключ или подписку".into());
+        }
+        // A broken chosen server is not an error: another working one is found.
+        if check_selected().is_err() {
+            let _ = edit(|f| {
+                f.selected = None;
+                Ok(())
+            });
+        }
         if router_port().is_none() {
             // First use: find a working server now, then restart once.
             let f = load();
@@ -1463,7 +1502,7 @@ mod tests {
         assert_eq!(m.outbound["streamSettings"]["wsSettings"]["path"], "/p");
 
         assert!(parse_link("hello").is_none());
-        assert_eq!(links_in(&format!("vless://u@h.com:1#a\nnot a link\nss://YWVzLTI1Ni1nY206c2VjcmV0@1.2.3.4:8388")).len(), 2);
+        assert_eq!(links_in(&format!("vless://u@h.com:1?security=tls#a\nvless://u@h.com:1#plain\nnot a link\nss://YWVzLTI1Ni1nY206c2VjcmV0@1.2.3.4:8388")).len(), 2);
     }
 
     /// Parses a saved subscription body (`OTTERIUM_SUB_FILE`) and writes the
@@ -1481,6 +1520,24 @@ mod tests {
             let cfg = config(&s, 10808, true).unwrap();
             std::fs::write(Path::new(&dir).join(format!("sub{i}.json")), serde_json::to_vec(&cfg).unwrap()).unwrap();
         }
+    }
+
+    /// Writes the config of every saved server (OTTERIUM_VPN_FILE) for the core to test.
+    #[test]
+    fn saved_servers() {
+        let (Some(file), Some(dir)) = (std::env::var_os("OTTERIUM_VPN_FILE"), std::env::var_os("OTTERIUM_XRAY_TEST_DIR")) else { return };
+        let f: VpnFile = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+        let mut none = 0;
+        let before = f.servers.len();
+        let kept: Vec<&Server> = f.servers.iter().filter(|s| parse_link(&s.uri).is_some()).collect();
+        println!("kept={} dropped={}", kept.len(), before - kept.len());
+        for (i, s) in kept.into_iter().enumerate() {
+            match config(s, 10808, false) {
+                Some(cfg) => std::fs::write(Path::new(&dir).join(format!("srv{i}.json")), serde_json::to_vec(&cfg).unwrap()).unwrap(),
+                None => none += 1,
+            }
+        }
+        println!("servers={} unparsed={none}", f.servers.len());
     }
 
     #[test]

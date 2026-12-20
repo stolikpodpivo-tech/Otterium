@@ -24,6 +24,8 @@ mod passwords;
 mod state;
 #[cfg(desktop)]
 mod updater;
+#[cfg(desktop)]
+mod suggest;
 
 #[cfg(desktop)]
 use model::Config;
@@ -172,6 +174,16 @@ pub fn run() {
             vpn::vpn_best,
             vpn::vpn_seed,
             vpn::vpn_countries,
+            suggest::search_suggest,
+            browser::set_ui_zoom,
+            browser::set_media_volume,
+            browser::get_media_volume,
+            browser::media_action,
+            browser::park_dock_player,
+            browser::close_player,
+            browser::player_info,
+            browser::set_bottom_inset,
+            browser::set_dock_mobile,
             extensions::ext_list,
             extensions::ext_install,
             extensions::ext_remove,
