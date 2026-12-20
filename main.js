@@ -48,7 +48,8 @@
   const header = $('#header');
   const progressBar = $('#progress');
   const links = $$('#nav a');
-  const sections = links.map((a) => $(a.getAttribute('href'))).filter(Boolean);
+  // Only in-page links (#id) map to sections; external links like GitHub are skipped.
+  const sections = links.filter((a) => (a.getAttribute('href') || '').startsWith('#')).map((a) => $(a.getAttribute('href'))).filter(Boolean);
   const blobs = $$('.blob');
   const floaters = [
     { el: $('.chip-1'), k: -0.05 }, { el: $('.chip-2'), k: 0.07 }, { el: $('.otter-float'), k: -0.09 },
