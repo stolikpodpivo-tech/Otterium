@@ -38,21 +38,27 @@ fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
     Some((it.next()??, it.next().flatten().unwrap_or(0), it.next().flatten().unwrap_or(0)))
 }
 
+/// `Ok(None)`: this is the latest version. `Err`: GitHub could not be reached.
 #[tauri::command(async)]
-pub fn check_update(app: AppHandle) -> Option<UpdateInfo> {
+pub fn check_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
     if cfg!(debug_assertions) {
-        return None;
+        return Ok(None);
     }
+    const OFFLINE: &str = "Не удалось проверить обновления: нет связи с GitHub";
     let out = curl()
         .args(["-s", "-f", "-L", "--max-time", "15"])
         .args(["-H", "Accept: application/vnd.github+json", "-H", "User-Agent: Otterium-Updater"])
         .arg(LATEST)
         .output()
-        .ok()?;
+        .map_err(|_| OFFLINE.to_string())?;
     if !out.status.success() {
-        return None;
+        return Err(OFFLINE.into());
     }
-    let json: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
+    let json: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|_| OFFLINE.to_string())?;
+    Ok(latest_newer(&app, &json))
+}
+
+fn latest_newer(app: &AppHandle, json: &serde_json::Value) -> Option<UpdateInfo> {
     if json["draft"].as_bool() == Some(true) || json["prerelease"].as_bool() == Some(true) {
         return None;
     }

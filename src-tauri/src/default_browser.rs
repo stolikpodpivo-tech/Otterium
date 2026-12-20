@@ -78,17 +78,27 @@ mod imp {
         Ok(())
     }
 
+    /// The browser the user picked for a link scheme. Newer Windows 11 builds
+    /// keep the choice in `UserChoiceLatest\ProgId` and may leave an old one in
+    /// `UserChoice`, so the newer place wins.
+    fn chosen(hkcu: &RegKey, scheme: &str) -> Option<String> {
+        let base = format!(r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{scheme}");
+        let read = |path: String| {
+            hkcu.open_subkey_with_flags(path, KEY_READ)
+                .and_then(|k| k.get_value::<String, _>("ProgId"))
+                .ok()
+                .filter(|id| !id.is_empty())
+        };
+        read(format!(r"{base}\UserChoiceLatest\ProgId"))
+            .or_else(|| read(format!(r"{base}\UserChoiceLatest")))
+            .or_else(|| read(format!(r"{base}\UserChoice")))
+    }
+
     pub fn is_default() -> bool {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        ["https", "http"].iter().all(|s| {
-            hkcu.open_subkey_with_flags(
-                format!(r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{s}\UserChoice"),
-                KEY_READ,
-            )
-            .and_then(|k| k.get_value::<String, _>("ProgId"))
-            .map(|id| id.eq_ignore_ascii_case(PROG_ID))
-            .unwrap_or(false)
-        })
+        ["https", "http"]
+            .iter()
+            .all(|s| chosen(&hkcu, s).is_some_and(|id| id.eq_ignore_ascii_case(PROG_ID)))
     }
 }
 

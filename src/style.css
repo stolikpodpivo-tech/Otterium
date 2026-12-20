@@ -1043,3 +1043,11 @@ select.text-input {
 [data-theme="light"] .hk-row { background: #fff; }
 [data-theme="light"] .hk-key { background: rgba(31, 21, 48, 0.04); border-color: rgba(31, 21, 48, 0.2); }
 [data-motion="off"] .hk-row, [data-motion="off"] .hk-key.recording { animation: none; }
+
+/* Settings → About: updates */
+.update-box { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin: 4px 0 6px; border-radius: 14px; background: var(--accent-soft); border: 1px solid rgba(139, 92, 246, 0.3); }
+.update-info { flex: 1; min-width: 0; }
+.update-box .btn { flex-shrink: 0; }
+.setting-desc.update-ok { color: #4ade80; }
+.setting-desc.update-new { color: var(--accent); font-weight: 600; }
+.setting-desc.update-error { color: #f87171; }

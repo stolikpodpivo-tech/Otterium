@@ -375,6 +375,21 @@
                       <div class="about-ver">Версия <span data-version></span></div>
                     </div>
                   </div>
+                  <div class="update-box" id="update-box">
+                    <div class="update-info">
+                      <div class="setting-label">Обновления</div>
+                      <div class="setting-desc" id="update-status">Нажмите «Проверить», чтобы узнать, есть ли новая версия</div>
+                    </div>
+                    <button class="btn btn-sm" id="update-check" type="button">Проверить</button>
+                    <button class="btn btn-primary btn-sm hidden" id="update-install" type="button">Установить</button>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Проверять обновления автоматически</div>
+                      <div class="setting-desc">При запуске Otterium сам проверит и предложит новую версию</div>
+                    </div>
+                    <button class="toggle" id="set-autoupdate" type="button" role="switch" aria-label="Проверять обновления автоматически"></button>
+                  </div>
                   <p class="about-text">Лёгкий браузер на Tauri v2 и системном WebView2. Без аккаунтов, регистрации и синхронизации. История хранится локально.</p>
                   <div class="about-rows">
                     <div><span>Движок</span><b>WebView2 (Chromium)</b></div>

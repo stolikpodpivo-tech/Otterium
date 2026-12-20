@@ -1046,6 +1046,7 @@
 
   /* Updates: each new version is offered once ("Update" or "Skip"). */
   async function checkForUpdate(tries = 0) {
+    if (store.get('ot.autoUpdate', true) === false) return;
     const info = await call('check_update', {}, { silent: true });
     if (!info || store.get('ot.updateOffered', '') === info.version) return;
     if (document.querySelector('.tour, .modal-backdrop')) {
@@ -1061,6 +1062,57 @@
     await call('install_update', { url: info.url });
   }
 
+  /* Settings → About: check for updates by hand and install. */
+  let updateFound = null;
+  function setUpdateStatus(text, kind = '') {
+    const s = $('#update-status');
+    s.textContent = text;
+    s.className = 'setting-desc' + (kind ? ' update-' + kind : '');
+  }
+  async function manualUpdateCheck() {
+    const btn = $('#update-check');
+    const inst = $('#update-install');
+    btn.disabled = true;
+    inst.classList.add('hidden');
+    btn.textContent = t('Проверяю…');
+    setUpdateStatus(t('Проверяю…'));
+    let info = null, failed = '';
+    try { info = await call('check_update', {}, { rethrow: true, silent: true }); } catch (e) { failed = String(e || ''); }
+    btn.disabled = false;
+    btn.textContent = t('Проверить');
+    updateFound = info || null;
+    if (failed) return setUpdateStatus(t('Не удалось проверить обновления: нет связи с GitHub'), 'error');
+    if (!info) return setUpdateStatus(t('У вас последняя версия'), 'ok');
+    setUpdateStatus(t('Доступна новая версия Otterium {v}', { v: info.version }), 'new');
+    inst.classList.remove('hidden');
+  }
+  async function manualUpdateInstall() {
+    if (!updateFound) return;
+    const inst = $('#update-install');
+    const btn = $('#update-check');
+    inst.disabled = btn.disabled = true;
+    inst.textContent = t('Скачиваю обновление…');
+    setUpdateStatus(t('Обновление скачается и установится само, браузер перезапустится.'));
+    try {
+      await call('install_update', { url: updateFound.url }, { rethrow: true, silent: true });
+    } catch (e) {
+      inst.disabled = btn.disabled = false;
+      inst.textContent = t('Установить');
+      setUpdateStatus(t('Не удалось скачать обновление'), 'error');
+    }
+  }
+  function bindUpdates() {
+    $('#update-check').onclick = manualUpdateCheck;
+    $('#update-install').onclick = manualUpdateInstall;
+    const auto = $('#set-autoupdate');
+    auto.classList.toggle('on', store.get('ot.autoUpdate', true) !== false);
+    auto.onclick = () => {
+      const on = !auto.classList.contains('on');
+      auto.classList.toggle('on', on);
+      store.set('ot.autoUpdate', on);
+    };
+  }
+
   function bindTheme() {
     bindLanguage();
     $('#set-default').onclick = makeDefaultBrowser;
@@ -1073,6 +1125,7 @@
     $('#set-furry').onclick = () => store.set('ot.furry', applyFurry(!$('#set-furry').classList.contains('on')));
     applyMotion(store.get('ot.motion', true) !== false);
     $('#set-motion').onclick = () => store.set('ot.motion', applyMotion(!$('#set-motion').classList.contains('on')));
+    bindUpdates();
     document.querySelectorAll('#set-theme button').forEach(b => {
       b.onclick = () => store.set('ot.theme', applyTheme(b.dataset.theme));
     });
