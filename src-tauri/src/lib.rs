@@ -11,6 +11,8 @@ mod history;
 #[cfg(desktop)]
 mod model;
 #[cfg(desktop)]
+mod passwords;
+#[cfg(desktop)]
 mod state;
 #[cfg(desktop)]
 mod updater;
@@ -131,6 +133,13 @@ pub fn run() {
             commands::history_list,
             commands::history_clear,
             commands::history_delete,
+            passwords::password_offer_answer,
+            passwords::passwords_list,
+            passwords::password_reveal,
+            passwords::password_delete,
+            passwords::password_add,
+            passwords::passwords_clear,
+            passwords::passwords_import_csv,
             default_browser::default_browser_status,
             default_browser::make_default_browser,
             updater::check_update,

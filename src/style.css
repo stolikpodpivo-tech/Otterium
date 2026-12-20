@@ -908,3 +908,32 @@ select.text-input {
 [data-theme="light"] .tour { background: rgba(31, 21, 48, 0.28); }
 [data-theme="light"] .tour-spot { box-shadow: 0 0 0 9999px rgba(31, 21, 48, 0.28), 0 0 0 2px var(--accent), 0 0 22px rgba(124, 58, 237, 0.35); }
 [data-theme="light"] .tour-card { box-shadow: 0 24px 60px rgba(76, 29, 149, 0.22); }.about-sub { margin: 10px 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+
+/* Password manager */
+.pwbar { gap: 10px; }
+.pwbar-icon { color: var(--accent); display: flex; margin-left: 2px; }
+.pwbar-text { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.pw-howto { margin-top: 6px; font-size: 11.5px; color: var(--text-dim); }
+.pw-howto summary { cursor: pointer; color: var(--accent); width: max-content; }
+.pw-howto ul { margin: 6px 0 4px 16px; padding: 0; line-height: 1.6; }
+.pw-howto p { margin: 4px 0 0; }
+.pw-form { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 8px; padding: 4px 0 12px; }
+.pw-search { margin: 4px 0 10px; }
+.pw-list { display: flex; flex-direction: column; padding-bottom: 10px; }
+.pw-empty { padding: 14px 0 6px; font-size: 12.5px; color: var(--text-dim); text-align: center; }
+.pw-row {
+  display: grid; grid-template-columns: 24px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center; gap: 12px; padding: 8px 6px; border-radius: 9px;
+}
+.pw-row:hover { background: rgba(255, 255, 255, 0.04); }
+.pw-favicon {
+  width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+.pw-site { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-user, .pw-pass { font-size: 12.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-pass { font-family: ui-monospace, Consolas, monospace; user-select: text; }
+.pw-actions { display: flex; gap: 2px; }
+.pw-del:hover { color: #fca5a5; }
+[data-theme="light"] .pw-row:hover { background: rgba(0, 0, 0, 0.04); }

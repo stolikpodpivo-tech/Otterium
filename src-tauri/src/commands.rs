@@ -29,6 +29,9 @@ pub fn update_settings(app: AppHandle, update: SettingsUpdate) -> Result<Config,
         if let Some(restore) = update.restore_session {
             cfg.restore_session = restore;
         }
+        if let Some(offer) = update.offer_passwords {
+            cfg.offer_passwords = offer;
+        }
         cfg.sanitize();
         cfg.save(&state.dir)?;
         cfg.clone()

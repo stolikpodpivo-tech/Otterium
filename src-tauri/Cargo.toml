@@ -1,6 +1,6 @@
 [package]
 name = "otterium"
-version = "0.1.1"
+version = "0.1.2"
 description = "Otterium - a fast, private, open-source browser built with Tauri and the system WebView"
 authors = ["Otterium contributors"]
 edition = "2021"
@@ -31,7 +31,7 @@ tauri-plugin-single-instance = "2"
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
 windows-core = "0.62"
-windows = { version = "0.62", features = ["Win32_Foundation"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography"] }
 winreg = "0.55"
 
 [profile.release]

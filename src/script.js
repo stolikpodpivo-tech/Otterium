@@ -812,6 +812,8 @@
     dom.setCustomSearch.value = cfg.customSearchUrl || '';
     dom.setCustomWrap.classList.toggle('hidden', provider !== 'custom');
     dom.setRestore.classList.toggle('on', !!cfg.restoreSession);
+    $('#set-pw-offer').classList.toggle('on', cfg.offerPasswords !== false);
+    renderPasswords();
     for (const node of dom.versions) node.textContent = state.version || '';
   }
   /* Otterium Dark / Otterium Light. The menu view reads the same key when it opens. */
@@ -1275,6 +1277,150 @@
     applyLayoutClasses();
   }
 
+  /* ------------------------------------------------------------------
+     Password manager: the vault itself lives in Rust (encrypted with
+     Windows DPAPI); this is the settings list and the "save?" bar.
+     ------------------------------------------------------------------ */
+  const ICON_EYE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const ICON_COPY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+  const ICON_TRASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  let pwItems = [];
+  let pwOffer = null;
+
+  async function renderPasswords() {
+    const list = await call('passwords_list', {}, { silent: true });
+    pwItems = Array.isArray(list) ? list : [];
+    drawPasswords();
+  }
+  function drawPasswords() {
+    const box = $('#pw-list');
+    const q = $('#pw-search').value.trim().toLowerCase();
+    const items = pwItems.filter(p => !q || p.host.toLowerCase().includes(q) || p.username.toLowerCase().includes(q));
+    $('#pw-search').classList.toggle('hidden', pwItems.length < 6);
+    $('#set-pw-clear').classList.toggle('hidden', !pwItems.length);
+    box.textContent = '';
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'pw-empty';
+      empty.textContent = pwItems.length ? t('Ничего не найдено') : t('Паролей пока нет');
+      box.appendChild(empty);
+      return;
+    }
+    for (const p of items) {
+      const row = document.createElement('div');
+      row.className = 'pw-row';
+      // A letter badge: no network request to the saved sites.
+      const icon = document.createElement('div');
+      icon.className = 'pw-favicon';
+      icon.textContent = (p.host[0] || '?').toUpperCase();
+      const site = document.createElement('div');
+      site.className = 'pw-site';
+      site.textContent = p.host; site.title = p.origin;
+      const user = document.createElement('div');
+      user.className = 'pw-user';
+      user.textContent = p.username || t('без логина');
+      const pass = document.createElement('div');
+      pass.className = 'pw-pass';
+      pass.textContent = '••••••••';
+      const btn = (html, title, fn, cls = '') => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'findbar-btn ' + cls; b.innerHTML = html;
+        b.title = title; b.setAttribute('aria-label', title); b.onclick = fn;
+        return b;
+      };
+      let shown = false;
+      const eye = btn(ICON_EYE, t('Показать пароль'), async () => {
+        if (shown) { pass.textContent = '••••••••'; shown = false; eye.title = t('Показать пароль'); return; }
+        const v = await call('password_reveal', { id: p.id });
+        if (v == null) return;
+        pass.textContent = v; shown = true; eye.title = t('Скрыть пароль');
+        setTimeout(() => { if (shown) { pass.textContent = '••••••••'; shown = false; } }, 30000);
+      });
+      const copy = btn(ICON_COPY, t('Копировать пароль'), async () => {
+        const v = await call('password_reveal', { id: p.id });
+        if (v == null) return;
+        try { await navigator.clipboard.writeText(v); toast(t('Пароль скопирован')); }
+        catch (e) { toast(errText(e), true); }
+      });
+      const del = btn(ICON_TRASH, t('Удалить'), async () => {
+        if (!(await askConfirm(t('Удалить пароль для {site}?', { site: p.host }), t('Удалить')))) return;
+        await call('password_delete', { id: p.id });
+        renderPasswords();
+      }, 'pw-del');
+      const actions = document.createElement('div');
+      actions.className = 'pw-actions';
+      actions.append(eye, copy, del);
+      row.append(icon, site, user, pass, actions);
+      box.appendChild(row);
+    }
+  }
+
+  function showPasswordOffer(offer) {
+    pwOffer = offer;
+    $('#pwbar-text').textContent = (offer.update ? t('Обновить пароль для {site}?', { site: offer.host }) : t('Сохранить пароль для {site}?', { site: offer.host }))
+      + (offer.username ? ' · ' + offer.username : '');
+    $('#pwbar-save').textContent = offer.update ? t('Обновить') : t('Сохранить');
+    $('#pwbar').classList.remove('hidden');
+    scheduleLayout();
+  }
+  async function answerPasswordOffer(answer) {
+    const offer = pwOffer;
+    pwOffer = null;
+    $('#pwbar').classList.add('hidden');
+    scheduleLayout();
+    if (!offer) return;
+    await call('password_offer_answer', { tabId: offer.tabId, answer });
+    if (answer === 'save') toast(offer.update ? t('Пароль обновлён') : t('Пароль сохранён'));
+  }
+
+  function bindPasswords() {
+    $('#pwbar-save').onclick = () => answerPasswordOffer('save');
+    $('#pwbar-later').onclick = () => answerPasswordOffer('dismiss');
+    $('#pwbar-never').onclick = () => answerPasswordOffer('never');
+    $('#set-pw-offer').onclick = async () => {
+      const b = $('#set-pw-offer');
+      const on = !b.classList.contains('on');
+      b.classList.toggle('on', on);
+      const cfg = await call('update_settings', { update: { offerPasswords: on } });
+      if (cfg) state.config = cfg;
+    };
+    $('#pw-search').oninput = drawPasswords;
+    $('#set-pw-add').onclick = () => {
+      const f = $('#pw-form');
+      f.classList.toggle('hidden');
+      if (!f.classList.contains('hidden')) $('#pw-new-site').focus();
+    };
+    $('#pw-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const site = $('#pw-new-site').value.trim();
+      if (!site) { $('#pw-new-site').focus(); return; }
+      const ok = await call('password_add', { site, username: $('#pw-new-user').value, password: $('#pw-new-pass').value }, { rethrow: true }).then(() => true, () => false);
+      if (!ok) return;
+      $('#pw-form').reset();
+      $('#pw-form').classList.add('hidden');
+      toast(t('Пароль сохранён'));
+      renderPasswords();
+    };
+    $('#set-pw-clear').onclick = async () => {
+      if (!(await askConfirm(t('Удалить все пароли?'), t('Удалить все'), t('Все сохранённые пароли будут удалены с этого компьютера.')))) return;
+      await call('passwords_clear');
+      renderPasswords();
+    };
+    const file = $('#set-pw-file');
+    $('#set-pw-import').onclick = () => file.click();
+    file.onchange = async () => {
+      const f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      if (f.size > 20 * 1024 * 1024) { toast(t('Файл слишком большой'), true); return; }
+      const text = await f.text();
+      const r = await call('passwords_import_csv', { text });
+      if (!r) return;
+      toast(t('Импортировано: {added}, обновлено: {updated}, пропущено: {skipped}', r));
+      renderPasswords();
+    };
+  }
+
   async function wireEvents() {
     await listen('tabs', e => applyTabs(e.payload));
     await listen('nav', e => applyNav(e.payload));
@@ -1291,10 +1437,11 @@
     await listen('menu-action', e => handleMenuAction(e.payload));
     await listen('menu-closed', () => { menuClosedAt = Date.now(); dom.menuBtn.classList.remove('active'); });
     await listen('shortcut', e => handleShortcut(String(e.payload || '')));
+    await listen('password-offer', e => showPasswordOffer(e.payload));
   }
 
   async function main() {
-    bindWindow(); bindMenu(); bindNav(); bindRail(); bindSettings(); bindFind(); bindKeyboard(); bindDockResizer(); bindWallpaper();
+    bindWindow(); bindMenu(); bindNav(); bindRail(); bindSettings(); bindPasswords(); bindFind(); bindKeyboard(); bindDockResizer(); bindWallpaper();
     applyWallpaper(); renderSpeedDial(); renderRailSites(); applyLayoutClasses(); updateStartPlaceholder();
     new ResizeObserver(scheduleLayout).observe(dom.chrome);
     new ResizeObserver(scheduleLayout).observe(dom.rail);

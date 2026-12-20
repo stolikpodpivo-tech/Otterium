@@ -12,6 +12,8 @@ pub struct Config {
     pub search_provider: String,
     pub custom_search_url: String,
     pub restore_session: bool,
+    /// Offer to save logins and fill them in (password manager).
+    pub offer_passwords: bool,
 }
 
 impl Default for Config {
@@ -20,6 +22,7 @@ impl Default for Config {
             search_provider: "google".into(),
             custom_search_url: String::new(),
             restore_session: true,
+            offer_passwords: true,
         }
     }
 }
@@ -145,6 +148,7 @@ pub struct SettingsUpdate {
     pub search_provider: Option<String>,
     pub custom_search_url: Option<String>,
     pub restore_session: Option<bool>,
+    pub offer_passwords: Option<bool>,
 }
 
 /// Turns whatever the user typed into a URL.

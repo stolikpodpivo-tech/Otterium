@@ -24,9 +24,9 @@ use webview2_com::{
     take_pwstr, AcceleratorKeyPressedEventHandler, ContainsFullScreenElementChangedEventHandler,
     FaviconChangedEventHandler,
     HistoryChangedEventHandler, IsDocumentPlayingAudioChangedEventHandler,
-    SourceChangedEventHandler, TrySuspendCompletedHandler,
+    SourceChangedEventHandler, TrySuspendCompletedHandler, WebMessageReceivedEventHandler,
 };
-use windows_core::{Interface, BOOL, PWSTR};
+use windows_core::{Interface, BOOL, PCWSTR, PWSTR};
 
 /// Must match `app.windows[0].additionalBrowserArgs` in tauri.conf.json.
 /// WebView2 requires identical environment options for webviews that share a
@@ -435,6 +435,31 @@ fn attach_native_events(app: &AppHandle, webview: &Webview, id: &str) {
             &mut token,
         );
 
+        // Password manager: `otpw:` messages from the page script.
+        let (a, i) = (app.clone(), id.clone());
+        let _ = core.add_WebMessageReceived(
+            &WebMessageReceivedEventHandler::create(Box::new(move |sender, args| {
+                let (Some(core), Some(args)) = (sender, args) else { return Ok(()) };
+                let mut raw = PWSTR::null();
+                if args.TryGetWebMessageAsString(&mut raw).is_err() {
+                    return Ok(());
+                }
+                let msg = take_pwstr(raw);
+                let Some(body) = msg.strip_prefix("otpw:") else { return Ok(()) };
+                let mut src = PWSTR::null();
+                if args.Source(&mut src).is_err() {
+                    return Ok(());
+                }
+                let source = take_pwstr(src);
+                if let Some(reply) = crate::passwords::on_page_message(&a, &i, &source, body) {
+                    let wide: Vec<u16> = reply.encode_utf16().chain(std::iter::once(0)).collect();
+                    let _ = core.PostWebMessageAsString(PCWSTR(wide.as_ptr()));
+                }
+                Ok(())
+            })),
+            &mut token,
+        );
+
         let a = app.clone();
         let _ = controller.add_AcceleratorKeyPressed(
             &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
@@ -571,6 +596,7 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
     let builder = WebviewBuilder::<tauri::Wry>::new(label, WebviewUrl::External(parsed))
         .additional_browser_args(BROWSER_ARGS)
         .enable_clipboard_access()
+        .initialization_script(crate::passwords::PAGE_SCRIPT)
         .on_new_window(move |url, features| {
             if !matches!(url.scheme(), "http" | "https") {
                 return NewWindowResponse::Deny;

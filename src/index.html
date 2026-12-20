@@ -129,6 +129,15 @@
           </div>
         </div>
 
+        <!-- Password manager: "save this password?" -->
+        <div class="findbar pwbar hidden" id="pwbar" role="alert">
+          <span class="pwbar-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16 7l3 3M14 9l2 2"/></svg></span>
+          <span class="pwbar-text" id="pwbar-text"></span>
+          <button class="btn btn-primary btn-sm" id="pwbar-save" type="button">Сохранить</button>
+          <button class="btn btn-sm" id="pwbar-later" type="button">Не сейчас</button>
+          <button class="btn btn-sm" id="pwbar-never" type="button">Никогда для этого сайта</button>
+        </div>
+
         <!-- Firefox-style find bar, expands the chrome so the page shifts down -->
         <div class="findbar hidden" id="findbar">
           <svg class="findbar-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
@@ -193,6 +202,7 @@
               <a href="#set-general" data-scroll="set-general">Общие</a>
               <a href="#set-search" data-scroll="set-search">Поиск</a>
               <a href="#set-privacy" data-scroll="set-privacy">Приватность</a>
+              <a href="#set-passwords" data-scroll="set-passwords">Пароли</a>
               <a href="#set-appearance" data-scroll="set-appearance">Внешний вид</a>
               <a href="#set-about" data-scroll="set-about">О браузере</a>
             </aside>
@@ -285,6 +295,54 @@
                     </div>
                     <span class="setting-value">Отключено</span>
                   </div>
+                </div>
+              </section>
+
+              <section class="settings-section" id="set-passwords">
+                <h2>Пароли</h2>
+                <div class="settings-card">
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Предлагать сохранять пароли</div>
+                      <div class="setting-desc">Otterium спросит, сохранить ли пароль, и подставит его при следующем входе</div>
+                    </div>
+                    <button class="toggle" id="set-pw-offer" type="button" role="switch" aria-label="Предлагать сохранять пароли"></button>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Импорт из другого браузера</div>
+                      <div class="setting-desc">Файл CSV из Chrome, Edge, Яндекса, Opera, Firefox или Safari</div>
+                      <details class="pw-howto">
+                        <summary>Как экспортировать пароли</summary>
+                        <ul>
+                          <li><b>Chrome, Edge, Yandex, Opera, Brave</b> — Настройки → Пароли (или Менеджер паролей) → ⋮ → Экспорт паролей</li>
+                          <li><b>Firefox</b> — about:logins → ⋯ → Экспорт паролей</li>
+                          <li><b>Safari</b> — Файл → Экспортировать → Пароли</li>
+                        </ul>
+                        <p>После импорта удалите файл CSV: пароли в нём не зашифрованы.</p>
+                      </details>
+                    </div>
+                    <button class="btn btn-primary" id="set-pw-import" type="button">Импорт</button>
+                    <input type="file" id="set-pw-file" accept=".csv,text/csv" hidden>
+                  </div>
+                  <div class="setting-row pw-head">
+                    <div>
+                      <div class="setting-label">Сохранённые пароли</div>
+                      <div class="setting-desc">Хранятся только на этом компьютере и зашифрованы Windows</div>
+                    </div>
+                    <div class="setting-actions">
+                      <button class="btn" id="set-pw-add" type="button">Добавить пароль</button>
+                      <button class="btn btn-danger" id="set-pw-clear" type="button">Удалить все</button>
+                    </div>
+                  </div>
+                  <form class="pw-form hidden" id="pw-form" autocomplete="off">
+                    <input class="text-input" id="pw-new-site" type="text" placeholder="Сайт" aria-label="Сайт" spellcheck="false">
+                    <input class="text-input" id="pw-new-user" type="text" placeholder="Логин" aria-label="Логин" spellcheck="false">
+                    <input class="text-input" id="pw-new-pass" type="password" placeholder="Пароль" aria-label="Пароль">
+                    <button class="btn btn-primary" type="submit">Сохранить</button>
+                  </form>
+                  <input class="text-input pw-search" id="pw-search" type="text" placeholder="Поиск по паролям" aria-label="Поиск по паролям" autocomplete="off" spellcheck="false">
+                  <div class="pw-list" id="pw-list"></div>
                 </div>
               </section>
 
