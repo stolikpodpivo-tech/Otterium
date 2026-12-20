@@ -195,16 +195,6 @@ h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.1; letter-spacing: -0.03e
   display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 24px; border: 1px solid var(--border);
   background: var(--card); backdrop-filter: blur(10px); overflow: hidden;
 }
-.stats.zoom { transform-origin: center bottom; }
-.stats.in .stat b { animation: stat-pop 0.65s var(--ease) both; }
-.stats.in .stat:nth-child(2) b { animation-delay: 0.08s; }
-.stats.in .stat:nth-child(3) b { animation-delay: 0.16s; }
-.stats.in .stat:nth-child(4) b { animation-delay: 0.24s; }
-@keyframes stat-pop {
-  0% { transform: scale(0.65) translateY(10px); opacity: 0.2; }
-  70% { transform: scale(1.12) translateY(-2px); opacity: 1; }
-  100% { transform: scale(1) translateY(0); opacity: 1; }
-}
 .stat { padding: 40px 24px; text-align: center; position: relative; }
 .stat + .stat::before { content: ""; position: absolute; left: 0; top: 25%; bottom: 25%; width: 1px; background: var(--border); }
 .stat b { font-size: 54px; font-weight: 800; letter-spacing: -0.04em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -333,8 +323,7 @@ h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.1; letter-spacing: -0.03e
 .reveal { transition-duration: 0.9s; transition-timing-function: var(--ease); will-change: opacity, transform; }
 .reveal.from-left { transform: translateX(-48px); }
 .reveal.from-right { transform: translateX(48px); }
-.reveal.zoom { transform: scale(0.86) translateY(28px); transform-origin: center bottom; }
-.reveal.zoom.in { transform: scale(1) translateY(0); }
+.reveal.zoom { transform: scale(0.94) translateY(20px); }
 .reveal.in { transform: none; }
 
 /* Headline words */
@@ -350,6 +339,8 @@ h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.1; letter-spacing: -0.03e
 .ripple { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.45); transform: scale(0); animation: ripple 0.7s ease-out forwards; pointer-events: none; }
 @keyframes ripple { to { transform: scale(1); opacity: 0; } }
 .card { transition: transform 0.5s var(--ease), border-color 0.35s, background 0.35s, box-shadow 0.5s; }
+/* keep the fade-in of the reveal while the card still has its hover transitions */
+.card.reveal { transition: opacity 0.9s var(--ease), transform 0.9s var(--ease), border-color 0.35s, background 0.35s, box-shadow 0.5s; }
 .card:hover { box-shadow: 0 30px 60px -30px rgba(168, 85, 247, 0.55); }
 .card-icon { transition: transform 0.5s var(--ease), box-shadow 0.4s; }
 .card:hover .card-icon { transform: translateY(-4px) rotate(-6deg) scale(1.08); box-shadow: 0 16px 34px -8px rgba(236, 72, 153, 0.7); }
@@ -384,3 +375,24 @@ h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.1; letter-spacing: -0.03e
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ---- Changelog modal ---- */
+.modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(8, 6, 16, 0.6); backdrop-filter: blur(6px); opacity: 1; transition: opacity 0.3s; }
+.modal[hidden] { display: none; }
+.modal-box {
+  width: min(640px, 100%); max-height: min(82vh, 760px); display: flex; flex-direction: column;
+  border-radius: 22px; background: var(--panel, #15111f); border: 1px solid var(--border); box-shadow: var(--shadow, 0 30px 80px -30px #000);
+  animation: modal-in 0.45s var(--ease, cubic-bezier(0.22, 0.8, 0.24, 1));
+}
+@keyframes modal-in { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: none; } }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+.modal-head h3 { margin: 0; font-size: 20px; }
+.modal-close { border: 0; background: transparent; color: var(--text); font-size: 26px; line-height: 1; width: 36px; height: 36px; border-radius: 10px; cursor: pointer; }
+.modal-close:hover { background: var(--card, rgba(255, 255, 255, 0.06)); }
+.modal-body { padding: 18px 22px 24px; overflow-y: auto; }
+.ch-date { display: inline-block; font-size: 13px; color: var(--text-3, #9a93b0); margin-bottom: 8px; }
+.ch-tag { margin: 16px 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent, #a855f7); }
+.ch-tag.ch-todo { color: var(--text-3, #9a93b0); }
+.ch-entry ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--text-2, #cfc8e0); font-size: 15px; line-height: 1.5; }
+.changes-link { display: none; }
+@media (max-width: 980px) { .changes-link { display: block; } }
