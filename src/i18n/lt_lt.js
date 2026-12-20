@@ -23,5 +23,6 @@ OT_I18N.lang('lt_lt', [
 "Slaptažodžių tvarkyklė", "Atidaryti", "Įrašyti slaptažodžiai ir importas iš kitų naršyklių",
 "Spartieji klavišai", "Veikia visur, net žaidimuose ir kai naršyklė sumažinta", "Paspausk ir kalbėk (laikyti)", "Mikrofonas įj./išj.", "Garsas įj./išj.", "Pauzė / groti", "Kitas takelis", "Ankstesnis takelis", "Garsiau", "Tyliau", "Priskirti", "Paspauskite klavišą arba pelės mygtuką…", "Pašalinti", "Pašalinti iš skydelio", "Vidurinis pelės mygtukas", "Šoninis pelės mygtukas 1", "Šoninis pelės mygtukas 2", "Klavišas perkeltas iš kito veiksmo", "Kaip nustatyti „paspausk ir kalbėk“ Discord", "Discord: Nustatymai → Balsas ir vaizdas → Įvesties režimas „Paspausk ir kalbėk“.", "Spustelėkite „Išmokyti Discord“, tada per 4 sekundes Discord spustelėkite „Įrašyti klavišų derinį“.", "Išmokyti Discord", "Dabar Discord spustelėkite „Įrašyti klavišų derinį“", "„{name}“ neatidarytas — atidarykite jį šoniniame skydelyje",
 "Naujiniai", "Spustelėkite „Tikrinti“, kad sužinotumėte, ar yra nauja versija", "Tikrinti", "Įdiegti", "Tikrinti naujinius automatiškai", "Paleidžiant Otterium patikrina ir pasiūlo naują versiją", "Tikrinama…", "Turite naujausią versiją", "Nepavyko patikrinti naujinių: nėra ryšio su GitHub", "Nepavyko atsisiųsti naujinio",
-"Atidaryti Otterium", "Išeiti iš Otterium"
+"Atidaryti Otterium", "Išeiti iš Otterium",
+"Eiti", "Eiti į {site}", "Rodyti / slėpti skydelyje"
 ]);

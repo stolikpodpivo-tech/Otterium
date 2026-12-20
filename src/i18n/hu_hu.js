@@ -21,5 +21,6 @@ OT_I18N.lang('hu_hu', [
 "Jelszókezelő", "Megnyitás", "Mentett jelszavak és importálás más böngészőkből",
 "Gyorsbillentyűk", "Mindenhol működnek, játékban és kis méretű böngészővel is", "Nyomd és beszélj (tartsd)", "Mikrofon be/ki", "Hang be/ki", "Szünet / lejátszás", "Következő szám", "Előző szám", "Hangosabban", "Halkabban", "Hozzárendelés", "Nyomjon meg egy billentyűt vagy egérgombot…", "Eltávolítás", "Eltávolítás a panelről", "Középső egérgomb", "Oldalsó egérgomb 1", "Oldalsó egérgomb 2", "A billentyű egy másik műveletről átkerült", "A „nyomd és beszélj” beállítása Discordban", "Discordban: Beállítások → Hang és videó → Beviteli mód „Nyomd és beszélj”.", "Kattintson a „Discord betanítása” gombra, majd 4 másodpercen belül Discordban a „Billentyűparancs rögzítése” gombra.", "Discord betanítása", "Most kattintson Discordban a „Billentyűparancs rögzítése” gombra", "A(z) „{name}” nincs megnyitva — nyissa meg az oldalsó panelen",
 "Frissítések", "Kattintson az „Ellenőrzés” gombra, hogy lássa, van-e új verzió", "Ellenőrzés", "Telepítés", "Frissítések automatikus keresése", "Az Otterium indításkor ellenőriz és felajánlja az új verziót", "Ellenőrzés…", "Ön a legújabb verziót használja", "Nem sikerült frissítést keresni: nincs kapcsolat a GitHubbal", "Nem sikerült letölteni a frissítést",
-"Otterium megnyitása", "Kilépés az Otteriumból"
+"Otterium megnyitása", "Kilépés az Otteriumból",
+"Ugrás", "Ugrás ide: {site}", "Megjelenítés / elrejtés a panelen"
 ]);

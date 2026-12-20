@@ -21,5 +21,6 @@ OT_I18N.lang('en_us', [
 "Password manager", "Open", "Saved passwords and import from other browsers",
 "Hotkeys", "Work everywhere, even in games and with the browser minimized", "Push to talk (hold)", "Microphone on/off", "Sound on/off", "Pause / play", "Next track", "Previous track", "Louder", "Quieter", "Assign", "Press a key or mouse button…", "Remove", "Remove from panel", "Middle mouse button", "Side mouse button 1", "Side mouse button 2", "Key moved from another action", "How to set up push to talk in Discord", "In Discord: Settings → Voice & Video → Input Mode “Push to Talk”.", "Click “Teach Discord”, then within 4 seconds click “Record Keybind” in Discord.", "Teach Discord", "Now click “Record Keybind” in Discord", "“{name}” is not open — open it on the side panel",
 "Updates", "Click “Check” to see if there is a new version", "Check", "Install", "Check for updates automatically", "Otterium checks on startup and offers the new version", "Checking…", "You have the latest version", "Could not check for updates: no connection to GitHub", "Could not download the update",
-"Open Otterium", "Exit Otterium"
+"Open Otterium", "Exit Otterium",
+"Go", "Go to {site}", "Show / hide in panel"
 ]);

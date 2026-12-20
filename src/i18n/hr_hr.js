@@ -21,5 +21,6 @@ OT_I18N.lang('hr_hr', [
 "Upravitelj lozinki", "Otvori", "Spremljene lozinke i uvoz iz drugih preglednika",
 "Prečaci", "Rade svugdje, čak i u igrama i kad je preglednik smanjen", "Pritisni za govor (drži)", "Mikrofon uklj/isklj", "Zvuk uklj/isklj", "Pauza / reproduciraj", "Sljedeća pjesma", "Prethodna pjesma", "Glasnije", "Tiše", "Dodijeli", "Pritisnite tipku ili gumb miša…", "Ukloni", "Ukloni s ploče", "Srednji gumb miša", "Bočni gumb miša 1", "Bočni gumb miša 2", "Tipka premještena s druge radnje", "Kako postaviti „pritisni za govor“ u Discordu", "U Discordu: Postavke → Glas i video → Način unosa „Pritisni za govor“.", "Kliknite „Nauči Discord“, zatim unutar 4 sekunde u Discordu kliknite „Snimi prečac“.", "Nauči Discord", "Sada u Discordu kliknite „Snimi prečac“", "„{name}“ nije otvoren — otvorite ga na bočnoj ploči",
 "Ažuriranja", "Kliknite „Provjeri” da vidite postoji li nova verzija", "Provjeri", "Instaliraj", "Automatski provjeravaj ažuriranja", "Otterium pri pokretanju provjerava i nudi novu verziju", "Provjeravam…", "Imate najnoviju verziju", "Provjera ažuriranja nije uspjela: nema veze s GitHubom", "Preuzimanje ažuriranja nije uspjelo",
-"Otvori Otterium", "Izađi iz Otteriuma"
+"Otvori Otterium", "Izađi iz Otteriuma",
+"Idi", "Idi na {site}", "Prikaži / sakrij na ploči"
 ]);

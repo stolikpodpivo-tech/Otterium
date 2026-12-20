@@ -21,5 +21,6 @@ OT_I18N.lang('sv_se', [
 "Lösenordshanterare", "Öppna", "Sparade lösenord och import från andra webbläsare",
 "Kortkommandon", "Fungerar överallt, även i spel och när webbläsaren är minimerad", "Tryck för att tala (håll)", "Mikrofon på/av", "Ljud på/av", "Paus / spela", "Nästa spår", "Föregående spår", "Högre", "Lägre", "Tilldela", "Tryck på en tangent eller musknapp…", "Ta bort", "Ta bort från panelen", "Mittenmusknapp", "Sidomusknapp 1", "Sidomusknapp 2", "Tangenten flyttades från en annan åtgärd", "Så ställer du in tryck för att tala i Discord", "I Discord: Inställningar → Röst och video → Inmatningsläge ”Tryck för att tala”.", "Klicka på ”Lär Discord” och klicka sedan inom 4 sekunder på ”Spela in kortkommando” i Discord.", "Lär Discord", "Klicka nu på ”Spela in kortkommando” i Discord", "”{name}” är inte öppen — öppna den i sidopanelen",
 "Uppdateringar", "Klicka på ”Kontrollera” för att se om det finns en ny version", "Kontrollera", "Installera", "Sök efter uppdateringar automatiskt", "Otterium kontrollerar vid start och erbjuder den nya versionen", "Kontrollerar…", "Du har den senaste versionen", "Kunde inte söka efter uppdateringar: ingen anslutning till GitHub", "Kunde inte ladda ner uppdateringen",
-"Öppna Otterium", "Avsluta Otterium"
+"Öppna Otterium", "Avsluta Otterium",
+"Gå till", "Gå till {site}", "Visa / dölj i panelen"
 ]);

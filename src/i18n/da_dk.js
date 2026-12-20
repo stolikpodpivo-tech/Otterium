@@ -21,5 +21,6 @@ OT_I18N.lang('da_dk', [
 "Adgangskodeadministrator", "Åbn", "Gemte adgangskoder og import fra andre browsere",
 "Genvejstaster", "Virker overalt, også i spil og når browseren er minimeret", "Tryk for at tale (hold)", "Mikrofon til/fra", "Lyd til/fra", "Pause / afspil", "Næste nummer", "Forrige nummer", "Højere", "Lavere", "Tildel", "Tryk på en tast eller museknap…", "Fjern", "Fjern fra panelet", "Midterste museknap", "Sideknap på mus 1", "Sideknap på mus 2", "Tasten blev flyttet fra en anden handling", "Sådan opsætter du tryk for at tale i Discord", "I Discord: Indstillinger → Stemme og video → Inputtilstand “Tryk for at tale”.", "Klik på “Lær Discord”, og klik derefter inden 4 sekunder på “Optag genvej” i Discord.", "Lær Discord", "Klik nu på “Optag genvej” i Discord", "“{name}” er ikke åben — åbn den i sidepanelet",
 "Opdateringer", "Klik på “Tjek” for at se, om der er en ny version", "Tjek", "Installér", "Søg automatisk efter opdateringer", "Otterium tjekker ved start og tilbyder den nye version", "Tjekker…", "Du har den nyeste version", "Kunne ikke søge efter opdateringer: ingen forbindelse til GitHub", "Kunne ikke hente opdateringen",
-"Åbn Otterium", "Afslut Otterium"
+"Åbn Otterium", "Afslut Otterium",
+"Gå til", "Gå til {site}", "Vis / skjul i panelet"
 ]);

@@ -23,5 +23,6 @@ OT_I18N.lang('lv_lv', [
 "Paroļu pārvaldnieks", "Atvērt", "Saglabātās paroles un imports no citām pārlūkprogrammām",
 "Īsinājumtaustiņi", "Darbojas visur, arī spēlēs un ar minimizētu pārlūku", "Nospied un runā (turēt)", "Mikrofons iesl./izsl.", "Skaņa iesl./izsl.", "Pauze / atskaņot", "Nākamais ieraksts", "Iepriekšējais ieraksts", "Skaļāk", "Klusāk", "Piešķirt", "Nospiediet taustiņu vai peles pogu…", "Noņemt", "Noņemt no paneļa", "Peles vidējā poga", "Peles sānu poga 1", "Peles sānu poga 2", "Taustiņš pārvietots no citas darbības", "Kā iestatīt „nospied un runā” Discord", "Discord: Iestatījumi → Balss un video → Ievades režīms „Nospied un runā”.", "Noklikšķiniet „Iemācīt Discord”, tad 4 sekunžu laikā Discord noklikšķiniet „Ierakstīt īsinājumtaustiņu”.", "Iemācīt Discord", "Tagad Discord noklikšķiniet „Ierakstīt īsinājumtaustiņu”", "„{name}” nav atvērts — atveriet to sānu panelī",
 "Atjauninājumi", "Noklikšķiniet „Pārbaudīt”, lai uzzinātu, vai ir jauna versija", "Pārbaudīt", "Instalēt", "Pārbaudīt atjauninājumus automātiski", "Otterium startējot pārbauda un piedāvā jauno versiju", "Pārbaudu…", "Jums ir jaunākā versija", "Neizdevās pārbaudīt atjauninājumus: nav savienojuma ar GitHub", "Neizdevās lejupielādēt atjauninājumu",
-"Atvērt Otterium", "Iziet no Otterium"
+"Atvērt Otterium", "Iziet no Otterium",
+"Atvērt", "Atvērt {site}", "Rādīt / slēpt panelī"
 ]);

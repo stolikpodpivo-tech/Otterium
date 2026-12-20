@@ -23,5 +23,6 @@ OT_I18N.lang('ga_ie', [
 "Bainisteoir pasfhocal", "Oscail", "Pasfhocail shábháilte agus iompórtáil ó bhrabhsálaithe eile",
 "Aicearraí", "Oibríonn siad i ngach áit, fiú i gcluichí agus leis an mbrabhsálaí íoslaghdaithe", "Brúigh le labhairt (coinnigh)", "Micreafón ar siúl/as", "Fuaim ar siúl/as", "Sos / seinn", "An chéad rian eile", "An rian roimhe", "Níos airde", "Níos ciúine", "Sann", "Brúigh eochair nó cnaipe luiche…", "Bain", "Bain den phainéal", "Cnaipe lár na luiche", "Cnaipe taoibh na luiche 1", "Cnaipe taoibh na luiche 2", "Bogadh an eochair ó ghníomh eile", "Conas brúigh le labhairt a shocrú in Discord", "In Discord: Socruithe → Guth agus Físeán → Mód Ionchuir “Brúigh le Labhairt”.", "Cliceáil “Múin do Discord”, ansin laistigh de 4 soicind cliceáil “Taifead Aicearra” in Discord.", "Múin do Discord", "Anois cliceáil “Taifead Aicearra” in Discord", "Níl “{name}” oscailte — oscail é sa phainéal taoibh",
 "Nuashonruithe", "Cliceáil “Seiceáil” le feiceáil an bhfuil leagan nua ann", "Seiceáil", "Suiteáil", "Seiceáil le haghaidh nuashonruithe go huathoibríoch", "Seiceálann Otterium ag tosú agus tairgeann sé an leagan nua", "Á sheiceáil…", "Tá an leagan is déanaí agat", "Níorbh fhéidir nuashonruithe a sheiceáil: gan nasc le GitHub", "Níorbh fhéidir an nuashonrú a íoslódáil",
-"Oscail Otterium", "Scoir de Otterium"
+"Oscail Otterium", "Scoir de Otterium",
+"Téigh", "Téigh go {site}", "Taispeáin / folaigh sa phainéal"
 ]);

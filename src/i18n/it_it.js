@@ -21,5 +21,6 @@ OT_I18N.lang('it_it', [
 "Gestore password", "Apri", "Password salvate e importazione da altri browser",
 "Scorciatoie", "Funzionano ovunque, anche nei giochi e a browser ridotto", "Push to talk (tieni premuto)", "Microfono on/off", "Audio on/off", "Pausa / riproduci", "Brano successivo", "Brano precedente", "Più forte", "Più piano", "Assegna", "Premi un tasto o un pulsante del mouse…", "Rimuovi", "Rimuovi dal pannello", "Pulsante centrale del mouse", "Pulsante laterale del mouse 1", "Pulsante laterale del mouse 2", "Tasto spostato da un’altra azione", "Come impostare il push to talk in Discord", "In Discord: Impostazioni → Voce e video → Modalità di input «Push to talk».", "Fai clic su «Insegna a Discord», poi entro 4 secondi su «Registra scorciatoia» in Discord.", "Insegna a Discord", "Ora fai clic su «Registra scorciatoia» in Discord", "«{name}» non è aperto: aprilo nel pannello laterale",
 "Aggiornamenti", "Fai clic su «Controlla» per vedere se c’è una nuova versione", "Controlla", "Installa", "Controlla gli aggiornamenti automaticamente", "Otterium controlla all’avvio e propone la nuova versione", "Controllo…", "Hai l’ultima versione", "Impossibile controllare gli aggiornamenti: nessuna connessione a GitHub", "Impossibile scaricare l’aggiornamento",
-"Apri Otterium", "Esci da Otterium"
+"Apri Otterium", "Esci da Otterium",
+"Vai", "Vai a {site}", "Mostra / nascondi nel pannello"
 ]);

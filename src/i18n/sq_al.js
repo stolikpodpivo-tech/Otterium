@@ -23,5 +23,6 @@ OT_I18N.lang('sq_al', [
 "Menaxheri i fjalëkalimeve", "Hap", "Fjalëkalimet e ruajtura dhe importimi nga shfletues të tjerë",
 "Shkurtoret", "Funksionojnë kudo, edhe në lojëra dhe kur shfletuesi është minimizuar", "Shtyp për të folur (mbaj)", "Mikrofoni ndezur/fikur", "Zëri ndezur/fikur", "Pauzë / luaj", "Pjesa tjetër", "Pjesa e mëparshme", "Më fort", "Më ulët", "Cakto", "Shtypni një tast ose buton të miut…", "Hiq", "Hiq nga paneli", "Butoni i mesit të miut", "Butoni anësor i miut 1", "Butoni anësor i miut 2", "Tasti u zhvendos nga një veprim tjetër", "Si të vendosni shtyp për të folur në Discord", "Në Discord: Cilësimet → Zëri dhe videoja → Mënyra e hyrjes “Shtyp për të folur”.", "Klikoni “Mësoje Discord-in”, pastaj brenda 4 sekondave klikoni “Regjistro shkurtoren” në Discord.", "Mësoje Discord-in", "Tani klikoni “Regjistro shkurtoren” në Discord", "“{name}” nuk është i hapur — hapeni në panelin anësor",
 "Përditësimet", "Klikoni “Kontrollo” për të parë nëse ka version të ri", "Kontrollo", "Instalo", "Kontrollo automatikisht për përditësime", "Otterium kontrollon në nisje dhe ofron versionin e ri", "Duke kontrolluar…", "Keni versionin më të ri", "Përditësimet nuk u kontrolluan: nuk ka lidhje me GitHub", "Përditësimi nuk u shkarkua",
-"Hap Otterium", "Dil nga Otterium"
+"Hap Otterium", "Dil nga Otterium",
+"Shko", "Shko te {site}", "Shfaq / fshih në panel"
 ]);

@@ -1051,3 +1051,8 @@ select.text-input {
 .setting-desc.update-ok { color: #4ade80; }
 .setting-desc.update-new { color: var(--accent); font-weight: 600; }
 .setting-desc.update-error { color: #f87171; }
+
+/* Password manager: "Go to site" button */
+.pw-actions { align-items: center; }
+.findbar-btn.pw-go { width: auto; padding: 0 10px 0 8px; gap: 5px; display: inline-flex; align-items: center; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); margin-right: 4px; }
+.findbar-btn.pw-go:hover { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }

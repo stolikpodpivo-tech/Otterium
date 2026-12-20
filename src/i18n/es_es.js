@@ -21,5 +21,6 @@ OT_I18N.lang('es_es', [
 "Gestor de contraseñas", "Abrir", "Contraseñas guardadas e importación desde otros navegadores",
 "Atajos de teclado", "Funcionan en todas partes, incluso en juegos y con el navegador minimizado", "Pulsar para hablar (mantener)", "Micrófono sí/no", "Sonido sí/no", "Pausa / reproducir", "Siguiente pista", "Pista anterior", "Más alto", "Más bajo", "Asignar", "Pulsa una tecla o un botón del ratón…", "Quitar", "Quitar del panel", "Botón central del ratón", "Botón lateral del ratón 1", "Botón lateral del ratón 2", "Tecla movida desde otra acción", "Cómo configurar pulsar para hablar en Discord", "En Discord: Ajustes → Voz y vídeo → Modo de entrada «Pulsar para hablar».", "Pulsa «Enseñar a Discord» y en 4 segundos pulsa «Grabar atajo» en Discord.", "Enseñar a Discord", "Ahora pulsa «Grabar atajo» en Discord", "«{name}» no está abierto: ábrelo en el panel lateral",
 "Actualizaciones", "Pulsa «Comprobar» para ver si hay una versión nueva", "Comprobar", "Instalar", "Buscar actualizaciones automáticamente", "Otterium comprueba al iniciarse y ofrece la nueva versión", "Comprobando…", "Tienes la última versión", "No se pudieron comprobar las actualizaciones: sin conexión con GitHub", "No se pudo descargar la actualización",
-"Abrir Otterium", "Salir de Otterium"
+"Abrir Otterium", "Salir de Otterium",
+"Ir", "Ir a {site}", "Mostrar / ocultar en el panel"
 ]);

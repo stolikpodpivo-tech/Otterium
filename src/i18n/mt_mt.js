@@ -23,5 +23,6 @@ OT_I18N.lang('mt_mt', [
 "Maniġer tal-passwords", "Iftaħ", "Passwords issejvjati u importazzjoni minn browsers oħra",
 "Shortcuts", "Jaħdmu kullimkien, anki fil-logħob u meta l-browser ikun minimizzat", "Agħfas biex titkellem (żomm)", "Mikrofonu mixgħul/mitfi", "Ħoss mixgħul/mitfi", "Pawża / doqq", "Il-korsa li jmiss", "Il-korsa ta’ qabel", "Aktar għoli", "Aktar baxx", "Assenja", "Agħfas tast jew buttuna tal-maws…", "Neħħi", "Neħħi mill-pannell", "Buttuna tan-nofs tal-maws", "Buttuna tal-ġenb tal-maws 1", "Buttuna tal-ġenb tal-maws 2", "It-tast ġie mċaqlaq minn azzjoni oħra", "Kif tissettja agħfas biex titkellem f’Discord", "F’Discord: Settings → Voice & Video → Input Mode “Push to Talk”.", "Ikklikkja “Għallem lil Discord”, imbagħad fi żmien 4 sekondi ikklikkja “Record Keybind” f’Discord.", "Għallem lil Discord", "Issa kklikkja “Record Keybind” f’Discord", "“{name}” mhux miftuħ — iftħu fil-pannell tal-ġenb",
 "Aġġornamenti", "Ikklikkja “Iċċekkja” biex tara jekk hemmx verżjoni ġdida", "Iċċekkja", "Installa", "Iċċekkja għal aġġornamenti awtomatikament", "Otterium jiċċekkja meta jibda u joffri l-verżjoni l-ġdida", "Qed niċċekkja…", "Għandek l-aħħar verżjoni", "Ma setgħux jiġu ċċekkjati l-aġġornamenti: l-ebda konnessjoni ma’ GitHub", "L-aġġornament ma setax jitniżżel",
-"Iftaħ Otterium", "Oħroġ minn Otterium"
+"Iftaħ Otterium", "Oħroġ minn Otterium",
+"Mur", "Mur fuq {site}", "Uri / aħbi fil-pannell"
 ]);

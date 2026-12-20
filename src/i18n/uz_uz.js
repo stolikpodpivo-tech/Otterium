@@ -23,5 +23,6 @@ OT_I18N.lang('uz_uz', [
 "Parol menejeri", "Ochish", "Saqlangan parollar va boshqa brauzerlardan import",
 "Tezkor tugmalar", "Hamma joyda ishlaydi, hatto o‘yinlarda va brauzer yig‘ilganda", "Bosib gapirish (ushlab turish)", "Mikrofon yoq/o‘chir", "Ovoz yoq/o‘chir", "Pauza / ijro", "Keyingi trek", "Oldingi trek", "Balandroq", "Pastroq", "Tayinlash", "Tugma yoki sichqoncha tugmasini bosing…", "Olib tashlash", "Paneldan olib tashlash", "Sichqonchaning o‘rta tugmasi", "Sichqonchaning yon tugmasi 1", "Sichqonchaning yon tugmasi 2", "Tugma boshqa amaldan ko‘chirildi", "Discord’da bosib gapirishni qanday sozlash mumkin", "Discord’da: Sozlamalar → Ovoz va video → Kiritish rejimi «Bosib gapirish».", "«Discord’ga o‘rgatish» tugmasini bosing, so‘ng 4 soniya ichida Discord’da «Tugmalar birikmasini yozish»ni bosing.", "Discord’ga o‘rgatish", "Endi Discord’da «Tugmalar birikmasini yozish»ni bosing", "«{name}» ochiq emas — uni yon panelda oching",
 "Yangilanishlar", "Yangi versiya bor-yo‘qligini bilish uchun «Tekshirish»ni bosing", "Tekshirish", "O‘rnatish", "Yangilanishlarni avtomatik tekshirish", "Otterium ishga tushganda tekshiradi va yangi versiyani taklif qiladi", "Tekshirilmoqda…", "Sizda eng so‘nggi versiya", "Yangilanishlarni tekshirib bo‘lmadi: GitHub bilan aloqa yo‘q", "Yangilanishni yuklab bo‘lmadi",
-"Otterium’ni ochish", "Otterium’dan chiqish"
+"Otterium’ni ochish", "Otterium’dan chiqish",
+"O‘tish", "{site} saytiga o‘tish", "Panelda ko‘rsatish / yashirish"
 ]);

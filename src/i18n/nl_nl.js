@@ -21,5 +21,6 @@ OT_I18N.lang('nl_nl', [
 "Wachtwoordbeheer", "Openen", "Opgeslagen wachtwoorden en import uit andere browsers",
 "Sneltoetsen", "Werken overal, zelfs in games en met de browser geminimaliseerd", "Push-to-talk (ingedrukt houden)", "Microfoon aan/uit", "Geluid aan/uit", "Pauze / afspelen", "Volgend nummer", "Vorig nummer", "Harder", "Zachter", "Toewijzen", "Druk op een toets of muisknop…", "Verwijderen", "Van paneel verwijderen", "Middelste muisknop", "Zijknop muis 1", "Zijknop muis 2", "Toets verplaatst van een andere actie", "Push-to-talk instellen in Discord", "In Discord: Instellingen → Spraak en video → Invoermodus ‘Push-to-talk’.", "Klik op ‘Discord leren’ en klik binnen 4 seconden in Discord op ‘Sneltoets opnemen’.", "Discord leren", "Klik nu in Discord op ‘Sneltoets opnemen’", "‘{name}’ is niet geopend — open het in het zijpaneel",
 "Updates", "Klik op ‘Controleren’ om te zien of er een nieuwe versie is", "Controleren", "Installeren", "Automatisch naar updates zoeken", "Otterium controleert bij het opstarten en biedt de nieuwe versie aan", "Controleren…", "Je hebt de nieuwste versie", "Kan niet op updates controleren: geen verbinding met GitHub", "Kan de update niet downloaden",
-"Otterium openen", "Otterium afsluiten"
+"Otterium openen", "Otterium afsluiten",
+"Ga naar", "Ga naar {site}", "Tonen / verbergen in paneel"
 ]);

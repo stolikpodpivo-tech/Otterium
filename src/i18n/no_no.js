@@ -21,5 +21,6 @@ OT_I18N.lang('no_no', [
 "Passordbehandling", "Åpne", "Lagrede passord og import fra andre nettlesere",
 "Hurtigtaster", "Virker overalt, også i spill og når nettleseren er minimert", "Trykk for å snakke (hold)", "Mikrofon av/på", "Lyd av/på", "Pause / spill av", "Neste spor", "Forrige spor", "Høyere", "Lavere", "Tildel", "Trykk på en tast eller museknapp…", "Fjern", "Fjern fra panelet", "Midtre museknapp", "Sideknapp på mus 1", "Sideknapp på mus 2", "Tasten ble flyttet fra en annen handling", "Slik setter du opp trykk for å snakke i Discord", "I Discord: Innstillinger → Tale og video → Inndatamodus «Trykk for å snakke».", "Klikk «Lær Discord», og klikk deretter innen 4 sekunder på «Ta opp hurtigtast» i Discord.", "Lær Discord", "Klikk nå på «Ta opp hurtigtast» i Discord", "«{name}» er ikke åpen — åpne den i sidepanelet",
 "Oppdateringer", "Klikk «Sjekk» for å se om det finnes en ny versjon", "Sjekk", "Installer", "Se etter oppdateringer automatisk", "Otterium sjekker ved oppstart og tilbyr den nye versjonen", "Sjekker…", "Du har den nyeste versjonen", "Kunne ikke se etter oppdateringer: ingen tilkobling til GitHub", "Kunne ikke laste ned oppdateringen",
-"Åpne Otterium", "Avslutt Otterium"
+"Åpne Otterium", "Avslutt Otterium",
+"Gå til", "Gå til {site}", "Vis / skjul i panelet"
 ]);

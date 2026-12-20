@@ -388,7 +388,42 @@ fn shortcut_for(vk: u32) -> Option<String> {
 
 /// Wires the WebView2 events Tauri does not expose: real history state, SPA
 /// URL changes, audio, HTML fullscreen and keyboard shortcuts.
+/// Password manager: `otpw:` messages from the page script of a tab (or of
+/// the side panel, id `dock`).
+fn attach_password_messages(app: &AppHandle, webview: &Webview, id: &str) {
+    let app = app.clone();
+    let id = id.to_string();
+    let _ = webview.with_webview(move |pw| unsafe {
+        let Ok(core) = pw.controller().CoreWebView2() else { return };
+        let mut token = 0i64;
+        let (a, i) = (app, id);
+        let _ = core.add_WebMessageReceived(
+            &WebMessageReceivedEventHandler::create(Box::new(move |sender, args| {
+                let (Some(core), Some(args)) = (sender, args) else { return Ok(()) };
+                let mut raw = PWSTR::null();
+                if args.TryGetWebMessageAsString(&mut raw).is_err() {
+                    return Ok(());
+                }
+                let msg = take_pwstr(raw);
+                let Some(body) = msg.strip_prefix("otpw:") else { return Ok(()) };
+                let mut src = PWSTR::null();
+                if args.Source(&mut src).is_err() {
+                    return Ok(());
+                }
+                let source = take_pwstr(src);
+                if let Some(reply) = crate::passwords::on_page_message(&a, &i, &source, body) {
+                    let wide: Vec<u16> = reply.encode_utf16().chain(std::iter::once(0)).collect();
+                    let _ = core.PostWebMessageAsString(PCWSTR(wide.as_ptr()));
+                }
+                Ok(())
+            })),
+            &mut token,
+        );
+    });
+}
+
 fn attach_native_events(app: &AppHandle, webview: &Webview, id: &str) {
+    attach_password_messages(app, webview, id);
     let app = app.clone();
     let id = id.to_string();
     let _ = webview.with_webview(move |pw| unsafe {
@@ -498,30 +533,6 @@ fn attach_native_events(app: &AppHandle, webview: &Webview, id: &str) {
             &mut token,
         );
 
-        // Password manager: `otpw:` messages from the page script.
-        let (a, i) = (app.clone(), id.clone());
-        let _ = core.add_WebMessageReceived(
-            &WebMessageReceivedEventHandler::create(Box::new(move |sender, args| {
-                let (Some(core), Some(args)) = (sender, args) else { return Ok(()) };
-                let mut raw = PWSTR::null();
-                if args.TryGetWebMessageAsString(&mut raw).is_err() {
-                    return Ok(());
-                }
-                let msg = take_pwstr(raw);
-                let Some(body) = msg.strip_prefix("otpw:") else { return Ok(()) };
-                let mut src = PWSTR::null();
-                if args.Source(&mut src).is_err() {
-                    return Ok(());
-                }
-                let source = take_pwstr(src);
-                if let Some(reply) = crate::passwords::on_page_message(&a, &i, &source, body) {
-                    let wide: Vec<u16> = reply.encode_utf16().chain(std::iter::once(0)).collect();
-                    let _ = core.PostWebMessageAsString(PCWSTR(wide.as_ptr()));
-                }
-                Ok(())
-            })),
-            &mut token,
-        );
 
         let a = app.clone();
         let _ = controller.add_AcceleratorKeyPressed(
@@ -1556,6 +1567,7 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
     )
     .additional_browser_args(BROWSER_ARGS)
     .enable_clipboard_access()
+    .initialization_script(crate::passwords::PAGE_SCRIPT)
     .on_new_window(move |url, features| {
         if !matches!(url.scheme(), "http" | "https") {
             return NewWindowResponse::Deny;
@@ -1581,6 +1593,7 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) ->
     let webview = window
         .add_child(builder, LogicalPosition::new(bx, by), LogicalSize::new(bw, bh))
         .map_err(|e| format!("Не удалось открыть боковую панель: {e}"))?;
+    attach_password_messages(&app, &webview, "dock");
     let mut ui = state.ui.lock().map_err(err_state)?;
     if ui.dock.is_some() || ui.dock_url.is_none() {
         drop(ui);

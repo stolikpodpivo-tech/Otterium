@@ -23,5 +23,6 @@ OT_I18N.lang('ca_es', [
 "Gestor de contrasenyes", "Obre", "Contrasenyes desades i importació d’altres navegadors",
 "Dreceres", "Funcionen arreu, fins i tot en jocs i amb el navegador minimitzat", "Prem per parlar (mantén)", "Micròfon sí/no", "So sí/no", "Pausa / reprodueix", "Pista següent", "Pista anterior", "Més fort", "Més fluix", "Assigna", "Prem una tecla o un botó del ratolí…", "Treu", "Treu del tauler", "Botó central del ratolí", "Botó lateral del ratolí 1", "Botó lateral del ratolí 2", "Tecla moguda d’una altra acció", "Com configurar prem per parlar a Discord", "A Discord: Configuració → Veu i vídeo → Mode d’entrada «Prem per parlar».", "Fes clic a «Ensenya Discord» i, en 4 segons, a «Enregistra la drecera» a Discord.", "Ensenya Discord", "Ara fes clic a «Enregistra la drecera» a Discord", "«{name}» no està obert: obre’l al tauler lateral",
 "Actualitzacions", "Fes clic a «Comprova» per veure si hi ha una versió nova", "Comprova", "Instal·la", "Cerca actualitzacions automàticament", "Otterium comprova en iniciar-se i ofereix la versió nova", "S’està comprovant…", "Tens l’última versió", "No s’han pogut comprovar les actualitzacions: sense connexió amb GitHub", "No s’ha pogut baixar l’actualització",
-"Obre Otterium", "Surt d’Otterium"
+"Obre Otterium", "Surt d’Otterium",
+"Ves-hi", "Ves a {site}", "Mostra / amaga al tauler"
 ]);

@@ -21,5 +21,6 @@ OT_I18N.lang('de_de', [
 "Passwort-Manager", "Öffnen", "Gespeicherte Passwörter und Import aus anderen Browsern",
 "Tastenkürzel", "Funktionieren überall, auch in Spielen und bei minimiertem Browser", "Push-to-Talk (halten)", "Mikrofon an/aus", "Ton an/aus", "Pause / Wiedergabe", "Nächster Titel", "Vorheriger Titel", "Lauter", "Leiser", "Zuweisen", "Taste oder Maustaste drücken…", "Entfernen", "Aus der Leiste entfernen", "Mittlere Maustaste", "Seitliche Maustaste 1", "Seitliche Maustaste 2", "Taste von einer anderen Aktion übernommen", "Push-to-Talk in Discord einrichten", "In Discord: Einstellungen → Sprache & Video → Eingabemodus „Push-to-Talk“.", "Klicke auf „Discord anlernen“ und dann innerhalb von 4 Sekunden in Discord auf „Tastenkürzel aufnehmen“.", "Discord anlernen", "Klicke jetzt in Discord auf „Tastenkürzel aufnehmen“", "„{name}“ ist nicht geöffnet – öffne es in der Seitenleiste",
 "Updates", "Klicke auf „Prüfen“, um zu sehen, ob es eine neue Version gibt", "Prüfen", "Installieren", "Automatisch nach Updates suchen", "Otterium prüft beim Start und bietet die neue Version an", "Wird geprüft…", "Du hast die neueste Version", "Updates konnten nicht geprüft werden: keine Verbindung zu GitHub", "Das Update konnte nicht heruntergeladen werden",
-"Otterium öffnen", "Otterium beenden"
+"Otterium öffnen", "Otterium beenden",
+"Öffnen", "{site} öffnen", "In der Leiste ein-/ausblenden"
 ]);

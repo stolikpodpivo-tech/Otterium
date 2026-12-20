@@ -113,6 +113,13 @@ fn host_of(origin: &str) -> String {
         .unwrap_or_else(|| origin.to_string())
 }
 
+/// Whether a login saved for host `saved` is offered on host `page`: the
+/// same host, or one is a subdomain of the other (`vk.com` and `id.vk.com`).
+/// Sibling subdomains (`mail.google.com` and `sites.google.com`) are not.
+fn same_site(page: &str, saved: &str) -> bool {
+    page == saved || page.ends_with(&format!(".{saved}")) || saved.ends_with(&format!(".{page}"))
+}
+
 /// Pages where filling a password is allowed.
 fn secure(origin: &str) -> bool {
     origin.starts_with("https://")
@@ -259,23 +266,46 @@ pub fn on_page_message(app: &AppHandle, tab_id: &str, source: &str, body: &str) 
     let origin = origin_of(source)?;
     let msg: PageMessage = serde_json::from_str(body).ok()?;
     match msg.t.as_str() {
+        // The page shows a login form: the saved accounts for this site
+        // (user names only; a password goes to the page when one is picked).
         "ask" => {
-            if !secure(&origin) || !offers_enabled(app) {
+            if !secure(&origin) {
                 return None;
             }
-            let mut items = with_store(app, |s| {
-                let mut list: Vec<&Entry> = s.entries.iter().filter(|e| e.origin == origin).collect();
-                list.sort_by_key(|e| std::cmp::Reverse(e.updated));
-                let items: Vec<serde_json::Value> =
-                    list.iter().map(|e| serde_json::json!({ "u": e.username, "p": e.password })).collect();
+            let page = host_of(&origin);
+            let items = with_store(app, |s| {
+                let mut list: Vec<&Entry> = s.entries.iter().filter(|e| same_site(&page, &host_of(&e.origin))).collect();
+                // This exact address first, then the newest.
+                list.sort_by_key(|e| (host_of(&e.origin) != page, std::cmp::Reverse(e.updated)));
+                let mut seen = std::collections::HashSet::new();
+                let items: Vec<serde_json::Value> = list
+                    .iter()
+                    .filter(|e| seen.insert(e.username.clone()))
+                    .take(20)
+                    .map(|e| serde_json::json!({ "u": e.username, "h": host_of(&e.origin) }))
+                    .collect();
                 (items, false)
             })
             .ok()?;
-            if items.is_empty() {
+            Some(format!("otpw:{}", serde_json::json!({ "t": "list", "items": items })))
+        }
+        // The user picked an account in the suggestion list.
+        "pick" => {
+            if !secure(&origin) {
                 return None;
             }
-            items.truncate(20);
-            Some(format!("otpw:{}", serde_json::json!({ "t": "fill", "items": items })))
+            let page = host_of(&origin);
+            let password = with_store(app, |s| {
+                let mut list: Vec<&Entry> = s
+                    .entries
+                    .iter()
+                    .filter(|e| e.username == msg.u && same_site(&page, &host_of(&e.origin)))
+                    .collect();
+                list.sort_by_key(|e| (host_of(&e.origin) != page, std::cmp::Reverse(e.updated)));
+                (list.first().map(|e| e.password.clone()), false)
+            })
+            .ok()??;
+            Some(format!("otpw:{}", serde_json::json!({ "t": "fill", "u": msg.u, "p": password })))
         }
         "save" => {
             let (username, password) = (msg.u.trim().to_string(), msg.p);
@@ -501,6 +531,16 @@ mod tests {
         assert_eq!(origin_of("http://localhost:8080/x").as_deref(), Some("http://localhost:8080"));
         assert_eq!(origin_of("android://abc@com.app/"), None);
         assert!(secure("https://a.com") && !secure("http://a.com"));
+    }
+
+    #[test]
+    fn sites() {
+        assert!(same_site("vk.com", "vk.com"));
+        assert!(same_site("id.vk.com", "vk.com"));
+        assert!(same_site("vk.com", "m.vk.com"));
+        assert!(same_site(&host_of("https://www.vk.com"), &host_of("https://vk.com")));
+        assert!(!same_site("mail.google.com", "sites.google.com"));
+        assert!(!same_site("evilvk.com", "vk.com"));
     }
 
     #[test]

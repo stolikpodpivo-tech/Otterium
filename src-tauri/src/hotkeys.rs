@@ -32,7 +32,7 @@ const PTT_KEY: (&str, u32) = ("F24", 0x87);
 pub struct Bind {
     /// Site host, e.g. `discord.com` or `music.yandex.ru`.
     pub site: String,
-    /// `ptt`, `mute`, `deafen`, `play`, `next`, `prev`, `volUp`, `volDown`.
+    /// `toggle`, `ptt`, `mute`, `deafen`, `play`, `next`, `prev`, `volUp`, `volDown`.
     pub action: String,
     /// Windows virtual-key code; 4 = middle, 5/6 = side mouse buttons.
     pub vk: u32,
@@ -340,6 +340,21 @@ fn ptt(views: &[tauri::Webview], down: bool) {
 }
 
 fn run(app: &AppHandle, b: &Bind, pressed: bool) {
+    // Show or hide the site in the side panel; works for any site and also
+    // brings a minimized or background browser to the front.
+    if b.action == "toggle" {
+        if pressed {
+            let front = app
+                .get_window("main")
+                .map(|w| !w.is_minimized().unwrap_or(false) && w.is_focused().unwrap_or(false))
+                .unwrap_or(false);
+            if !front {
+                crate::tray::show_main(app);
+            }
+            let _ = app.emit_to("main", "hotkey-toggle-site", serde_json::json!({ "site": b.site, "open": !front }));
+        }
+        return;
+    }
     let views = webviews_for_site(app, &b.site);
     if views.is_empty() {
         if pressed {
@@ -388,7 +403,7 @@ fn path(app: &AppHandle) -> std::path::PathBuf {
 }
 
 fn valid(b: &Bind) -> bool {
-    matches!(b.action.as_str(), "ptt" | "mute" | "deafen" | "play" | "next" | "prev" | "volUp" | "volDown")
+    matches!(b.action.as_str(), "toggle" | "ptt" | "mute" | "deafen" | "play" | "next" | "prev" | "volUp" | "volDown")
         && !b.site.is_empty()
         && b.site.len() < 256
         && b.vk > 3
@@ -417,7 +432,8 @@ pub fn url_has_binds(url: &str) -> bool {
     let Some(host) = site_host(url) else { return false };
     BINDS
         .read()
-        .map(|b| b.iter().any(|x| host == x.site || host.ends_with(&format!(".{}", x.site))))
+        // "Show/hide in panel" needs no loaded page.
+        .map(|b| b.iter().any(|x| x.action != "toggle" && (host == x.site || host.ends_with(&format!(".{}", x.site)))))
         .unwrap_or(false)
 }
 

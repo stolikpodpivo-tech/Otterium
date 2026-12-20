@@ -609,6 +609,10 @@
       if (nativeDockUrl) { nativeDockUrl = null; nativeDockRect = ''; call('close_dock', {}, { silent: true }); }
       return;
     }
+    // The panel slides in: measure it once it stands still, or the page
+    // view would stay shifted over the rail.
+    const moving = (dom.dock.getAnimations ? dom.dock.getAnimations() : []).filter(x => x.playState === 'running');
+    if (moving.length) { Promise.all(moving.map(x => x.finished.catch(() => {}))).then(() => syncNativeDock()); return; }
     const b = dom.dockBody.getBoundingClientRect();
     const r = { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) };
     if (r.w < 20 || r.h < 20) return;
@@ -1393,6 +1397,7 @@
      Windows DPAPI); this is the settings list and the "save?" bar.
      ------------------------------------------------------------------ */
   const ICON_EYE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const ICON_GO = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>';
   const ICON_COPY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
   const ICON_TRASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   let pwItems = [];
@@ -1458,9 +1463,13 @@
         await call('password_delete', { id: p.id });
         renderPasswords();
       }, 'pw-del');
+      const go = btn(ICON_GO + '<span>' + esc(t('Перейти')) + '</span>', t('Перейти на {site}', { site: p.host }), () => {
+        document.querySelector('.pw-modal .modal-close')?.click();
+        call('new_tab', { url: p.origin + '/' });
+      }, 'pw-go');
       const actions = document.createElement('div');
       actions.className = 'pw-actions';
-      actions.append(eye, copy, del);
+      actions.append(go, eye, copy, del);
       row.append(icon, site, user, pass, actions);
       box.appendChild(row);
     }
@@ -1490,10 +1499,22 @@
   // ---------------------------------------------------------------------------
   let hotkeys = [];
   let hotkeyRecord = null; // { action, done(captured|null) }
-  const DISCORD_ACTIONS = [['ptt', 'Рация (держать)'], ['mute', 'Микрофон вкл/выкл'], ['deafen', 'Звук вкл/выкл']];
-  const MUSIC_ACTIONS = [['play', 'Пауза / играть'], ['next', 'Следующий трек'], ['prev', 'Предыдущий трек'], ['volUp', 'Громче'], ['volDown', 'Тише']];
+  // What a site is decides which hotkeys it offers.
+  const TOGGLE_ACTION = ['toggle', 'Показать / скрыть на панели'];
+  const SITE_ACTIONS = {
+    voice: [TOGGLE_ACTION, ['ptt', 'Рация (держать)'], ['mute', 'Микрофон вкл/выкл'], ['deafen', 'Звук вкл/выкл']],
+    music: [TOGGLE_ACTION, ['play', 'Пауза / играть'], ['next', 'Следующий трек'], ['prev', 'Предыдущий трек'], ['volUp', 'Громче'], ['volDown', 'Тише']],
+    video: [TOGGLE_ACTION, ['play', 'Пауза / играть'], ['volUp', 'Громче'], ['volDown', 'Тише']],
+    other: [TOGGLE_ACTION],
+  };
+  const SITE_KINDS = [
+    ['voice', /(^|\.)discord\.com$/],
+    ['music', /(^|\.)(music\.yandex\.[a-z]+|music\.youtube\.com|open\.spotify\.com|spotify\.com|soundcloud\.com|music\.apple\.com|deezer\.com|zvuk\.com|tidal\.com|music\.amazon\.[a-z.]+|vk\.com|music\.vk\.com|boom\.ru|radio\.[a-z.]+)$/],
+    ['video', /(^|\.)(youtube\.com|twitch\.tv|rutube\.ru|vkvideo\.ru|kinopoisk\.ru|netflix\.com|vimeo\.com|dzen\.ru)$/],
+  ];
+  const siteKind = (host) => (SITE_KINDS.find(([, re]) => re.test(host)) || ['other'])[0];
   const hotkeyHost = (url) => { try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
-  const isDiscord = (host) => host === 'discord.com' || host.endsWith('.discord.com');
+  const isDiscord = (host) => siteKind(host) === 'voice';
   function hotkeySiteHas(url) { const h = hotkeyHost(url); return hotkeys.some(b => b.site === h); }
   async function loadHotkeys() {
     const list = await call('hotkeys_list', {}, { silent: true });
@@ -1556,7 +1577,7 @@
     const list = node.querySelector('#hk-list');
     const draw = () => {
       list.replaceChildren();
-      for (const [action, label] of (discord ? DISCORD_ACTIONS : MUSIC_ACTIONS)) {
+      for (const [action, label] of SITE_ACTIONS[siteKind(host)]) {
         const bind = hotkeys.find(b => b.site === host && b.action === action);
         const row = el('div', 'hk-row');
         row.appendChild(el('span', 'hk-label', t(label)));
@@ -1704,6 +1725,13 @@
     await listen('shortcut', e => handleShortcut(String(e.payload || '')));
     await listen('password-offer', e => showPasswordOffer(e.payload));
     await listen('hotkey-captured', e => { if (hotkeyRecord) hotkeyRecord.done(e.payload || null); });
+    await listen('hotkey-toggle-site', e => {
+      const { site: host, open } = e.payload || {};
+      const site = state.railSites.find(s => hotkeyHost(s.url) === host);
+      if (!site) return;
+      if (open) { if (!(state.dock.open && state.dock.siteId === site.id)) openSiteDock(site.id); }
+      else toggleSiteDock(site.id);
+    });
     await listen('hotkey-no-site', e => {
       const host = String(e.payload || '');
       const site = state.railSites.find(s => hotkeyHost(s.url) === host);
