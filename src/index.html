@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Otterium</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./theme.js"></script>
+  <script src="./i18n.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Firefox-style vertical rail with the user's pinned sites -->
+    <aside class="rail" id="rail" aria-label="Боковая панель">
+      <div class="rail-top">
+        <button class="rail-btn" id="rail-toggle" type="button" title="Скрыть панель" aria-label="Скрыть панель">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>
+        </button>
+        <div class="rail-sep"></div>
+        <button class="rail-btn" data-panel="bookmarks" type="button" title="Закладки" aria-label="Закладки">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.8l6.5-.9L12 3z"/></svg>
+        </button>
+        <button class="rail-btn" data-panel="history" type="button" title="История" aria-label="История">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+        </button>
+      </div>
+
+      <div class="rail-mid">
+        <div class="rail-sep"></div>
+        <div class="rail-sites" id="rail-sites" aria-label="Закреплённые сайты"></div>
+        <button class="rail-btn rail-add" id="rail-add-site" type="button" title="Добавить сайт" aria-label="Добавить сайт">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <div class="rail-bottom">
+        <div class="rail-sep"></div>
+        <button class="rail-btn" data-panel="settings" type="button" title="Настройки" aria-label="Настройки">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Dock panel (bookmarks / history / pinned web app) -->
+    <section class="dock hidden" id="dock" aria-label="Панель">
+      <div class="dock-head">
+        <div class="dock-title-wrap">
+          <span class="dock-icon" id="dock-icon"></span>
+          <div class="dock-title" id="dock-title">Панель</div>
+        </div>
+        <div class="dock-actions">
+          <button class="icon-btn dock-action" id="dock-pin" type="button" title="Закрепить" aria-label="Закрепить">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5zM12 14v6"/></svg>
+          </button>
+          <button class="icon-btn dock-action hidden" id="dock-reload" type="button" title="Обновить" aria-label="Обновить">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+          <button class="icon-btn dock-action hidden" id="dock-open-tab" type="button" title="Открыть во вкладке" aria-label="Открыть во вкладке">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
+          </button>
+          <button class="icon-btn dock-action" id="dock-close" type="button" title="Закрыть" aria-label="Закрыть">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="dock-body" id="dock-body"></div>
+      <div class="dock-resizer" id="dock-resizer" aria-hidden="true"></div>
+    </section>
+
+    <div class="main-shell" id="main-shell">
+      <header class="chrome" id="chrome">
+        <!-- Firefox-like tab strip -->
+        <div class="tabstrip" id="tabstrip">
+          <button class="icon-btn rail-show hidden" id="rail-show" type="button" title="Показать панель" aria-label="Показать панель">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>
+          </button>
+          <div class="tabs" id="tabs" role="tablist" aria-label="Вкладки"></div>
+          <button class="new-tab" id="btn-new-tab" type="button" title="Новая вкладка (Ctrl+T)" aria-label="Новая вкладка">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <div class="drag-spacer" id="drag-spacer" data-tauri-drag-region></div>
+          <div class="window-controls">
+            <button class="win-btn" id="btn-minimize" type="button" title="Свернуть" aria-label="Свернуть">
+              <svg viewBox="0 0 12 12"><rect x="1" y="5.5" width="10" height="1" rx=".5" fill="currentColor"/></svg>
+            </button>
+            <button class="win-btn" id="btn-maximize" type="button" title="Развернуть" aria-label="Развернуть">
+              <svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+            </button>
+            <button class="win-btn win-close" id="btn-close" type="button" title="Закрыть" aria-label="Закрыть">
+              <svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7m0-7-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Toolbar: navigation + omnibox + menu -->
+        <div class="toolbar">
+          <div class="nav-left">
+            <button class="icon-btn" id="btn-back" type="button" title="Назад (Alt+←)" aria-label="Назад" disabled>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button class="icon-btn" id="btn-forward" type="button" title="Вперёд (Alt+→)" aria-label="Вперёд" disabled>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+            <button class="icon-btn" id="btn-reload" type="button" title="Обновить (F5)" aria-label="Обновить">
+              <svg id="icon-reload" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              <svg id="icon-stop" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+            <button class="icon-btn" id="btn-home" type="button" title="Домой" aria-label="Домой">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+            </button>
+          </div>
+
+          <form class="omnibox-wrap" id="omnibox-form" role="search">
+            <span class="omnibox-icon" aria-hidden="true">
+              <svg id="icon-search" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+              <svg id="icon-lock" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 1 1 8 0v3"/></svg>
+            </span>
+            <input id="omnibox" type="text" placeholder="Введите адрес или поисковый запрос" autocomplete="off" spellcheck="false" aria-label="Адресная строка">
+            <button class="omnibox-btn" id="btn-bookmark" type="button" title="Добавить в закладки" aria-label="Добавить в закладки">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.8l6.5-.9L12 3z"/></svg>
+            </button>
+          </form>
+
+          <div class="nav-right">
+            <button class="icon-btn" id="btn-menu" type="button" title="Меню" aria-label="Открыть меню">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Firefox-style find bar, expands the chrome so the page shifts down -->
+        <div class="findbar hidden" id="findbar">
+          <svg class="findbar-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input id="find-input" type="text" placeholder="Найти на странице" autocomplete="off" spellcheck="false" aria-label="Найти на странице">
+          <button class="findbar-btn" id="find-prev" type="button" title="Предыдущее (Shift+Enter)" aria-label="Предыдущее">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+          </button>
+          <button class="findbar-btn" id="find-next" type="button" title="Следующее (Enter)" aria-label="Следующее">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button class="findbar-btn" id="find-close" type="button" title="Закрыть (Esc)" aria-label="Закрыть">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+
+        <div class="progress hidden" id="progress"><span></span></div>
+      </header>
+
+      <main class="content" id="content">
+        <!-- New tab / start page -->
+        <div class="start-page" id="start-page">
+          <div class="start-bg" id="start-bg" aria-hidden="true"></div>
+          <video class="start-bg-video hidden" id="start-bg-video" autoplay muted loop playsinline aria-hidden="true"></video>
+          <div class="start-bg-overlay" aria-hidden="true"></div>
+        <div class="start-furry hidden" id="start-furry" aria-hidden="true"></div>
+
+          <div class="start-inner">
+            <div class="start-brand">
+              <div class="start-logo-wrap">
+                <img class="start-logo" src="./assets/otter.png" alt="Otterium" width="104" height="104" draggable="false">
+              </div>
+              <h1 class="start-title">Otterium</h1>
+              <p class="start-subtitle">Твой интернет. Быстро, тихо, без аккаунтов.</p>
+            </div>
+
+            <form class="start-search" id="start-search" role="search">
+              <svg class="start-search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+              <input id="start-input" type="text" placeholder="Поиск в Google или адрес" autocomplete="off" spellcheck="false" aria-label="Поиск">
+            </form>
+
+            <div class="shortcuts-head">Быстрый доступ</div>
+            <div class="speed-dial" id="speed-dial" aria-label="Быстрый доступ"></div>
+          </div>
+
+          <button class="wallpaper-btn" id="wallpaper-btn" type="button" title="Фон: сменить или сбросить" aria-label="Настроить фон" aria-haspopup="menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <a class="donate" id="donate-btn" href="https://www.donationalerts.com/r/vidrochkaezz" target="_blank" rel="noopener" aria-label="Поддержать Otterium на DonationAlerts">
+            <span class="donate-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
+            </span>
+            <span class="donate-label">Поддержите нас</span>
+          </a>
+          <input type="file" id="wallpaper-input" accept="image/*,video/mp4,.gif,.webp,.png,.jpg,.jpeg,.mp4" class="hidden">
+        </div>
+
+        <!-- Settings open as a real tab (otterium://settings), no accounts -->
+        <section class="settings-view hidden" id="settings-view" aria-label="Настройки">
+          <div class="settings-shell">
+            <aside class="settings-nav">
+              <div class="settings-nav-title">Настройки</div>
+              <a href="#set-general" data-scroll="set-general">Общие</a>
+              <a href="#set-search" data-scroll="set-search">Поиск</a>
+              <a href="#set-privacy" data-scroll="set-privacy">Приватность</a>
+              <a href="#set-appearance" data-scroll="set-appearance">Внешний вид</a>
+              <a href="#set-about" data-scroll="set-about">О браузере</a>
+            </aside>
+
+            <div class="settings-main">
+              <header class="settings-head">
+                <h1>Настройки</h1>
+                <p>Otterium <span data-version></span> · без аккаунтов и регистрации</p>
+              </header>
+
+              <section class="settings-section" id="set-general">
+                <h2>Общие</h2>
+                <div class="settings-card">
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Восстанавливать сессию</div>
+                      <div class="setting-desc">Открывать вкладки, которые были открыты при закрытии браузера</div>
+                    </div>
+                    <button class="toggle" id="set-restore" type="button" aria-label="Восстанавливать сессию"></button>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Браузер по умолчанию</div>
+                      <div class="setting-desc">Открывать ссылки из других программ в Otterium</div>
+                    </div>
+                    <span class="setting-value hidden" id="set-default-on">Otterium — браузер по умолчанию</span>
+                    <button class="btn" id="set-default" type="button">Сделать по умолчанию</button>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Домашняя страница</div>
+                      <div class="setting-desc">Новая вкладка с поиском, обоями и быстрым доступом</div>
+                    </div>
+                    <span class="setting-value">Otterium</span>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Язык</div>
+                      <div class="setting-desc">Язык интерфейса браузера</div>
+                    </div>
+                    <div class="lang-picker" id="lang-picker">
+                      <button class="text-input lang-current" id="lang-current" type="button" aria-haspopup="listbox" aria-label="Язык"></button>
+                      <div class="lang-pop hidden" id="lang-pop">
+                        <input class="text-input lang-search" id="lang-search" type="text" placeholder="Поиск языка" autocomplete="off" spellcheck="false" aria-label="Поиск языка">
+                        <div class="lang-list" id="lang-list" role="listbox" aria-label="Язык"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="settings-section" id="set-search">
+                <h2>Поиск</h2>
+                <div class="settings-card">
+                  <label class="field"><span>Поисковая система</span>
+                    <select id="set-provider" class="text-input">
+                      <option value="google">Google</option>
+                      <option value="yandex">Яндекс</option>
+                      <option value="duckduckgo">DuckDuckGo</option>
+                      <option value="custom">Свой URL</option>
+                    </select>
+                  </label>
+                  <label class="field hidden" id="set-custom-wrap"><span>Свой URL поиска</span>
+                    <input id="set-custom-search" class="text-input" type="text" placeholder="https://example.com/?q={query}">
+                  </label>
+                </div>
+              </section>
+
+              <section class="settings-section" id="set-privacy">
+                <h2>Приватность</h2>
+                <div class="settings-card">
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">История посещений</div>
+                      <div class="setting-desc">Хранится только на этом компьютере</div>
+                    </div>
+                    <button class="btn btn-danger" id="set-clear-history" type="button">Очистить</button>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Данные сайтов</div>
+                      <div class="setting-desc">Cookies, кэш и локальное хранилище WebView2</div>
+                    </div>
+                    <button class="btn btn-danger" id="set-clear-data" type="button">Очистить</button>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Телеметрия и синхронизация</div>
+                      <div class="setting-desc">Otterium не отправляет статистику и не требует аккаунт</div>
+                    </div>
+                    <span class="setting-value">Отключено</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="settings-section" id="set-appearance">
+                <h2>Внешний вид</h2>
+                <div class="settings-card">
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Фон новой вкладки</div>
+                      <div class="setting-desc">Изображение, GIF или MP4. Файл остаётся локально.</div>
+                    </div>
+                    <div class="setting-actions">
+                      <button class="btn btn-primary" id="set-wallpaper" type="button">Выбрать</button>
+                      <button class="btn" id="set-wallpaper-reset" type="button">Сбросить</button>
+                    </div>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Тема</div>
+                      <div class="setting-desc">Оформление всего браузера</div>
+                    </div>
+                    <div class="segmented" id="set-theme" role="radiogroup" aria-label="Тема">
+                      <button type="button" data-theme="dark" role="radio">Otterium Dark</button>
+                      <button type="button" data-theme="light" role="radio">Otterium Light</button>
+                    </div>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Фурри-мод</div>
+                      <div class="setting-desc">Два фурри поверх фона новой вкладки, свои для тёмной и светлой темы</div>
+                    </div>
+                    <button class="toggle" id="set-furry" type="button" role="switch" aria-label="Фурри-мод"></button>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Обучение</div>
+                      <div class="setting-desc">Короткий тур по браузеру</div>
+                    </div>
+                    <button class="btn" id="set-tour" type="button">Показать</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="settings-section" id="set-about">
+                <h2>О браузере</h2>
+                <div class="settings-card">
+                  <div class="about-brand">
+                    <img src="./assets/otter.png" alt="" width="52" height="52">
+                    <div>
+                      <div class="about-name">Otterium</div>
+                      <div class="about-ver">Версия <span data-version></span></div>
+                    </div>
+                  </div>
+                  <p class="about-text">Лёгкий браузер на Tauri v2 и системном WebView2. Без аккаунтов, регистрации и синхронизации. История хранится локально.</p>
+                  <div class="about-rows">
+                    <div><span>Движок</span><b>WebView2 (Chromium)</b></div>
+                    <div><span>Платформа</span><b>Windows</b></div>
+                    <div><span>Аккаунты</span><b>Не используются</b></div>
+                    <div><span>Реклама и телеметрия</span><b>Нет</b></div>
+                  </div>
+                  <h3 class="about-sub">Создатели</h3>
+                  <div class="about-rows">
+                    <div><span>Разработчик</span><b>Silentium</b></div>
+                    <div><span>Спонсор</span><b>Ken</b></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Tab preview -->
+      <div class="tab-preview hidden" id="tab-preview" aria-hidden="true">
+        <div class="tab-preview-card">
+          <div class="tab-preview-visual"><div class="tab-preview-glow"></div><div class="tab-preview-favicon" id="preview-favicon"></div></div>
+          <div class="tab-preview-meta">
+            <div class="tab-preview-title" id="preview-title"></div>
+            <div class="tab-preview-url" id="preview-url"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <template id="tmpl-add-site">
+    <div class="modal-backdrop" id="add-site-modal">
+      <div class="modal">
+        <div class="modal-head"><h3>Добавить на панель</h3><button class="icon-btn modal-close" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <div class="modal-body">
+          <div class="preset-sites" id="preset-sites"></div>
+          <div class="modal-sep"><span>или свой URL</span></div>
+          <label class="field"><span>Название</span><input id="custom-site-name" type="text" class="text-input" placeholder="Мой сайт"></label>
+          <label class="field"><span>Адрес</span><input id="custom-site-url" type="text" class="text-input" placeholder="https://example.com"></label>
+          <button class="btn btn-primary" id="custom-site-add" type="button">Добавить</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tmpl-tile">
+    <div class="modal-backdrop">
+      <div class="modal modal-sm" role="dialog" aria-modal="true">
+        <div class="modal-head"><h3>Добавить сайт</h3><button class="icon-btn modal-close" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <div class="modal-body">
+          <label class="field"><span>Название (будет под иконкой)</span><input id="tile-name" type="text" class="text-input" placeholder="Например, YouTube" maxlength="40" autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span>Ссылка</span><input id="tile-url" type="text" class="text-input" placeholder="youtube.com" autocomplete="off" spellcheck="false"></label>
+          <div class="modal-actions">
+            <button class="btn btn-danger hidden" id="tile-delete" type="button">Удалить</button>
+            <span class="spacer"></span>
+            <button class="btn" id="tile-cancel" type="button">Отмена</button>
+            <button class="btn btn-primary" id="tile-save" type="button">Добавить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tmpl-confirm">
+    <div class="modal-backdrop">
+      <div class="modal modal-sm modal-confirm" role="alertdialog" aria-modal="true">
+        <div class="modal-body">
+          <h3></h3>
+          <p class="confirm-text"></p>
+          <div class="modal-actions">
+            <span class="spacer"></span>
+            <button class="btn confirm-cancel" type="button">Отмена</button>
+            <button class="btn btn-primary confirm-ok" type="button">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tmpl-tour">
+    <div class="tour" role="dialog" aria-modal="true">
+      <div class="tour-spot hidden"></div>
+      <div class="tour-card">
+        <img class="tour-otter" src="./assets/otter.png" alt="" width="64" height="64" draggable="false">
+        <div class="tour-body">
+          <div class="tour-step"></div>
+          <h3 class="tour-title"></h3>
+          <p class="tour-text"></p>
+        </div>
+        <div class="tour-foot">
+          <div class="tour-dots"></div>
+          <span class="spacer"></span>
+          <button class="btn tour-skip" type="button">Пропустить</button>
+          <button class="btn btn-primary tour-next" type="button">Далее</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script src="./script.js"></script>
+</body>
+</html>

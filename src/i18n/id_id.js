@@ -1,0 +1,21 @@
+OT_I18N.lang('id_id', [
+"Tutup", "Batal", "Tambah", "Hapus", "Simpan", "Bersihkan", "Atur ulang", "Pilih", "Memuat…", "Markah",
+"Riwayat", "Pengaturan", "Panel", "Sembunyikan bilah samping", "Tampilkan bilah samping", "Situs yang disematkan", "Tambah situs", "Sematkan", "Muat ulang", "Buka di tab",
+"Tab", "Tab baru", "Perkecil", "Perbesar", "Kembali", "Maju", "Berhenti", "Beranda", "Ketik alamat atau pencarian", "Bilah alamat",
+"Tambahkan ke markah", "Hapus dari markah", "Buka menu", "Menu", "Cari di halaman", "Sebelumnya", "Berikutnya", "Internetmu. Cepat, tenang, tanpa akun.", "Cari dengan Google atau ketik alamat", "Cari dengan Yandex atau ketik alamat",
+"Cari dengan DuckDuckGo atau ketik alamat", "Cari atau ketik alamat", "Cari", "Akses cepat", "Latar: ganti atau atur ulang", "Sesuaikan latar", "Ganti latar…", "Kembalikan bawaan", "tanpa akun dan pendaftaran", "Umum",
+"Privasi", "Tampilan", "Tentang peramban", "Pulihkan sesi", "Buka tab yang terbuka saat peramban ditutup", "Halaman beranda", "Tab baru dengan pencarian, wallpaper, dan akses cepat", "Mesin pencari", "Yandex", "URL sendiri",
+"URL pencarian sendiri", "Riwayat penjelajahan", "Hanya disimpan di komputer ini", "Data situs", "Cookie, cache, dan penyimpanan lokal WebView2", "Telemetri dan sinkronisasi", "Otterium tidak mengirim statistik dan tidak butuh akun", "Mati", "Latar tab baru", "Gambar, GIF, atau MP4. Berkas tetap di komputer ini.",
+"Tema", "Tampilan seluruh peramban", "Mode furry", "Dua furry di atas latar tab baru, berbeda untuk tema gelap dan terang", "Bahasa", "Bahasa antarmuka peramban", "Versi", "Peramban ringan berbasis Tauri v2 dan WebView2 sistem. Tanpa akun, pendaftaran, atau sinkronisasi. Riwayat disimpan lokal.", "Mesin", "Platform",
+"Akun", "Tidak dipakai", "Iklan dan telemetri", "Tidak ada", "Tambahkan ke bilah samping", "atau URL sendiri", "Nama", "Alamat", "Situs saya", "Nama (tampil di bawah ikon)",
+"Misalnya YouTube", "Tautan", "Edit situs", "Bisukan tab", "Bunyikan", "Tutup tab", "Dihapus dari markah", "Ditambahkan ke markah", "Hapus “{name}” dari bilah samping?", "Simpan halaman ini",
+"Tidak ada halaman untuk dimarkah", "Sudah ada di markah", "Tersimpan", "Belum ada markah", "Kunjungan terbaru", "Riwayat kosong", "Hapus entri ini dari riwayat?", "Klik kanan untuk mengedit", "Ketik alamat situs, misalnya youtube.com", "Situs ini sudah ada di akses cepat",
+"Latar diatur ulang", "Berkas lebih dari 12 MB, pilih yang lebih kecil", "Latar diperbarui", "Latar diterapkan, tetapi tidak tersimpan setelah mulai ulang", "Berkas tidak dapat dibaca", "Bersihkan riwayat penjelajahan?", "Semua riwayat akan dihapus dari komputer ini.", "Riwayat dibersihkan", "Bersihkan data situs?", "Cookie dan cache akan dihapus dan kamu akan keluar dari situs. Markah, bilah samping, dan latar tetap ada.",
+"Data situs dibersihkan", "Ketik URL", "Situs sudah ada di bilah samping", "Ditambahkan ke bilah samping", "Otterium tidak dapat dijalankan", "Buka lagi tab yang ditutup", "Cetak", "Tentang Otterium", "Keluar", "Bilah samping",
+"Cari bahasa", "Tidak ditemukan", "Dukung kami", "Dukung Otterium di DonationAlerts", "Selamat datang di Otterium!", "Hai! Aku berang-berang pemandu. Kutunjukkan semuanya — cuma setengah menit.", "Mulai", "Lewati", "Berikutnya", "Selesai",
+"Tab dan bilah alamat", "Ketik alamat atau pencarian — Otterium tahu apa yang harus dibuka. Ctrl+T membuka tab baru.", "Markah, riwayat, dan situsmu — Telegram, WhatsApp, Discord — terbuka di samping tanpa menutupi halaman.", "Klik “Tambah” untuk menaruh situs favorit di tab baru. Klik kanan untuk mengedit.", "Menu dan pengaturan", "Sisanya ada di “…”: tema, bahasa, latar, mode furry, dan hapus data.", "Semua siap!", "Selamat menjelajah. Tur bisa diulang dari pengaturan.", "Tur", "Tur singkat peramban",
+"Tampilkan", "{n} dari {total}",
+"Pembuat", "Pengembang", "Sponsor",
+"Browser default", "Buka tautan dari aplikasi lain di Otterium", "Jadikan default", "Otterium adalah browser default Anda", "Jadikan Otterium browser default?", "Tautan dari Telegram, email, dan aplikasi lain akan terbuka di Otterium.", "Nanti saja", "Pilih Otterium di jendela Windows yang terbuka",
+"Otterium versi baru {v} tersedia", "Pembaruan akan diunduh dan dipasang otomatis, lalu browser dimulai ulang.", "Mengunduh pembaruan…"
+]);

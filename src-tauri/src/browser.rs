@@ -1,0 +1,1634 @@
+//! Browser core.
+//!
+//! Architecture:
+//!   * the `main` webview renders the chrome (tabs, navbar, menus, start page);
+//!   * every awake tab owns its own child webview, so switching tabs keeps the
+//!     page exactly as it was (scroll position, forms, playing video, logins);
+//!   * all tab webviews share one WebView2 environment (one browser process);
+//!   * memory is kept low the way modern browsers do it: hidden tabs get a low
+//!     memory target, are suspended after a while and are finally unloaded
+//!     ("sleeping tabs"). An unloaded tab keeps its URL and title and loads
+//!     again when it is selected. At most `MAX_LIVE_TABS` pages stay loaded.
+
+use crate::history;
+use crate::model::{pretty_host, resolve_input, InitPayload, NavView, TabView, TabsPayload};
+use crate::state::{AppState, Tab, Ui, BLANK_TITLE, SETTINGS_TITLE, SETTINGS_URL};
+use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
+use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Webview, WebviewUrl};
+use webview2_com::Microsoft::Web::WebView2::Win32::*;
+use webview2_com::{
+    take_pwstr, AcceleratorKeyPressedEventHandler, ContainsFullScreenElementChangedEventHandler,
+    FaviconChangedEventHandler,
+    HistoryChangedEventHandler, IsDocumentPlayingAudioChangedEventHandler,
+    SourceChangedEventHandler, TrySuspendCompletedHandler,
+};
+use windows_core::{Interface, BOOL, PWSTR};
+
+/// Must match `app.windows[0].additionalBrowserArgs` in tauri.conf.json.
+/// WebView2 requires identical environment options for webviews that share a
+/// user data directory, otherwise creating a page fails with
+/// `ERROR_INVALID_STATE` (0x8007139F).
+pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OptimizationHints,MediaRouter,Translate,AutofillServerCommunication,SpareRendererForSitePerProcess,BackForwardCache --disable-background-networking --disable-component-update --disable-domain-reliability --disable-sync --no-pings --disk-cache-size=268435456";
+
+pub const HOME_URL: &str = "about:home";
+
+const MAX_TABS: usize = 200;
+const MAX_CLOSED: usize = 25;
+/// Pages that stay loaded at the same time (the active one included).
+const MAX_LIVE_TABS: usize = 2;
+/// A hidden tab is suspended (scripts and timers frozen) after this time.
+const SUSPEND_AFTER: Duration = Duration::from_secs(30);
+/// A hidden tab is unloaded after this time.
+const UNLOAD_AFTER: Duration = Duration::from_secs(10 * 60);
+
+/// Whether the main window is minimized right now.
+static MINIMIZED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// While the window is minimized, every page (and the side panel) is asked to
+/// use as little memory as it can; restoring puts the visible ones back.
+pub fn window_minimized_changed(app: &AppHandle, minimized: bool) {
+    if MINIMIZED.swap(minimized, Ordering::Relaxed) == minimized {
+        return;
+    }
+    let state = app.state::<AppState>();
+    let Ok(ui) = state.ui.lock() else { return };
+    let mut views: Vec<Webview> = ui
+        .tabs
+        .iter()
+        .filter(|t| t.visible)
+        .filter_map(|t| t.webview.clone())
+        .collect();
+    if !ui.dock_hidden {
+        views.extend(ui.dock.clone());
+    }
+    drop(ui);
+    for w in &views {
+        set_low_memory(w, minimized);
+    }
+}
+const DOCK_LABEL: &str = "dock";
+
+/// Serialises everything that creates, shows, hides or destroys page webviews.
+/// Never taken on the main thread.
+static VIEWS: Mutex<()> = Mutex::new(());
+static LABELS: AtomicU64 = AtomicU64::new(1);
+
+fn new_id() -> String {
+    uuid::Uuid::new_v4()
+        .simple()
+        .to_string()
+        .chars()
+        .take(10)
+        .collect()
+}
+
+fn err_state<T>(_: T) -> String {
+    "Ошибка состояния браузера".to_string()
+}
+
+fn is_web(url: &str) -> bool {
+    url.starts_with("http://") || url.starts_with("https://")
+}
+
+// ---------------------------------------------------------------------------
+// Payload helpers
+// ---------------------------------------------------------------------------
+
+fn tab_view(t: &Tab) -> TabView {
+    let (title, url) = match t.internal.as_deref() {
+        Some(SETTINGS_URL) => (SETTINGS_TITLE.to_string(), Some(SETTINGS_URL.to_string())),
+        Some(_) => (BLANK_TITLE.to_string(), None),
+        None => (t.title.clone(), t.url.clone()),
+    };
+    TabView {
+        id: t.id.clone(),
+        title,
+        url,
+        loading: t.loading && t.shows_web(),
+        audible: t.audible,
+        muted: t.muted,
+        favicon: if t.internal.is_none() { t.favicon.clone() } else { None },
+    }
+}
+
+fn nav_view(ui: &Ui) -> NavView {
+    match ui.active_tab() {
+        Some(tab) => {
+            let view = tab_view(tab);
+            let (can_back, can_forward) = if tab.internal.is_some() {
+                (tab.url.is_some(), false)
+            } else {
+                (tab.can_back, tab.can_forward)
+            };
+            NavView {
+                tab_id: tab.id.clone(),
+                secure: view.url.as_deref().is_some_and(|u| u.starts_with("https://")),
+                url: view.url.unwrap_or_default(),
+                title: view.title,
+                loading: view.loading,
+                can_back,
+                can_forward,
+            }
+        }
+        None => NavView {
+            tab_id: String::new(),
+            url: String::new(),
+            title: String::new(),
+            loading: false,
+            can_back: false,
+            can_forward: false,
+            secure: false,
+        },
+    }
+}
+
+fn snapshot(ui: &Ui) -> (TabsPayload, NavView) {
+    (
+        TabsPayload {
+            tabs: ui.tabs.iter().map(tab_view).collect(),
+            active_id: ui.active.clone(),
+        },
+        nav_view(ui),
+    )
+}
+
+fn emit_snapshot(app: &AppHandle, snap: &(TabsPayload, NavView)) {
+    let _ = app.emit_to("main", "tabs", snap.0.clone());
+    let _ = app.emit_to("main", "nav", snap.1.clone());
+}
+
+fn emit_state(app: &AppHandle) {
+    let snap = {
+        let state = app.state::<AppState>();
+        let Ok(ui) = state.ui.lock() else { return };
+        snapshot(&ui)
+    };
+    emit_snapshot(app, &snap);
+}
+
+/// Runs `f` on the tab with `id` (if it still exists) and emits the new state.
+fn update_tab(app: &AppHandle, id: &str, f: impl FnOnce(&mut Tab) -> bool) {
+    let snap = {
+        let state = app.state::<AppState>();
+        let Ok(mut ui) = state.ui.lock() else { return };
+        let Some(tab) = ui.tab_mut(id) else { return };
+        if !f(tab) {
+            return;
+        }
+        snapshot(&ui)
+    };
+    emit_snapshot(app, &snap);
+}
+
+// ---------------------------------------------------------------------------
+// Geometry
+// ---------------------------------------------------------------------------
+
+fn window_size(app: &AppHandle) -> Option<(f64, f64)> {
+    let window = app.get_window("main")?;
+    let size = window.inner_size().ok()?;
+    let scale = window.scale_factor().unwrap_or(1.0);
+    Some((size.width as f64 / scale, size.height as f64 / scale))
+}
+
+/// x, y, w, h of the page area in logical pixels.
+fn content_rect(app: &AppHandle, top: f64, left: f64, fullscreen: bool) -> (f64, f64, f64, f64) {
+    let (w, h) = window_size(app).unwrap_or((1280.0, 840.0));
+    if fullscreen {
+        (0.0, 0.0, w.max(1.0), h.max(1.0))
+    } else {
+        (left, top, (w - left).max(1.0), (h - top).max(1.0))
+    }
+}
+
+fn layout(app: &AppHandle) -> (f64, f64, bool) {
+    let state = app.state::<AppState>();
+    let ui = state.ui.lock();
+    match ui {
+        Ok(ui) => (ui.chrome_height, ui.sidebar_width, ui.fullscreen),
+        Err(_) => (96.0, 0.0, false),
+    }
+}
+
+fn place(app: &AppHandle, webview: &Webview) {
+    let (top, left, fullscreen) = layout(app);
+    let (x, y, w, h) = content_rect(app, top, left, fullscreen);
+    let _ = webview.set_position(LogicalPosition::new(x, y));
+    let _ = webview.set_size(LogicalSize::new(w, h));
+}
+
+fn focus_chrome(app: &AppHandle) {
+    if let Some(webview) = app.get_webview("main") {
+        let _ = webview.set_focus();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Native WebView2 helpers
+// ---------------------------------------------------------------------------
+
+/// Runs `f` with the raw ICoreWebView2 on the main thread.
+fn with_core(webview: &Webview, f: impl FnOnce(ICoreWebView2) + Send + 'static) {
+    let _ = webview.with_webview(move |pw| unsafe {
+        if let Ok(core) = pw.controller().CoreWebView2() {
+            f(core);
+        }
+    });
+}
+
+fn set_low_memory(webview: &Webview, low: bool) {
+    with_core(webview, move |core| unsafe {
+        if let Ok(core19) = core.cast::<ICoreWebView2_19>() {
+            let level = if low {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+            } else {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+            };
+            let _ = core19.SetMemoryUsageTargetLevel(level);
+        }
+        if !low {
+            if let Ok(core3) = core.cast::<ICoreWebView2_3>() {
+                let _ = core3.Resume();
+            }
+        }
+    });
+}
+
+fn try_suspend(webview: &Webview) {
+    with_core(webview, |core| unsafe {
+        if let Ok(core3) = core.cast::<ICoreWebView2_3>() {
+            let _ = core3.TrySuspend(&TrySuspendCompletedHandler::create(Box::new(|_, _| Ok(()))));
+        }
+    });
+}
+
+fn set_muted(webview: &Webview, muted: bool) {
+    with_core(webview, move |core| unsafe {
+        if let Ok(core8) = core.cast::<ICoreWebView2_8>() {
+            let _ = core8.SetIsMuted(muted);
+        }
+    });
+}
+
+fn source_of(core: &ICoreWebView2) -> Option<String> {
+    let mut uri = PWSTR::null();
+    unsafe { core.Source(&mut uri).ok()? };
+    Some(take_pwstr(uri))
+}
+
+#[link(name = "user32")]
+extern "system" {
+    fn GetKeyState(vkey: i32) -> i16;
+}
+
+fn key_down(vk: i32) -> bool {
+    unsafe { GetKeyState(vk) < 0 }
+}
+
+/// Browser shortcuts pressed while a page has keyboard focus. The page webview
+/// would swallow them otherwise, so they are forwarded to the chrome.
+fn shortcut_for(vk: u32) -> Option<String> {
+    let ctrl = key_down(0x11);
+    let shift = key_down(0x10);
+    let alt = key_down(0x12);
+    let s = match (ctrl, shift, alt, vk) {
+        (true, false, false, 0x54) => "new-tab",          // Ctrl+T
+        (true, true, false, 0x54) => "reopen-tab",        // Ctrl+Shift+T
+        (true, false, false, 0x57) => "close-tab",        // Ctrl+W
+        (true, false, false, 0x73) => "close-tab",        // Ctrl+F4
+        (true, false, false, 0x4C) => "focus-omnibox",    // Ctrl+L
+        (false, false, true, 0x44) => "focus-omnibox",    // Alt+D
+        (false, false, false, 0x75) => "focus-omnibox",   // F6
+        (true, false, false, 0x09) => "next-tab",         // Ctrl+Tab
+        (true, false, false, 0x22) => "next-tab",         // Ctrl+PgDn
+        (true, true, false, 0x09) => "prev-tab",          // Ctrl+Shift+Tab
+        (true, false, false, 0x21) => "prev-tab",         // Ctrl+PgUp
+        (true, false, false, 0x46) => "find",             // Ctrl+F
+        (false, false, false, 0x72) => "find-next",       // F3
+        (false, true, false, 0x72) => "find-prev",        // Shift+F3
+        (true, false, false, 0x48) => "history",          // Ctrl+H
+        (true, false, false, 0x42) => "bookmarks",        // Ctrl+B
+        (true, false, false, 0x44) => "bookmark",         // Ctrl+D
+        (true, false, false, 0xBC) => "settings",         // Ctrl+,
+        (false, false, true, 0x24) => "home",             // Alt+Home
+        (true, false, false, 0x31..=0x39) => {
+            return Some(format!("tab-{}", vk - 0x30));     // Ctrl+1..9
+        }
+        _ => return None,
+    };
+    Some(s.to_string())
+}
+
+/// Wires the WebView2 events Tauri does not expose: real history state, SPA
+/// URL changes, audio, HTML fullscreen and keyboard shortcuts.
+fn attach_native_events(app: &AppHandle, webview: &Webview, id: &str) {
+    let app = app.clone();
+    let id = id.to_string();
+    let _ = webview.with_webview(move |pw| unsafe {
+        let controller = pw.controller();
+        let Ok(core) = controller.CoreWebView2() else { return };
+        let mut token = 0i64;
+
+        let (a, i) = (app.clone(), id.clone());
+        let _ = core.add_HistoryChanged(
+            &HistoryChangedEventHandler::create(Box::new(move |sender, _| {
+                if let Some(core) = sender {
+                    let (mut back, mut fwd) = (BOOL(0), BOOL(0));
+                    let _ = core.CanGoBack(&mut back);
+                    let _ = core.CanGoForward(&mut fwd);
+                    let src = source_of(&core);
+                    update_tab(&a, &i, |t| {
+                        t.can_back = back.as_bool();
+                        t.can_forward = fwd.as_bool();
+                        if let Some(src) = src.filter(|s| is_web(s)) {
+                            t.url = Some(src);
+                        }
+                        true
+                    });
+                }
+                Ok(())
+            })),
+            &mut token,
+        );
+
+        let (a, i) = (app.clone(), id.clone());
+        let _ = core.add_SourceChanged(
+            &SourceChangedEventHandler::create(Box::new(move |sender, _| {
+                if let Some(src) = sender.and_then(|c| source_of(&c)).filter(|s| is_web(s)) {
+                    update_tab(&a, &i, |t| {
+                        if t.url.as_deref() == Some(src.as_str()) {
+                            return false;
+                        }
+                        t.url = Some(src);
+                        true
+                    });
+                }
+                Ok(())
+            })),
+            &mut token,
+        );
+
+        if let Ok(core8) = core.cast::<ICoreWebView2_8>() {
+            let (a, i) = (app.clone(), id.clone());
+            let _ = core8.add_IsDocumentPlayingAudioChanged(
+                &IsDocumentPlayingAudioChangedEventHandler::create(Box::new(move |sender, _| {
+                    let playing = sender
+                        .and_then(|c| c.cast::<ICoreWebView2_8>().ok())
+                        .map(|c8| {
+                            let mut v = BOOL(0);
+                            let _ = c8.IsDocumentPlayingAudio(&mut v);
+                            v.as_bool()
+                        })
+                        .unwrap_or(false);
+                    update_tab(&a, &i, |t| {
+                        if t.audible == playing {
+                            return false;
+                        }
+                        t.audible = playing;
+                        true
+                    });
+                    Ok(())
+                })),
+                &mut token,
+            );
+        }
+
+        if let Ok(core15) = core.cast::<ICoreWebView2_15>() {
+            let (a, i) = (app.clone(), id.clone());
+            let _ = core15.add_FaviconChanged(
+                &FaviconChangedEventHandler::create(Box::new(move |sender, _| {
+                    let icon = sender
+                        .and_then(|c| c.cast::<ICoreWebView2_15>().ok())
+                        .and_then(|c15| {
+                            let mut uri = PWSTR::null();
+                            c15.FaviconUri(&mut uri).ok()?;
+                            Some(take_pwstr(uri))
+                        })
+                        .filter(|u| u.starts_with("https://") || u.starts_with("http://") || u.starts_with("data:image/"));
+                    update_tab(&a, &i, |t| {
+                        if t.favicon == icon {
+                            return false;
+                        }
+                        t.favicon = icon;
+                        true
+                    });
+                    Ok(())
+                })),
+                &mut token,
+            );
+        }
+
+        let (a, i) = (app.clone(), id.clone());
+        let _ = core.add_ContainsFullScreenElementChanged(
+            &ContainsFullScreenElementChangedEventHandler::create(Box::new(move |sender, _| {
+                if let Some(core) = sender {
+                    let mut v = BOOL(0);
+                    let _ = core.ContainsFullScreenElement(&mut v);
+                    handle_fullscreen(&a, &i, v.as_bool());
+                }
+                Ok(())
+            })),
+            &mut token,
+        );
+
+        let a = app.clone();
+        let _ = controller.add_AcceleratorKeyPressed(
+            &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut kind = COREWEBVIEW2_KEY_EVENT_KIND::default();
+                args.KeyEventKind(&mut kind)?;
+                if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+                    && kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
+                {
+                    return Ok(());
+                }
+                let mut vk = 0u32;
+                args.VirtualKey(&mut vk)?;
+                if let Some(action) = shortcut_for(vk) {
+                    args.SetHandled(true)?;
+                    if matches!(action.as_str(), "new-tab" | "focus-omnibox" | "find" | "settings" | "home") {
+                        focus_chrome(&a);
+                    }
+                    let _ = a.emit_to("main", "shortcut", action);
+                }
+                Ok(())
+            })),
+            &mut token,
+        );
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Page events
+// ---------------------------------------------------------------------------
+
+fn handle_page_event(app: &AppHandle, id: &str, event: PageLoadEvent, url: &str) {
+    if !is_web(url) {
+        return;
+    }
+    let mut record: Option<(String, String)> = None;
+    update_tab(app, id, |t| {
+        t.url = Some(url.to_string());
+        match event {
+            PageLoadEvent::Started => {
+                t.loading = true;
+                if t.title.is_empty() || t.title == BLANK_TITLE {
+                    t.title = pretty_host(url);
+                }
+            }
+            PageLoadEvent::Finished => {
+                t.loading = false;
+                record = Some((url.to_string(), t.title.clone()));
+            }
+        }
+        true
+    });
+    if let Some((url, title)) = record {
+        history::record(&app.state::<AppState>().history, &url, &title);
+    }
+}
+
+fn handle_title(app: &AppHandle, id: &str, title: &str) {
+    let title = title.trim().to_string();
+    if title.is_empty() {
+        return;
+    }
+    let mut url = None;
+    update_tab(app, id, |t| {
+        if t.title == title {
+            return false;
+        }
+        t.title = title.clone();
+        url = t.url.clone();
+        true
+    });
+    if let Some(url) = url {
+        history::retitle(&app.state::<AppState>().history, &url, &title);
+    }
+}
+
+fn handle_fullscreen(app: &AppHandle, id: &str, on: bool) {
+    let state = app.state::<AppState>();
+    let webview = {
+        let Ok(mut ui) = state.ui.lock() else { return };
+        if !ui.is_active(id) && on {
+            return;
+        }
+        if ui.fullscreen == on {
+            return;
+        }
+        ui.fullscreen = on;
+        ui.active_tab().and_then(|t| t.webview.clone())
+    };
+    if let Some(window) = app.get_window("main") {
+        let _ = window.set_fullscreen(on);
+    }
+    let _ = app.emit_to("main", "fullscreen-changed", on);
+    if let Some(webview) = webview {
+        place(app, &webview);
+    }
+    if let Some(dock) = state.ui.lock().ok().and_then(|ui| ui.dock.clone()) {
+        if on {
+            let _ = dock.hide();
+        } else {
+            let _ = dock.show();
+        }
+    }
+}
+
+fn exit_fullscreen(app: &AppHandle) {
+    let id = {
+        let state = app.state::<AppState>();
+        let ui = state.ui.lock().ok();
+        match ui {
+            Some(ui) if ui.fullscreen => ui.active.clone(),
+            _ => None,
+        }
+    };
+    if let Some(id) = id {
+        handle_fullscreen(app, &id, false);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tab webviews
+// ---------------------------------------------------------------------------
+
+fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, String> {
+    let parsed = url::Url::parse(url).map_err(|_| "Некорректный адрес".to_string())?;
+    let window = app
+        .get_window("main")
+        .ok_or_else(|| "Главное окно не найдено".to_string())?;
+
+    let label = format!("tab-{}", LABELS.fetch_add(1, Ordering::Relaxed));
+    let (load_app, title_app, popup_app) = (app.clone(), app.clone(), app.clone());
+    let (load_id, title_id) = (id.to_string(), id.to_string());
+
+    let builder = WebviewBuilder::<tauri::Wry>::new(label, WebviewUrl::External(parsed))
+        .additional_browser_args(BROWSER_ARGS)
+        .enable_clipboard_access()
+        .on_new_window(move |url, features| {
+            if !matches!(url.scheme(), "http" | "https") {
+                return NewWindowResponse::Deny;
+            }
+            // Sized popups (OAuth sign-in, payment windows) need `window.opener`,
+            // so they open as real popup windows. Everything else is a tab.
+            if features.size().is_some() {
+                return NewWindowResponse::Allow;
+            }
+            let app = popup_app.clone();
+            let target = url.to_string();
+            tauri::async_runtime::spawn_blocking(move || {
+                let _ = open_tab(&app, Some(target), true);
+            });
+            NewWindowResponse::Deny
+        })
+        .on_navigation(move |url| match url.scheme() {
+            "http" | "https" | "about" | "blob" | "data" => true,
+            "mailto" | "tel" => {
+                let _ = open::that(url.as_str());
+                false
+            }
+            _ => false,
+        })
+        .on_page_load(move |_webview, payload| {
+            handle_page_event(&load_app, &load_id, payload.event(), payload.url().as_str());
+        })
+        .on_document_title_changed(move |_webview, title| {
+            handle_title(&title_app, &title_id, &title);
+        });
+
+    let (top, left, fullscreen) = layout(app);
+    let (x, y, w, h) = content_rect(app, top, left, fullscreen);
+    let webview = window
+        .add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h))
+        .map_err(|e| format!("Не удалось открыть страницу: {e}"))?;
+    attach_native_events(app, &webview, id);
+    Ok(webview)
+}
+
+/// Makes the native views match the state: shows the active tab's page (and
+/// creates it when the tab is asleep), hides every other page.
+fn sync_views(app: &AppHandle, focus_page: bool) -> Result<(), String> {
+    let _guard = VIEWS.lock().map_err(err_state)?;
+    let state = app.state::<AppState>();
+
+    let (to_hide, show, create) = {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let overlay = ui.overlay;
+        let active = ui.active.clone();
+        let mut to_hide = Vec::new();
+        let mut show = None;
+        let mut create = None;
+        for tab in ui.tabs.iter_mut() {
+            let is_active = active.as_deref() == Some(tab.id.as_str());
+            if is_active {
+                tab.last_active = Instant::now();
+            }
+            let wanted = is_active && tab.shows_web() && !overlay;
+            match (&tab.webview, wanted) {
+                (Some(w), true) => {
+                    tab.suspended = false;
+                    show = Some((w.clone(), tab.visible));
+                    tab.visible = true;
+                }
+                (None, true) => create = Some((tab.id.clone(), tab.url.clone().unwrap_or_default())),
+                (Some(w), false) => {
+                    if tab.visible {
+                        to_hide.push(w.clone());
+                    }
+                    tab.visible = false;
+                }
+                (None, false) => {}
+            }
+        }
+        (to_hide, show, create)
+    };
+
+    for w in &to_hide {
+        let _ = w.hide();
+        set_low_memory(w, true);
+    }
+
+    if let Some((id, url)) = create {
+        let webview = create_tab_webview(app, &id, &url)?;
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let still_wanted = ui.is_active(&id) && !ui.overlay;
+        match ui.tab_mut(&id) {
+            Some(tab) if tab.webview.is_none() => {
+                if tab.muted {
+                    set_muted(&webview, true);
+                }
+                tab.webview = Some(webview.clone());
+                tab.suspended = false;
+                tab.visible = still_wanted;
+                drop(ui);
+                if still_wanted {
+                    if focus_page {
+                        let _ = webview.set_focus();
+                    }
+                } else {
+                    let _ = webview.hide();
+                }
+            }
+            _ => {
+                drop(ui);
+                let _ = webview.close();
+            }
+        }
+    } else if let Some((webview, was_visible)) = show {
+        place(app, &webview);
+        if !was_visible {
+            set_low_memory(&webview, false);
+            let _ = webview.show();
+        }
+        if focus_page {
+            let _ = webview.set_focus();
+        }
+    }
+
+    enforce_live_limit(app);
+    Ok(())
+}
+
+/// Unloads the least recently used hidden pages above `MAX_LIVE_TABS`.
+/// Caller holds `VIEWS`.
+fn enforce_live_limit(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let victims: Vec<Webview> = {
+        let Ok(mut ui) = state.ui.lock() else { return };
+        let active = ui.active.clone();
+        let live = ui.tabs.iter().filter(|t| t.webview.is_some()).count();
+        if live <= MAX_LIVE_TABS {
+            return;
+        }
+        let mut candidates: Vec<(Instant, String)> = ui
+            .tabs
+            .iter()
+            .filter(|t| t.webview.is_some() && Some(&t.id) != active.as_ref() && !t.audible)
+            .map(|t| (t.last_active, t.id.clone()))
+            .collect();
+        candidates.sort();
+        let excess = live - MAX_LIVE_TABS;
+        candidates
+            .into_iter()
+            .take(excess)
+            .filter_map(|(_, id)| ui.tab_mut(&id).and_then(unload_tab))
+            .collect()
+    };
+    for w in victims {
+        let _ = w.close();
+    }
+}
+
+fn unload_tab(tab: &mut Tab) -> Option<Webview> {
+    let w = tab.webview.take()?;
+    tab.suspended = false;
+    tab.visible = false;
+    tab.loading = false;
+    tab.can_back = false;
+    tab.can_forward = false;
+    tab.audible = false;
+    Some(w)
+}
+
+/// Background housekeeping: suspends and unloads long hidden tabs and saves
+/// the session.
+pub fn start_housekeeping(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(20));
+        let Ok(_guard) = VIEWS.lock() else { continue };
+        let state = app.state::<AppState>();
+        let (suspend, unload) = {
+            let Ok(mut ui) = state.ui.lock() else { continue };
+            let active = ui.active.clone();
+            let mut suspend = Vec::new();
+            let mut unload = Vec::new();
+            for tab in ui.tabs.iter_mut() {
+                if Some(&tab.id) == active.as_ref() || tab.audible || tab.webview.is_none() {
+                    continue;
+                }
+                let idle = tab.last_active.elapsed();
+                if idle >= UNLOAD_AFTER {
+                    unload.extend(unload_tab(tab));
+                } else if idle >= SUSPEND_AFTER && !tab.suspended {
+                    tab.suspended = true;
+                    suspend.extend(tab.webview.clone());
+                }
+            }
+            (suspend, unload)
+        };
+        for w in &suspend {
+            try_suspend(w);
+        }
+        for w in unload {
+            let _ = w.close();
+        }
+        if !suspend.is_empty() {
+            emit_state(&app);
+        }
+        drop(_guard);
+        persist_session(&app);
+    });
+}
+
+fn active_webview(app: &AppHandle) -> Option<Webview> {
+    let state = app.state::<AppState>();
+    let ui = state.ui.lock().ok()?;
+    ui.active_tab().filter(|t| t.shows_web()).and_then(|t| t.webview.clone())
+}
+
+// ---------------------------------------------------------------------------
+// Session persistence
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
+struct SessionFile {
+    version: u32,
+    active: usize,
+    tabs: Vec<SessionTab>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
+struct SessionTab {
+    url: Option<String>,
+    title: String,
+    favicon: Option<String>,
+}
+
+pub fn persist_session(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let restore = state.config.lock().map(|c| c.restore_session).unwrap_or(false);
+    if !restore {
+        return;
+    }
+    let session = {
+        let Ok(ui) = state.ui.lock() else { return };
+        if ui.tabs.is_empty() {
+            return;
+        }
+        let active = ui
+            .active
+            .as_ref()
+            .and_then(|id| ui.tabs.iter().position(|t| &t.id == id))
+            .unwrap_or(0);
+        SessionFile {
+            version: 2,
+            active,
+            tabs: ui
+                .tabs
+                .iter()
+                .map(|t| SessionTab {
+                    url: t.url.clone(),
+                    title: if t.url.is_some() { t.title.clone() } else { String::new() },
+                    favicon: t.favicon.clone().filter(|f| f.len() < 2048),
+                })
+                .collect(),
+        }
+    };
+    if let Ok(raw) = serde_json::to_vec_pretty(&session) {
+        let tmp = state.dir.join("session.json.tmp");
+        if std::fs::write(&tmp, raw).is_ok() {
+            let _ = std::fs::rename(&tmp, state.dir.join("session.json"));
+        }
+    }
+}
+
+fn load_session(dir: &std::path::Path) -> Option<SessionFile> {
+    let raw = std::fs::read_to_string(dir.join("session.json")).ok()?;
+    let session: SessionFile = serde_json::from_str(&raw).ok()?;
+    if session.tabs.is_empty() {
+        return None;
+    }
+    Some(session)
+}
+
+fn restore_into(ui: &mut Ui, session: SessionFile) {
+    for item in session.tabs.into_iter().take(MAX_TABS) {
+        let valid = item
+            .url
+            .as_deref()
+            .and_then(|u| url::Url::parse(u).ok())
+            .filter(|u| matches!(u.scheme(), "http" | "https"))
+            .map(|u| u.to_string());
+        // Tabs are restored asleep: only the selected one loads.
+        let mut tab = match valid {
+            Some(url) => Tab::open(new_id(), url),
+            None => Tab::blank(new_id()),
+        };
+        tab.loading = false;
+        if tab.url.is_some() && !item.title.trim().is_empty() {
+            tab.title = item.title;
+        }
+        if tab.url.is_some() {
+            tab.favicon = item.favicon.filter(|f| f.starts_with("https://") || f.starts_with("http://"));
+        }
+        ui.tabs.push(tab);
+    }
+    if ui.tabs.is_empty() {
+        let tab = Tab::blank(new_id());
+        ui.active = Some(tab.id.clone());
+        ui.tabs.push(tab);
+        return;
+    }
+    let index = session.active.min(ui.tabs.len() - 1);
+    ui.active = Some(ui.tabs[index].id.clone());
+}
+
+// ---------------------------------------------------------------------------
+// Commands
+// ---------------------------------------------------------------------------
+
+#[tauri::command(async)]
+pub fn init(app: AppHandle) -> Result<InitPayload, String> {
+    let state = app.state::<AppState>();
+    {
+        let launch = crate::default_browser::take_launch_urls();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        if ui.tabs.is_empty() {
+            let restore = state.config.lock().map(|c| c.restore_session).unwrap_or(false);
+            match restore.then(|| load_session(&state.dir)).flatten() {
+                Some(session) => restore_into(&mut ui, session),
+                None if !launch.is_empty() => {}
+                None => {
+                    let tab = Tab::blank(new_id());
+                    ui.active = Some(tab.id.clone());
+                    ui.tabs.push(tab);
+                }
+            }
+        }
+        // Links Windows handed us ("open with Otterium", default browser).
+        for url in launch {
+            if ui.tabs.len() >= MAX_TABS {
+                break;
+            }
+            let tab = Tab::open(new_id(), url);
+            ui.active = Some(tab.id.clone());
+            ui.tabs.push(tab);
+        }
+        if ui.tabs.is_empty() {
+            let tab = Tab::blank(new_id());
+            ui.active = Some(tab.id.clone());
+            ui.tabs.push(tab);
+        }
+    }
+    let _ = sync_views(&app, false);
+
+    let (snap, config) = {
+        let ui = state.ui.lock().map_err(err_state)?;
+        let config = state.config.lock().map_err(err_state)?.clone();
+        (snapshot(&ui), config)
+    };
+    Ok(InitPayload {
+        config,
+        tabs: snap.0.tabs,
+        active_id: snap.0.active_id,
+        nav: snap.1,
+        version: app.package_info().version.to_string(),
+    })
+}
+
+/// Opens a tab. `next_to_active` places it right of the current tab (links
+/// opened from a page), otherwise it goes to the end (Ctrl+T, "+").
+pub(crate) fn open_tab(app: &AppHandle, url: Option<String>, next_to_active: bool) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let target = match url {
+        Some(raw) if !raw.trim().is_empty() => {
+            let config = state.config.lock().map_err(err_state)?.clone();
+            Some(resolve_input(&raw, &config)?)
+        }
+        _ => None,
+    };
+    let leaving_fullscreen = {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        if ui.tabs.len() >= MAX_TABS {
+            return Err("Достигнут лимит вкладок".into());
+        }
+        let mut tab = Tab::blank(new_id());
+        match target.as_deref() {
+            Some(SETTINGS_URL) => tab.internal = Some(SETTINGS_URL.into()),
+            Some(url) => tab = Tab::open(tab.id, url.to_string()),
+            None => {}
+        }
+        let index = if next_to_active {
+            ui.active
+                .as_ref()
+                .and_then(|id| ui.tabs.iter().position(|t| &t.id == id))
+                .map(|i| i + 1)
+                .unwrap_or(ui.tabs.len())
+        } else {
+            ui.tabs.len()
+        };
+        if let Some(prev) = ui.active_tab_mut() {
+            prev.last_active = Instant::now();
+        }
+        ui.active = Some(tab.id.clone());
+        ui.tabs.insert(index, tab);
+        ui.overlay = false;
+        ui.fullscreen
+    };
+    if leaving_fullscreen {
+        exit_fullscreen(app);
+    }
+    emit_state(app);
+    let web = target.as_deref().is_some_and(is_web);
+    if !web {
+        focus_chrome(app);
+    }
+    sync_views(app, web)?;
+    persist_session(app);
+    if target.is_none() {
+        focus_chrome(app);
+        let _ = app.emit_to("main", "focus-omnibox", ());
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn new_tab(app: AppHandle, url: Option<String>) -> Result<(), String> {
+    open_tab(&app, url, false)
+}
+
+#[tauri::command(async)]
+pub fn select_tab(app: AppHandle, id: String) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let (blank, fullscreen) = {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        if ui.is_active(&id) {
+            return Ok(());
+        }
+        let blank = ui.tab(&id).ok_or_else(|| "Вкладка не найдена".to_string())?.url.is_none();
+        if let Some(prev) = ui.active_tab_mut() {
+            prev.last_active = Instant::now();
+        }
+        ui.active = Some(id);
+        ui.overlay = false;
+        (blank, ui.fullscreen)
+    };
+    if fullscreen {
+        exit_fullscreen(&app);
+    }
+    emit_state(&app);
+    sync_views(&app, false)?;
+    persist_session(&app);
+    if blank {
+        focus_chrome(&app);
+        let _ = app.emit_to("main", "focus-omnibox", ());
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn close_tab(app: AppHandle, id: String) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let (removed_view, fullscreen, now_blank) = {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let index = ui
+            .tabs
+            .iter()
+            .position(|t| t.id == id)
+            .ok_or_else(|| "Вкладка не найдена".to_string())?;
+        let was_active = ui.is_active(&id);
+        let mut removed = ui.tabs.remove(index);
+        if let Some(url) = removed.url.clone() {
+            ui.closed.retain(|u| u != &url);
+            ui.closed.push(url);
+            if ui.closed.len() > MAX_CLOSED {
+                ui.closed.remove(0);
+            }
+        }
+        if ui.tabs.is_empty() {
+            let tab = Tab::blank(new_id());
+            ui.active = Some(tab.id.clone());
+            ui.tabs.push(tab);
+        } else if was_active {
+            // Like Firefox: select the tab to the right, or the last one.
+            let next = index.min(ui.tabs.len() - 1);
+            ui.active = Some(ui.tabs[next].id.clone());
+        }
+        let now_blank = was_active && ui.active_tab().is_some_and(|t| t.url.is_none());
+        (removed.webview.take(), was_active && ui.fullscreen, now_blank)
+    };
+    if let Some(w) = removed_view {
+        let _ = w.hide();
+        let _ = w.close();
+    }
+    if fullscreen {
+        exit_fullscreen(&app);
+    }
+    emit_state(&app);
+    sync_views(&app, false)?;
+    persist_session(&app);
+    if now_blank {
+        focus_chrome(&app);
+        let _ = app.emit_to("main", "focus-omnibox", ());
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn navigate(app: AppHandle, input: String) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let config = state.config.lock().map_err(err_state)?.clone();
+    let target = resolve_input(&input, &config)?;
+
+    let existing = {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        ui.overlay = false;
+        let tab = ui.active_tab_mut().ok_or_else(|| "Нет активной вкладки".to_string())?;
+        if target == SETTINGS_URL {
+            tab.internal = Some(SETTINGS_URL.into());
+            None
+        } else {
+            tab.internal = None;
+            tab.url = Some(target.clone());
+            tab.title = pretty_host(&target);
+            tab.loading = true;
+            tab.webview.clone()
+        }
+    };
+    emit_state(&app);
+    if let Some(webview) = existing {
+        let parsed = url::Url::parse(&target).map_err(|_| "Некорректный адрес".to_string())?;
+        webview.navigate(parsed).map_err(|e| e.to_string())?;
+    }
+    if target == SETTINGS_URL {
+        focus_chrome(&app);
+    }
+    let r = sync_views(&app, target != SETTINGS_URL);
+    persist_session(&app);
+    r
+}
+
+fn step_history(app: &AppHandle, forward: bool) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let (leave_internal, webview) = {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let tab = ui.active_tab_mut().ok_or_else(|| "Нет активной вкладки".to_string())?;
+        if tab.internal.is_some() {
+            if forward || tab.url.is_none() {
+                return Ok(());
+            }
+            tab.internal = None;
+            (true, None)
+        } else {
+            (false, tab.webview.clone())
+        }
+    };
+    if leave_internal {
+        emit_state(app);
+        return sync_views(app, true);
+    }
+    if let Some(webview) = webview {
+        with_core(&webview, move |core| unsafe {
+            let _ = if forward { core.GoForward() } else { core.GoBack() };
+        });
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn go_back(app: AppHandle) -> Result<(), String> {
+    step_history(&app, false)
+}
+
+#[tauri::command(async)]
+pub fn go_forward(app: AppHandle) -> Result<(), String> {
+    step_history(&app, true)
+}
+
+#[tauri::command(async)]
+pub fn reload(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let webview = {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let Some(tab) = ui.active_tab_mut() else { return Ok(()) };
+        if !tab.shows_web() {
+            return Ok(());
+        }
+        tab.loading = true;
+        tab.webview.clone()
+    };
+    emit_state(&app);
+    match webview {
+        Some(webview) => webview.reload().map_err(|e| e.to_string()),
+        None => sync_views(&app, true),
+    }
+}
+
+#[tauri::command(async)]
+pub fn stop_loading(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let webview = {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let Some(tab) = ui.active_tab_mut() else { return Ok(()) };
+        tab.loading = false;
+        tab.webview.clone()
+    };
+    if let Some(webview) = webview {
+        with_core(&webview, |core| unsafe {
+            let _ = core.Stop();
+        });
+    }
+    emit_state(&app);
+    Ok(())
+}
+
+/// Home shows the start page in the current tab; Back returns to the page.
+#[tauri::command(async)]
+pub fn go_home(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        ui.overlay = false;
+        let tab = ui.active_tab_mut().ok_or_else(|| "Нет активной вкладки".to_string())?;
+        if tab.url.is_some() {
+            tab.internal = Some(HOME_URL.into());
+        } else {
+            tab.internal = None;
+        }
+    }
+    exit_fullscreen(&app);
+    emit_state(&app);
+    focus_chrome(&app);
+    sync_views(&app, false)?;
+    let _ = app.emit_to("main", "focus-omnibox", ());
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn reopen_tab(app: AppHandle) -> Result<(), String> {
+    let closed = {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        ui.closed.pop()
+    };
+    match closed {
+        Some(url) => open_tab(&app, Some(url), false),
+        None => Ok(()),
+    }
+}
+
+#[tauri::command(async)]
+pub fn eval_js(app: AppHandle, js: String) -> Result<(), String> {
+    if let Some(webview) = active_webview(&app) {
+        let _ = webview.eval(&js);
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn toggle_tab_mute(app: AppHandle, id: String) -> Result<bool, String> {
+    let state = app.state::<AppState>();
+    let (muted, webview) = {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let tab = ui.tab_mut(&id).ok_or("Вкладка не найдена")?;
+        tab.muted = !tab.muted;
+        (tab.muted, tab.webview.clone())
+    };
+    if let Some(webview) = webview {
+        set_muted(&webview, muted);
+    }
+    emit_state(&app);
+    Ok(muted)
+}
+
+#[tauri::command(async)]
+pub fn open_external(_app: AppHandle, url: String) -> Result<(), String> {
+    let parsed = url::Url::parse(&url).map_err(|_| "Некорректный адрес".to_string())?;
+    if matches!(parsed.scheme(), "http" | "https" | "mailto") {
+        let _ = open::that(parsed.as_str());
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn print_page(app: AppHandle) -> Result<(), String> {
+    if let Some(webview) = active_webview(&app) {
+        let _ = webview.print();
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn find_in_page(app: AppHandle, query: String, backwards: bool) -> Result<(), String> {
+    if let Some(webview) = active_webview(&app) {
+        let js = format!(
+            "(function(){{try{{return window.find({},false,{},true,false,false,false)}}catch(e){{return false}}}})()",
+            serde_json::to_string(&query).unwrap_or_default(),
+            backwards
+        );
+        let _ = webview.eval(&js);
+    }
+    Ok(())
+}
+
+fn reposition(app: &AppHandle) {
+    if let Some(webview) = active_webview(app) {
+        place(app, &webview);
+    }
+    reposition_dock(app);
+}
+
+#[tauri::command(async)]
+pub fn set_chrome_height(app: AppHandle, height: f64) -> Result<(), String> {
+    let height = height.clamp(0.0, 300.0);
+    {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        if (ui.chrome_height - height).abs() < 0.4 {
+            return Ok(());
+        }
+        ui.chrome_height = height;
+    }
+    reposition(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn set_sidebar_width(app: AppHandle, width: f64) -> Result<(), String> {
+    let width = width.clamp(0.0, 1200.0);
+    {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        if (ui.sidebar_width - width).abs() < 0.4 {
+            return Ok(());
+        }
+        ui.sidebar_width = width;
+    }
+    reposition(&app);
+    Ok(())
+}
+
+/// A chrome modal is shown above the page area: native pages are hidden
+/// while it is open, because they are always drawn above the chrome.
+#[tauri::command(async)]
+pub fn set_overlay(app: AppHandle, open: bool) -> Result<(), String> {
+    let dock = {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        ui.overlay = open;
+        ui.dock.clone().filter(|_| !ui.dock_hidden)
+    };
+    if let Some(dock) = dock {
+        let _ = if open { dock.hide() } else { dock.show() };
+    }
+    if open {
+        focus_chrome(&app);
+    }
+    sync_views(&app, false)
+}
+
+#[tauri::command(async)]
+pub fn set_content_visible(app: AppHandle, visible: bool) -> Result<(), String> {
+    set_overlay(app, !visible)
+}
+
+pub fn resize_content(app: &AppHandle) {
+    reposition(app);
+}
+
+/// Clears cookies, cache and site data of the whole profile and waits until
+/// WebView2 reports it is done.
+#[tauri::command(async)]
+pub fn clear_browsing_data(app: AppHandle) -> Result<(), String> {
+    let main = app.get_webview("main").ok_or("Главное окно не найдено")?;
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    let _ = main.with_webview(move |pw| unsafe {
+        let done = tx.clone();
+        let started = pw
+            .controller()
+            .CoreWebView2()
+            .and_then(|c| c.cast::<ICoreWebView2_13>())
+            .and_then(|c| c.Profile())
+            .and_then(|p| p.cast::<ICoreWebView2Profile2>())
+            .and_then(|p| {
+                p.ClearBrowsingDataAll(&webview2_com::ClearBrowsingDataCompletedHandler::create(
+                    Box::new(move |_| {
+                        let _ = done.send(());
+                        Ok(())
+                    }),
+                ))
+            });
+        if started.is_err() {
+            let _ = tx.send(());
+        }
+    });
+    let _ = rx.recv_timeout(Duration::from_secs(20));
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Dock (web panel next to the rail: Telegram, WhatsApp, ...)
+// ---------------------------------------------------------------------------
+
+fn dock_rect(app: &AppHandle, x: f64, y: f64, w: f64, h: f64) -> Option<(f64, f64, f64, f64)> {
+    let (win_w, win_h) = window_size(app)?;
+    let x = x.clamp(0.0, (win_w - 100.0).max(0.0));
+    let y = y.clamp(0.0, (win_h - 100.0).max(0.0));
+    let w = w.clamp(100.0, (win_w - x).max(100.0));
+    let h = h.clamp(100.0, (win_h - y).max(100.0));
+    Some((x, y, w, h))
+}
+
+fn reposition_dock(app: &AppHandle) {
+    let (dock, bounds) = {
+        let state = app.state::<AppState>();
+        let Ok(ui) = state.ui.lock() else { return };
+        (ui.dock.clone(), ui.dock_bounds)
+    };
+    if let (Some(dock), Some((x, y, w, h))) = (dock, bounds) {
+        if let Some((x, y, w, h)) = dock_rect(app, x, y, w, h) {
+            let _ = dock.set_position(LogicalPosition::new(x, y));
+            let _ = dock.set_size(LogicalSize::new(w, h));
+        }
+    }
+}
+
+#[tauri::command(async)]
+pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+    let parsed = url::Url::parse(&url).map_err(|_| "Некорректный адрес".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("Только http/https".into());
+    }
+    let (bx, by, bw, bh) = dock_rect(&app, x, y, w, h).ok_or("Окно не найдено")?;
+    let state = app.state::<AppState>();
+    let _guard = VIEWS.lock().map_err(err_state)?;
+
+    let (existing, same_url, overlay) = {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let same = ui.dock_url.as_deref() == Some(url.as_str());
+        ui.dock_url = Some(url.clone());
+        ui.dock_bounds = Some((x, y, w, h));
+        ui.dock_hidden = false;
+        (ui.dock.clone(), same, ui.overlay)
+    };
+    if let Some(webview) = existing {
+        if !same_url {
+            webview.navigate(parsed).map_err(|e| e.to_string())?;
+        }
+        let _ = webview.set_position(LogicalPosition::new(bx, by));
+        let _ = webview.set_size(LogicalSize::new(bw, bh));
+        if !overlay {
+            set_low_memory(&webview, false);
+            let _ = webview.show();
+        }
+        return Ok(());
+    }
+
+    let window = app.get_window("main").ok_or_else(|| "Главное окно не найдено".to_string())?;
+    let popup_app = app.clone();
+    let builder = WebviewBuilder::<tauri::Wry>::new(
+        format!("{DOCK_LABEL}-{}", LABELS.fetch_add(1, Ordering::Relaxed)),
+        WebviewUrl::External(parsed),
+    )
+    .additional_browser_args(BROWSER_ARGS)
+    .enable_clipboard_access()
+    .on_new_window(move |url, features| {
+        if !matches!(url.scheme(), "http" | "https") {
+            return NewWindowResponse::Deny;
+        }
+        if features.size().is_some() {
+            return NewWindowResponse::Allow;
+        }
+        let app = popup_app.clone();
+        let target = url.to_string();
+        tauri::async_runtime::spawn_blocking(move || {
+            let _ = open_tab(&app, Some(target), true);
+        });
+        NewWindowResponse::Deny
+    })
+    .on_navigation(move |url| match url.scheme() {
+        "http" | "https" | "about" | "blob" | "data" => true,
+        "mailto" | "tel" => {
+            let _ = open::that(url.as_str());
+            false
+        }
+        _ => false,
+    });
+    let webview = window
+        .add_child(builder, LogicalPosition::new(bx, by), LogicalSize::new(bw, bh))
+        .map_err(|e| format!("Не удалось открыть боковую панель: {e}"))?;
+    let mut ui = state.ui.lock().map_err(err_state)?;
+    if ui.dock.is_some() || ui.dock_url.is_none() {
+        drop(ui);
+        let _ = webview.close();
+    } else {
+        ui.dock = Some(webview.clone());
+        let hide = ui.overlay;
+        drop(ui);
+        if hide {
+            let _ = webview.hide();
+        }
+    }
+    Ok(())
+}
+
+/// Hides the web panel but keeps it loaded (messengers keep their session
+/// and notifications); `close_dock` unloads it.
+#[tauri::command(async)]
+pub fn set_dock_visible(app: AppHandle, visible: bool) -> Result<(), String> {
+    let webview = {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        ui.dock_hidden = !visible;
+        ui.dock.clone()
+    };
+    if let Some(wv) = webview {
+        if visible {
+            set_low_memory(&wv, false);
+            let _ = wv.show();
+        } else {
+            let _ = wv.hide();
+            set_low_memory(&wv, true);
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn close_dock(app: AppHandle) -> Result<(), String> {
+    let _guard = VIEWS.lock().map_err(err_state)?;
+    let webview = {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        ui.dock_url = None;
+        ui.dock_bounds = None;
+        ui.dock_hidden = false;
+        ui.dock.take()
+    };
+    if let Some(webview) = webview {
+        let _ = webview.hide();
+        let _ = webview.close();
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn resize_dock(app: AppHandle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+    {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        ui.dock_bounds = Some((x, y, w, h));
+    }
+    reposition_dock(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn reload_dock(app: AppHandle) -> Result<(), String> {
+    let webview = app.state::<AppState>().ui.lock().map_err(err_state)?.dock.clone();
+    if let Some(webview) = webview {
+        webview.reload().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn open_dock_in_tab(app: AppHandle) -> Result<(), String> {
+    let url = app.state::<AppState>().ui.lock().map_err(err_state)?.dock_url.clone();
+    if let Some(url) = url {
+        open_tab(&app, Some(url), false)?;
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Main menu ("..." button)
+// ---------------------------------------------------------------------------
+//
+// The native Windows popup menu cannot be themed, so the menu is a small
+// local page (`menu.html`) in its own view, drawn above the web page and
+// styled like the rest of the browser.
+
+const MENU_LABEL: &str = "menu";
+/// (right edge x, top y, width, height) in logical pixels.
+static MENU_GEOMETRY: Mutex<(f64, f64, f64, f64)> = Mutex::new((0.0, 0.0, 290.0, 400.0));
+
+#[link(name = "user32")]
+extern "system" {
+    fn SetWindowPos(hwnd: isize, after: isize, x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
+}
+
+/// Puts a child view above the page views (they are separate child windows).
+fn raise(webview: &Webview) {
+    let _ = webview.with_webview(|pw| unsafe {
+        let mut hwnd = windows::Win32::Foundation::HWND::default();
+        if pw.controller().ParentWindow(&mut hwnd).is_ok() {
+            // HWND_TOP, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+            SetWindowPos(hwnd.0 as isize, 0, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+        }
+    });
+}
+
+fn place_menu(app: &AppHandle, webview: &Webview) {
+    let (right, top, w, h) = MENU_GEOMETRY.lock().map(|g| *g).unwrap_or((0.0, 0.0, 290.0, 400.0));
+    let (win_w, win_h) = window_size(app).unwrap_or((1280.0, 840.0));
+    let x = (right - w).clamp(0.0, (win_w - w).max(0.0));
+    let y = top.clamp(0.0, (win_h - h).max(0.0));
+    let _ = webview.set_position(LogicalPosition::new(x, y));
+    let _ = webview.set_size(LogicalSize::new(w, h.min(win_h)));
+}
+
+#[tauri::command(async)]
+pub fn show_menu(app: AppHandle, right: f64, top: f64) -> Result<(), String> {
+    if let Ok(mut g) = MENU_GEOMETRY.lock() {
+        g.0 = right;
+        g.1 = top;
+    }
+    let webview = match app.get_webview(MENU_LABEL) {
+        Some(w) => w,
+        None => {
+            let window = app.get_window("main").ok_or("Главное окно не найдено")?;
+            let builder = WebviewBuilder::<tauri::Wry>::new(MENU_LABEL, WebviewUrl::App("menu.html".into()))
+                .additional_browser_args(BROWSER_ARGS)
+                .background_color(tauri::webview::Color(24, 16, 38, 255));
+            let (_, _, w, h) = MENU_GEOMETRY.lock().map(|g| *g).unwrap_or((290.0, 400.0, 290.0, 400.0));
+            window
+                .add_child(builder, LogicalPosition::new(right - w, top), LogicalSize::new(w, h))
+                .map_err(|e| format!("Не удалось открыть меню: {e}"))?
+        }
+    };
+    place_menu(&app, &webview);
+    let _ = webview.show();
+    raise(&webview);
+    let _ = webview.set_focus();
+    let _ = webview.emit_to(MENU_LABEL, "menu-open", ());
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn hide_menu(app: AppHandle) -> Result<(), String> {
+    if let Some(webview) = app.get_webview(MENU_LABEL) {
+        let _ = webview.hide();
+    }
+    let _ = app.emit_to("main", "menu-closed", ());
+    Ok(())
+}
+
+/// The menu page reports its real height once it has rendered.
+#[tauri::command(async)]
+pub fn set_menu_size(app: AppHandle, width: f64, height: f64) -> Result<(), String> {
+    if let Ok(mut g) = MENU_GEOMETRY.lock() {
+        g.2 = width.clamp(160.0, 600.0);
+        g.3 = height.clamp(80.0, 900.0);
+    }
+    if let Some(webview) = app.get_webview(MENU_LABEL) {
+        place_menu(&app, &webview);
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn menu_action(app: AppHandle, id: String) -> Result<(), String> {
+    hide_menu(app.clone())?;
+    focus_chrome(&app);
+    let _ = app.emit_to("main", "menu-action", id);
+    Ok(())
+}

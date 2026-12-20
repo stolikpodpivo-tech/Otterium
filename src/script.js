@@ -1,0 +1,1321 @@
+/* Otterium chrome controller — Firefox-inspired layout, plain JS, no bundler. */
+(() => {
+  'use strict';
+  const t = (s, vars) => (window.OT_I18N ? window.OT_I18N.t(s, vars) : s);
+  if (window.OT_I18N) window.OT_I18N.translate(document.body);
+
+  const T = window.__TAURI__;
+  if (!T) { console.error('Tauri API unavailable'); return; }
+
+  const invoke = (cmd, args) => T.core.invoke(cmd, args);
+  const listen = (event, handler) => T.event.listen(event, handler);
+  const getWin = () => { try { return T.window?.getCurrentWindow?.() ?? null; } catch { return null; } };
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const esc = (v) => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtTime = (iso) => { try { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+  const hostLabel = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  const faviconLetter = (u) => (hostLabel(u)[0] || '?').toUpperCase();
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const safe = (p) => { try { if (p && typeof p.catch === 'function') p.catch(() => {}); } catch {} };
+
+  /* Quick access starts empty: the user adds their own sites. */
+  const DEFAULT_SPEED_DIAL = [];
+  const OLD_PRESET_IDS = ['sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'sd6', 'sd7', 'sd8'];
+
+  /* ------------------------------------------------------------------
+     Site icons: the page's own favicon when known, otherwise the icon
+     service, and the first letter while (or if) nothing loads.
+     ------------------------------------------------------------------ */
+  const iconState = new Map(); // src -> true (loaded) | false (failed)
+  /* web.whatsapp.com -> https://whatsapp.com/: subdomains often have no icon of their own. */
+  function parentSite(url) {
+    try {
+      const parts = new URL(url).hostname.split('.');
+      return parts.length > 2 ? 'https://' + parts.slice(-2).join('.') + '/' : null;
+    } catch { return null; }
+  }
+  function serviceIcon(url) {
+    if (!url) return null;
+    try {
+      const u = new URL(url);
+      if (!/^https?:$/.test(u.protocol)) return null;
+      return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(u.hostname)}&sz=128`;
+    } catch { return null; }
+  }
+  /* Otterium's own icon for the new tab page and settings. */
+  function otterIcon(cls) {
+    const box = el('span', cls + ' has-img otter');
+    const img = new Image();
+    img.alt = ''; img.draggable = false; img.src = './assets/otter.png';
+    box.appendChild(img);
+    return box;
+  }
+  function siteIcon(cls, url, letter, pageIcon) {
+    const box = el('span', cls, letter);
+    const sources = [pageIcon, serviceIcon(url), serviceIcon(parentSite(url))].filter((s, i, all) => s && all.indexOf(s) === i && iconState.get(s) !== false);
+    const tryNext = () => {
+      const src = sources.shift();
+      if (!src) return;
+      const img = new Image();
+      img.alt = ''; img.draggable = false; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+      const show = () => { box.textContent = ''; box.classList.add('has-img'); box.replaceChildren(img); };
+      img.onload = () => {
+        // The icon service answers unknown sites with a tiny generic globe.
+        const tooSmall = src.includes('google.com/s2/favicons') && img.naturalWidth <= 16;
+        if (!img.naturalWidth || tooSmall) { iconState.set(src, false); tryNext(); return; }
+        iconState.set(src, true); show();
+      };
+      img.onerror = () => { iconState.set(src, false); tryNext(); };
+      img.src = src;
+      if (iconState.get(src) === true) show();
+    };
+    tryNext();
+    return box;
+  }
+
+  const PRESET_SITES = [
+    { name: 'Telegram', url: 'https://web.telegram.org/a/', icon: 'TG', color: '#229ED9' },
+    { name: 'WhatsApp', url: 'https://web.whatsapp.com/', icon: 'WA', color: '#25D366' },
+    { name: 'VK', url: 'https://vk.com/im', icon: 'VK', color: '#0077FF' },
+    { name: 'YouTube Music', url: 'https://music.youtube.com/', icon: 'YM', color: '#FF0000' },
+    { name: 'Discord', url: 'https://discord.com/app', icon: 'DC', color: '#5865F2' },
+    { name: 'ChatGPT', url: 'https://chatgpt.com/', icon: 'AI', color: '#10A37F' },
+    { name: 'Gmail', url: 'https://mail.google.com/', icon: 'GM', color: '#EA4335' },
+    { name: 'Notion', url: 'https://www.notion.so/', icon: 'N', color: '#ffffff' },
+  ];
+
+  const store = {
+    get(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } },
+    set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch { return false; } },
+  };
+
+  const state = {
+    config: null, version: '',
+    tabs: [], activeId: null,
+    nav: { tabId: '', url: '', title: '', loading: false, canBack: false, canForward: false, secure: false },
+    fullscreen: false,
+    railVisible: store.get('ot.railVisible', true),
+    dock: { open: false, type: null, panel: null, siteId: null, pinned: store.get('ot.dockPinned', false), width: store.get('ot.dockW', 360) },
+    bookmarks: store.get('ot.bookmarks', []),
+    railSites: store.get('ot.railSites', [
+      { id: uid(), name: 'Telegram', url: 'https://web.telegram.org/a/', icon: 'TG', color: '#229ED9' },
+      { id: uid(), name: 'WhatsApp', url: 'https://web.whatsapp.com/', icon: 'WA', color: '#25D366' },
+    ]),
+    speedDial: store.get('ot.speedDial', DEFAULT_SPEED_DIAL),
+    wallpaper: store.get('ot.wallpaper', null),
+    findOpen: false,
+  };
+  if (!Array.isArray(state.bookmarks)) state.bookmarks = [];
+  if (!Array.isArray(state.railSites)) state.railSites = [];
+  if (!Array.isArray(state.speedDial)) state.speedDial = DEFAULT_SPEED_DIAL.slice();
+  // One tile per address.
+  state.speedDial = state.speedDial.filter((s, i, all) => s && s.url && all.findIndex(x => x.url === s.url) === i);
+  store.set('ot.speedDial', state.speedDial);
+  // Drop the tiles older versions pre-filled; keep the ones the user added.
+  if (!store.get('ot.sdNoPresets', false)) {
+    state.speedDial = state.speedDial.filter(s => !OLD_PRESET_IDS.includes(s.id));
+    store.set('ot.speedDial', state.speedDial);
+    store.set('ot.sdNoPresets', true);
+  }
+
+  const dom = {
+    rail: $('#rail'), railShow: $('#rail-show'), railToggle: $('#rail-toggle'),
+    railSites: $('#rail-sites'), railAddSite: $('#rail-add-site'),
+    dock: $('#dock'), dockTitle: $('#dock-title'), dockIcon: $('#dock-icon'),
+    dockBody: $('#dock-body'), dockResizer: $('#dock-resizer'),
+    dockPin: $('#dock-pin'), dockReload: $('#dock-reload'), dockOpenTab: $('#dock-open-tab'), dockClose: $('#dock-close'),
+    chrome: $('#chrome'), tabstrip: $('#tabstrip'), tabs: $('#tabs'), newTab: $('#btn-new-tab'),
+    dragSpacer: $('#drag-spacer'),
+    minimize: $('#btn-minimize'), maximize: $('#btn-maximize'), close: $('#btn-close'),
+    back: $('#btn-back'), forward: $('#btn-forward'), reload: $('#btn-reload'), home: $('#btn-home'),
+    iconReload: $('#icon-reload'), iconStop: $('#icon-stop'),
+    iconSearch: $('#icon-search'), iconLock: $('#icon-lock'),
+    omnibox: $('#omnibox'), omniboxForm: $('#omnibox-form'), bookmarkBtn: $('#btn-bookmark'),
+    menuBtn: $('#btn-menu'),
+    progress: $('#progress'),
+    start: $('#start-page'), startBg: $('#start-bg'), startBgVideo: $('#start-bg-video'),
+    startForm: $('#start-search'), startInput: $('#start-input'), speedDial: $('#speed-dial'),
+    wallpaperBtn: $('#wallpaper-btn'), wallpaperInput: $('#wallpaper-input'),
+    settingsView: $('#settings-view'),
+    setProvider: $('#set-provider'), setCustomWrap: $('#set-custom-wrap'), setCustomSearch: $('#set-custom-search'),
+    setRestore: $('#set-restore'), setClearHistory: $('#set-clear-history'), setClearData: $('#set-clear-data'),
+    setWallpaper: $('#set-wallpaper'), setWallpaperReset: $('#set-wallpaper-reset'),
+    versions: $$('[data-version]'),
+    findbar: $('#findbar'), findInput: $('#find-input'), findPrev: $('#find-prev'), findNext: $('#find-next'), findClose: $('#find-close'),
+    toast: $('#toast'),
+  };
+
+  let toastTimer = 0;
+  function toast(msg, err = false) {
+    dom.toast.textContent = msg;
+    dom.toast.className = 'toast show' + (err ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => dom.toast.classList.remove('show'), 2800);
+  }
+  const errText = (e) => typeof e === 'string' ? e : (e?.message || String(e));
+  async function call(cmd, args = {}, opts = {}) {
+    try { return await invoke(cmd, args); }
+    catch (e) { if (!opts.silent) toast(errText(e), true); if (opts.rethrow) throw e; return null; }
+  }
+
+  /* ------------------------------------------------------------------
+     Layout: keep the native content webview exactly under the chrome
+     ------------------------------------------------------------------ */
+  let lastH = 0, lastLeft = 0, raf = 0, layoutTimer = 0;
+  function railWidth() { return state.railVisible && !state.fullscreen ? dom.rail.getBoundingClientRect().width : 0; }
+  function dockWidth() { return state.dock.open && !state.fullscreen ? dom.dock.getBoundingClientRect().width : 0; }
+  function layoutLeftOffset() { return Math.round(railWidth() + dockWidth()); }
+  function reportLayout() {
+    const h = Math.round(dom.chrome.getBoundingClientRect().height);
+    const left = layoutLeftOffset();
+    if (h > 10 && Math.abs(h - lastH) >= 1) {
+      lastH = h;
+      document.documentElement.style.setProperty('--chrome-h', h + 'px');
+      call('set_chrome_height', { height: h }, { silent: true });
+    }
+    if (Math.abs(left - lastLeft) >= 1) {
+      lastLeft = left;
+      document.documentElement.style.setProperty('--rail-offset', (state.railVisible && !state.fullscreen ? Math.round(railWidth()) : 0) + 'px');
+      document.documentElement.style.setProperty('--dock-offset', (state.dock.open && !state.fullscreen ? Math.round(dockWidth()) : 0) + 'px');
+      call('set_sidebar_width', { width: left }, { silent: true });
+    }
+    syncNativeDock();
+  }
+  function scheduleLayout() {
+    // rAF can be throttled when the window is not focused, so keep a timer fallback.
+    if (!layoutTimer) {
+      layoutTimer = setTimeout(() => { layoutTimer = 0; reportLayout(); }, 30);
+    }
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; reportLayout(); });
+  }
+  function applyLayoutClasses() {
+    document.body.classList.toggle('rail-hidden', !state.railVisible);
+    document.body.classList.toggle('dock-open', state.dock.open);
+    document.body.classList.toggle('fullscreen', state.fullscreen);
+    dom.rail.classList.toggle('hidden', !state.railVisible);
+    dom.railShow.classList.toggle('hidden', state.railVisible);
+    dom.dock.classList.toggle('hidden', !state.dock.open);
+    dom.dock.style.width = state.dock.open ? state.dock.width + 'px' : '';
+    document.documentElement.style.setProperty('--dock-w', state.dock.width + 'px');
+    document.documentElement.style.setProperty('--rail-offset', (state.railVisible && !state.fullscreen ? Math.round(railWidth()) : 0) + 'px');
+    document.documentElement.style.setProperty('--dock-offset', (state.dock.open && !state.fullscreen ? Math.round(dockWidth()) : 0) + 'px');
+    scheduleLayout();
+  }
+
+  /* ------------------------------------------------------------------
+     Window controls
+     ------------------------------------------------------------------ */
+  function bindWindow() {
+    const win = getWin();
+    if (!win) return;
+    dom.minimize.onclick = () => safe(win.minimize());
+    dom.maximize.onclick = () => safe(win.toggleMaximize());
+    dom.close.onclick = () => safe(win.close());
+    if (dom.dragSpacer) dom.dragSpacer.addEventListener('dblclick', () => safe(win.toggleMaximize()));
+  }
+
+  /* ------------------------------------------------------------------
+     Tabs
+     ------------------------------------------------------------------ */
+  function tabHue(url) {
+    const s = hostLabel(url) || 'otterium';
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return h;
+  }
+  function audioIcon(muted) {
+    return muted
+      ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 5 5m0-5-5 5"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>';
+  }
+  function renderTabs() {
+    const frag = document.createDocumentFragment();
+    for (const tab of state.tabs) {
+      const node = el('div', 'tab' + (tab.id === state.activeId ? ' active' : '') + (tab.audible ? ' audible' : '') + (tab.muted ? ' muted' : ''));
+      node.dataset.id = tab.id;
+      node.setAttribute('role', 'tab');
+      node.setAttribute('aria-selected', tab.id === state.activeId ? 'true' : 'false');
+      node.tabIndex = 0;
+      // Titles of the browser's own pages come from the core in Russian.
+      const own = !tab.url || tab.url.startsWith('otterium://');
+      const label = own ? t(tab.title || 'Новая вкладка') : (tab.title || tab.url);
+      node.title = own ? label : (tab.url || label);
+
+      const web = !!tab.url && /^https?:/.test(tab.url);
+      const fav = web
+        ? siteIcon('tab-favicon' + (tab.loading ? ' loading' : ''), tab.url, faviconLetter(tab.url), tab.favicon)
+        : otterIcon('tab-favicon');
+      fav.style.setProperty('--h', String(tabHue(tab.url)));
+      const title = el('span', 'tab-title', label);
+
+      const audio = el('button', 'tab-audio');
+      audio.type = 'button';
+      audio.title = tab.muted ? t('Включить звук') : t('Выключить звук');
+      audio.innerHTML = audioIcon(!!tab.muted);
+      audio.onclick = async (e) => {
+        e.stopPropagation();
+        const muted = await call('toggle_tab_mute', { id: tab.id });
+        if (muted === null) return;
+        const current = state.tabs.find(t => t.id === tab.id);
+        if (current) current.muted = !!muted;
+        renderTabs();
+      };
+
+      const close = el('button', 'tab-close');
+      close.type = 'button';
+      close.title = t('Закрыть вкладку');
+      close.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      close.onclick = (e) => { e.stopPropagation(); call('close_tab', { id: tab.id }); };
+
+      node.append(fav, title, audio, close);
+      node.onclick = () => { if (tab.id !== state.activeId) call('select_tab', { id: tab.id }); };
+      node.onauxclick = (e) => { if (e.button === 1) { e.preventDefault(); call('close_tab', { id: tab.id }); } };
+      node.onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (tab.id !== state.activeId) call('select_tab', { id: tab.id }); }
+        if (e.key === 'Delete') { e.preventDefault(); call('close_tab', { id: tab.id }); }
+      };
+      frag.appendChild(node);
+    }
+    dom.tabs.replaceChildren(frag);
+  }
+  function applyTabs(payload) {
+    state.tabs = Array.isArray(payload?.tabs) ? payload.tabs : [];
+    state.activeId = payload?.activeId || null;
+    renderTabs();
+  }
+
+  function updateStar() {
+    const url = state.nav.url || '';
+    const internal = url.startsWith('otterium://');
+    const saved = !!url && !internal && state.bookmarks.some(b => b.url === url);
+    dom.bookmarkBtn.disabled = !url || internal;
+    dom.bookmarkBtn.classList.toggle('active', saved);
+    dom.bookmarkBtn.title = saved ? t('Удалить из закладок') : t('Добавить в закладки');
+  }
+  function toggleBookmark() {
+    const url = state.nav.url || '';
+    if (!url || url.startsWith('otterium://')) return;
+    const index = state.bookmarks.findIndex(b => b.url === url);
+    if (index >= 0) {
+      state.bookmarks.splice(index, 1);
+      toast(t('Удалено из закладок'));
+    } else {
+      state.bookmarks.unshift({ id: uid(), url, title: state.nav.title || hostLabel(url) || url });
+      toast(t('Добавлено в закладки'));
+    }
+    store.set('ot.bookmarks', state.bookmarks);
+    updateStar();
+    if (state.dock.open && state.dock.type === 'panel' && state.dock.panel === 'bookmarks') renderBookmarksDock();
+  }
+
+  function updateStartPlaceholder() {
+    const provider = state.config?.searchProvider || 'google';
+    const map = {
+      google: t('Поиск в Google или адрес'),
+      yandex: t('Поиск в Яндексе или адрес'),
+      duckduckgo: t('Поиск в DuckDuckGo или адрес'),
+      custom: t('Поиск или адрес'),
+    };
+    dom.startInput.placeholder = map[provider] || map.google;
+  }
+
+  function applyNav(nav) {
+    if (!nav) return;
+    const prevUrl = state.nav.url;
+    state.nav = nav;
+
+    dom.back.disabled = !nav.canBack;
+    dom.forward.disabled = !nav.canForward;
+    const loading = !!nav.loading;
+    dom.iconReload.classList.toggle('hidden', loading);
+    dom.iconStop.classList.toggle('hidden', !loading);
+    dom.reload.title = loading ? t('Остановить') : t('Обновить') + ' (F5)';
+    dom.progress.classList.toggle('hidden', !loading);
+
+    const secure = !!nav.secure && !loading;
+    dom.iconLock.classList.toggle('hidden', !secure);
+    dom.iconSearch.classList.toggle('hidden', secure);
+
+    if (document.activeElement !== dom.omnibox) dom.omnibox.value = displayUrl(nav.url);
+
+    const isInternal = !!nav.url && nav.url.startsWith('otterium://');
+    const isSettings = isInternal && nav.url.startsWith('otterium://settings');
+    dom.start.classList.toggle('hidden', !!nav.url);
+    const wasSettings = !dom.settingsView.classList.contains('hidden');
+    dom.settingsView.classList.toggle('hidden', !isSettings);
+    if (isSettings && !wasSettings) renderSettingsView();
+
+    if (!nav.url) {
+      dom.startInput.value = '';
+      updateStartPlaceholder();
+    }
+    if (nav.url !== prevUrl) closeFind(false);
+    updateStar();
+  }
+
+  /* Human readable address: %D0%97... becomes Cyrillic again, like in
+     Firefox. Spaces stay encoded so the text still parses as a URL. */
+  function displayUrl(url) {
+    if (!url) return '';
+    try { return decodeURI(url).replace(/ /g, '%20'); } catch { return url; }
+  }
+
+  async function navigate(value) {
+    const input = String(value ?? dom.omnibox.value).trim();
+    if (!input) return;
+    closeFind(false);
+    dom.startInput.value = '';
+    await call('navigate', { input });
+  }
+  function clearStartInput() { dom.startInput.value = ''; dom.omnibox.value = ''; }
+  function newTab() { clearStartInput(); closeFind(false); call('new_tab', { url: null }); }
+  function reloadPage() {
+    if (state.nav.url.startsWith('otterium://settings')) { renderSettingsView(); return; }
+    call('reload');
+  }
+
+  /* ------------------------------------------------------------------
+     Native menu (renders above the page webview)
+     ------------------------------------------------------------------ */
+  async function handleMenuAction(a) {
+    if (a === 'new-tab') return newTab();
+    if (a === 'reopen-tab') return call('reopen_tab');
+    if (a === 'bookmarks') return openPanelDock('bookmarks');
+    if (a === 'history') return openPanelDock('history');
+    if (a === 'find') return openFind();
+    if (a === 'print') return call('print_page');
+    if (a === 'settings') return navigate('otterium://settings');
+    if (a === 'about') {
+      await navigate('otterium://settings');
+      setTimeout(() => $('#set-about')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 220);
+      return;
+    }
+    if (a === 'exit') { try { await getWin()?.close(); } catch (e) { toast(errText(e), true); } }
+  }
+  let menuClosedAt = 0;
+  function bindMenu() {
+    document.addEventListener('mousedown', (e) => {
+      if (dom.menuBtn.classList.contains('active') && !dom.menuBtn.contains(e.target)) call('hide_menu', {}, { silent: true });
+    }, true);
+    dom.menuBtn.onclick = async (e) => {
+      e.stopPropagation();
+      // A click on the button while the menu is open closes it (the menu hides itself on blur).
+      if (Date.now() - menuClosedAt < 250) return;
+      const r = dom.menuBtn.getBoundingClientRect();
+      dom.menuBtn.classList.add('active');
+      await call('show_menu', { right: r.right, top: r.bottom + 6 }, { silent: true });
+    };
+  }
+
+  /* ------------------------------------------------------------------
+     Rail and dock
+     ------------------------------------------------------------------ */
+  function setRailVisible(v) {
+    state.railVisible = !!v;
+    store.set('ot.railVisible', state.railVisible);
+    if (!state.railVisible) closeDock(true);
+    applyLayoutClasses();
+  }
+  async function openPanelDock(panel) {
+    if (!state.railVisible) setRailVisible(true);
+    state.dock.open = true; state.dock.type = 'panel'; state.dock.panel = panel; state.dock.siteId = null;
+    applyLayoutClasses();
+    await renderDock();
+  }
+  async function openSiteDock(siteId) {
+    const site = state.railSites.find(s => s.id === siteId);
+    if (!site) return;
+    if (!state.railVisible) setRailVisible(true);
+    state.dock.open = true; state.dock.type = 'site'; state.dock.siteId = siteId; state.dock.panel = null;
+    applyLayoutClasses();
+    await renderDock();
+  }
+  async function closeDock(force = false) {
+    if (!state.dock.open) return;
+    if (state.dock.pinned && !force) return;
+    state.dock.open = false; state.dock.type = null; state.dock.panel = null; state.dock.siteId = null;
+    applyLayoutClasses();
+    await renderDock();
+  }
+  async function togglePanelDock(panel) {
+    if (state.dock.open && state.dock.type === 'panel' && state.dock.panel === panel) return closeDock(true);
+    return openPanelDock(panel);
+  }
+  async function toggleSiteDock(siteId) {
+    if (state.dock.open && state.dock.type === 'site' && state.dock.siteId === siteId) return closeDock(true);
+    return openSiteDock(siteId);
+  }
+
+  function renderRailSites() {
+    dom.railSites.replaceChildren();
+    for (const site of state.railSites) {
+      const b = el('button', 'rail-site' + (state.dock.open && state.dock.siteId === site.id ? ' active' : ''));
+      b.type = 'button';
+      b.title = site.name;
+      b.style.background = site.color ? `linear-gradient(135deg, ${site.color}33, rgba(255,255,255,0.05))` : '';
+      b.appendChild(siteIcon('rail-site-icon', site.url, (site.icon || faviconLetter(site.url)).slice(0, 2).toUpperCase()));
+      b.onclick = () => toggleSiteDock(site.id);
+      b.oncontextmenu = async (e) => {
+        e.preventDefault();
+        if (await askConfirm(t('Удалить «{name}» с панели?', { name: site.name }), t('Удалить'))) {
+          state.railSites = state.railSites.filter(s => s.id !== site.id);
+          store.set('ot.railSites', state.railSites);
+          if (state.dock.siteId === site.id) closeDock(true);
+          renderRailSites();
+        }
+      };
+      dom.railSites.appendChild(b);
+    }
+  }
+
+  function setDockHeader(title, icon, isSite) {
+    dom.dockTitle.textContent = title;
+    dom.dockIcon.textContent = icon || '•';
+    dom.dockReload.classList.toggle('hidden', !isSite);
+    dom.dockOpenTab.classList.toggle('hidden', !isSite);
+    dom.dockPin.classList.toggle('active', !!state.dock.pinned);
+  }
+
+  async function renderDock() {
+    $$('.rail-btn[data-panel]').forEach(btn => {
+      btn.classList.toggle('active', state.dock.open && state.dock.type === 'panel' && state.dock.panel === btn.dataset.panel);
+    });
+    renderRailSites();
+    dom.dockBody.classList.remove('web');
+    syncNativeDock();
+    if (!state.dock.open) { dom.dockBody.replaceChildren(); return; }
+    if (state.dock.type === 'site') return renderWebDock();
+    const panel = state.dock.panel;
+    if (panel === 'bookmarks') return renderBookmarksDock();
+    if (panel === 'history') return renderHistoryDock();
+    dom.dockBody.replaceChildren();
+  }
+
+  function renderBookmarksDock() {
+    setDockHeader(t('Закладки'), '★', false);
+    dom.dockBody.classList.remove('web');
+    dom.dockBody.replaceChildren();
+
+    const add = el('button', 'dock-item');
+    add.type = 'button';
+    add.innerHTML = '<span class="dock-item-icon">+</span><span class="dock-item-text"><span class="dock-item-title"></span><span class="dock-item-sub"></span></span>';
+      add.querySelector('.dock-item-title').textContent = t('Сохранить текущую страницу');
+      add.querySelector('.dock-item-sub').textContent = t('Добавить в закладки');
+    add.onclick = () => {
+      if (!state.nav.url || state.nav.url.startsWith('otterium://')) return toast(t('Нет страницы для закладки'));
+      if (state.bookmarks.some(b => b.url === state.nav.url)) return toast(t('Уже в закладках'));
+      state.bookmarks.unshift({ id: uid(), url: state.nav.url, title: state.nav.title || hostLabel(state.nav.url) });
+      store.set('ot.bookmarks', state.bookmarks);
+      updateStar();
+      renderBookmarksDock();
+      toast(t('Добавлено в закладки'));
+    };
+    dom.dockBody.appendChild(add);
+    dom.dockBody.appendChild(el('div', 'dock-section-title', t('Сохранённые')));
+
+    const list = el('div', 'dock-list');
+    if (!state.bookmarks.length) list.appendChild(el('div', 'dock-empty', t('Закладок пока нет')));
+    for (const b of state.bookmarks) {
+      const item = el('button', 'dock-item');
+      item.type = 'button';
+      item.title = b.url;
+      item.innerHTML = `<span class="dock-item-icon">${esc(faviconLetter(b.url))}</span><span class="dock-item-text"><span class="dock-item-title">${esc(b.title || b.url)}</span><span class="dock-item-sub">${esc(hostLabel(b.url) || b.url)}</span></span>`;
+      item.querySelector('.dock-item-icon').replaceWith(siteIcon('dock-item-icon', b.url, faviconLetter(b.url)));
+      item.onclick = () => navigate(b.url);
+      item.oncontextmenu = (e) => {
+        e.preventDefault();
+        state.bookmarks = state.bookmarks.filter(x => x.id !== b.id);
+        store.set('ot.bookmarks', state.bookmarks);
+        updateStar();
+        renderBookmarksDock();
+      };
+      list.appendChild(item);
+    }
+    dom.dockBody.appendChild(list);
+  }
+
+  async function renderHistoryDock() {
+    setDockHeader(t('История'), '⏱', false);
+    dom.dockBody.classList.remove('web');
+    dom.dockBody.replaceChildren();
+    dom.dockBody.appendChild(el('div', 'dock-section-title', t('Недавние посещения')));
+    const list = await call('history_list', { query: null, limit: 80 }, { silent: true });
+    const wrap = el('div', 'dock-list');
+    if (!Array.isArray(list) || !list.length) {
+      wrap.appendChild(el('div', 'dock-empty', t('История пуста')));
+    } else {
+      for (const item of list) {
+        const row = el('button', 'dock-item');
+        row.type = 'button';
+        row.title = item.url;
+        row.innerHTML = `<span class="dock-item-icon">${esc(faviconLetter(item.url))}</span><span class="dock-item-text"><span class="dock-item-title">${esc(item.title || hostLabel(item.url) || item.url)}</span><span class="dock-item-sub">${esc(fmtTime(item.visitedAt) || hostLabel(item.url))}</span></span>`;
+        row.querySelector('.dock-item-icon').replaceWith(siteIcon('dock-item-icon', item.url, faviconLetter(item.url)));
+        row.onclick = () => navigate(item.url);
+        row.oncontextmenu = async (e) => {
+          e.preventDefault();
+          if (!(await askConfirm(t('Удалить эту запись из истории?'), t('Удалить')))) return;
+          await call('history_delete', { id: item.id }, { silent: true });
+          renderHistoryDock();
+        };
+        wrap.appendChild(row);
+      }
+    }
+    dom.dockBody.appendChild(wrap);
+  }
+
+  /* Messenger panels are real page views placed over the dock body: sites
+     like Telegram and WhatsApp refuse to work inside an <iframe>. */
+  let nativeDockUrl = null, nativeDockRect = '';
+  function syncNativeDock() {
+    const site = state.dock.open && state.dock.type === 'site' && !state.fullscreen
+      ? state.railSites.find(s => s.id === state.dock.siteId) : null;
+    if (!site) {
+      if (nativeDockUrl) { nativeDockUrl = null; nativeDockRect = ''; call('close_dock', {}, { silent: true }); }
+      return;
+    }
+    const b = dom.dockBody.getBoundingClientRect();
+    const r = { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) };
+    if (r.w < 20 || r.h < 20) return;
+    const key = `${r.x},${r.y},${r.w},${r.h}`;
+    if (nativeDockUrl !== site.url) {
+      nativeDockUrl = site.url; nativeDockRect = key;
+      call('open_dock', { url: site.url, ...r });
+    } else if (key !== nativeDockRect) {
+      nativeDockRect = key;
+      call('resize_dock', r, { silent: true });
+    }
+  }
+
+  function renderWebDock() {
+    const site = state.railSites.find(s => s.id === state.dock.siteId);
+    if (!site) { closeDock(true); return; }
+    setDockHeader(site.name, (site.icon || faviconLetter(site.url)).slice(0, 2), true);
+    dom.dockIcon.replaceChildren(siteIcon('dock-icon-img', site.url, (site.icon || faviconLetter(site.url)).slice(0, 2)));
+    dom.dockBody.classList.add('web');
+    dom.dockBody.replaceChildren(el('div', 'dock-empty', t('Загрузка…')));
+    dom.dockReload.onclick = () => call('reload_dock');
+    dom.dockOpenTab.onclick = () => { call('new_tab', { url: site.url }); closeDock(true); };
+    requestAnimationFrame(syncNativeDock);
+  }
+
+  function bindDockResizer() {
+    let drag = null;
+    dom.dockResizer.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, w: state.dock.width };
+      dom.dockResizer.classList.add('dragging');
+      dom.dockResizer.setPointerCapture(e.pointerId);
+    });
+    dom.dockResizer.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const max = Math.min(window.innerWidth * 0.5, 560);
+      state.dock.width = Math.max(280, Math.min(max, drag.w + (e.clientX - drag.x)));
+      dom.dock.style.width = state.dock.width + 'px';
+      document.documentElement.style.setProperty('--dock-w', state.dock.width + 'px');
+      scheduleLayout();
+    });
+    dom.dockResizer.addEventListener('pointerup', () => {
+      if (!drag) return;
+      drag = null;
+      dom.dockResizer.classList.remove('dragging');
+      store.set('ot.dockW', state.dock.width);
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     New tab page: speed dial + wallpaper
+     ------------------------------------------------------------------ */
+  function renderSpeedDial() {
+    dom.speedDial.replaceChildren();
+    const empty = !state.speedDial.length;
+    dom.speedDial.classList.toggle('empty', empty);
+    const head = $('.shortcuts-head');
+    if (head) head.classList.toggle('hidden', empty);
+    for (const site of state.speedDial) {
+      const a = el('a', 'speed-tile');
+      a.href = '#';
+      a.title = `${site.title || hostLabel(site.url)}\n${site.url}\n${t('ПКМ — изменить')}`;
+      a.append(siteIcon('speed-icon', site.url, faviconLetter(site.url)),
+        el('span', 'speed-label', site.title || hostLabel(site.url)));
+      a.onclick = (e) => { e.preventDefault(); navigate(site.url); };
+      a.oncontextmenu = (e) => { e.preventDefault(); openTileModal(site); };
+      dom.speedDial.appendChild(a);
+    }
+    const add = el('a', 'speed-tile speed-tile-add');
+    add.href = '#';
+    add.title = t('Добавить сайт');
+    add.innerHTML = '<div class="speed-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><span class="speed-label"></span>';
+    add.querySelector('.speed-label').textContent = t('Добавить');
+    add.onclick = (e) => { e.preventDefault(); openTileModal(null); };
+    dom.speedDial.appendChild(add);
+  }
+
+  /* Add or edit a quick-access tile: name (shown under the icon) + link. */
+  function normalizeSiteUrl(raw) {
+    let url = String(raw || '').trim();
+    if (!url) return null;
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    try { const u = new URL(url); return u.hostname.includes('.') || u.hostname === 'localhost' ? u.href : null; } catch { return null; }
+  }
+  /* Themed replacement for window.confirm(). Resolves true on OK. */
+  function askConfirm(title, okLabel = 'OK', text = '', cancelLabel = '') {
+    return new Promise((resolve) => {
+      const node = $('#tmpl-confirm').content.firstElementChild.cloneNode(true);
+      if (window.OT_I18N) window.OT_I18N.translate(node);
+      if (cancelLabel) node.querySelector('.confirm-cancel').textContent = cancelLabel;
+      node.querySelector('h3').textContent = title;
+      const p = node.querySelector('.confirm-text');
+      p.textContent = text; p.classList.toggle('hidden', !text);
+      const ok = node.querySelector('.confirm-ok');
+      ok.textContent = okLabel;
+      document.body.appendChild(node);
+      call('set_overlay', { open: true }, { silent: true });
+      const done = (v) => { node.remove(); call('set_overlay', { open: false }, { silent: true }); resolve(v); };
+      ok.onclick = () => done(true);
+      node.querySelector('.confirm-cancel').onclick = () => done(false);
+      node.onclick = (e) => { if (e.target === node) done(false); };
+      node.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+        if (e.key === 'Enter') { e.preventDefault(); done(true); }
+      });
+      ok.focus();
+    });
+  }
+
+  function openTileModal(site) {
+    const node = $('#tmpl-tile').content.firstElementChild.cloneNode(true);
+    const name = node.querySelector('#tile-name');
+    const link = node.querySelector('#tile-url');
+    const del = node.querySelector('#tile-delete');
+    node.querySelector('h3').textContent = site ? t('Изменить сайт') : t('Добавить сайт');
+    node.querySelector('#tile-save').textContent = site ? t('Сохранить') : t('Добавить');
+    del.classList.toggle('hidden', !site);
+    if (site) { name.value = site.title || ''; link.value = site.url; }
+    document.body.appendChild(node);
+    call('set_overlay', { open: true }, { silent: true });
+    const close = () => { node.remove(); call('set_overlay', { open: false }, { silent: true }); };
+    const save = () => {
+      const url = normalizeSiteUrl(link.value);
+      if (!url) { link.classList.add('invalid'); link.focus(); toast(t('Введите адрес сайта, например youtube.com'), true); return; }
+      const title = name.value.trim() || hostLabel(url);
+      if (state.speedDial.some(s => s.url === url && s !== site)) { toast(t('Этот сайт уже есть в быстром доступе')); return; }
+      if (site) Object.assign(site, { title, url });
+      else state.speedDial.push({ id: uid(), title, url });
+      store.set('ot.speedDial', state.speedDial);
+      renderSpeedDial();
+      close();
+    };
+    node.querySelector('.modal-close').onclick = close;
+    node.querySelector('#tile-cancel').onclick = close;
+    node.querySelector('#tile-save').onclick = save;
+    del.onclick = () => {
+      state.speedDial = state.speedDial.filter(s => s.id !== site.id);
+      store.set('ot.speedDial', state.speedDial);
+      renderSpeedDial();
+      close();
+    };
+    node.onclick = (e) => { if (e.target === node) close(); };
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      if (e.key === 'Enter') { e.preventDefault(); save(); }
+    });
+    link.oninput = () => link.classList.remove('invalid');
+    (site ? link : name).focus();
+  }
+
+  function applyWallpaper() {
+    const w = typeof state.wallpaper === 'string' ? state.wallpaper : null;
+    const isVideo = !!w && w.startsWith('data:video/');
+    if (w && !isVideo) {
+      dom.startBg.style.backgroundImage = `url("${w}")`;
+      dom.startBg.classList.add('custom');
+    } else {
+      dom.startBg.style.backgroundImage = '';
+      dom.startBg.classList.remove('custom');
+    }
+    if (isVideo) {
+      dom.startBgVideo.src = w;
+      dom.startBgVideo.classList.remove('hidden');
+      safe(dom.startBgVideo.play());
+    } else {
+      try { dom.startBgVideo.pause(); } catch {}
+      dom.startBgVideo.removeAttribute('src');
+      dom.startBgVideo.classList.add('hidden');
+    }
+    dom.start.classList.toggle('has-wallpaper', !!w);
+  }
+  function pickWallpaper() { dom.wallpaperInput.click(); }
+  function clearWallpaper() {
+    state.wallpaper = null;
+    store.set('ot.wallpaper', null);
+    applyWallpaper();
+    toast(t('Фон сброшен'));
+  }
+  function setWallpaperFromFile(file) {
+    if (!file) return;
+    if (file.size > 12 * 1024 * 1024) { toast(t('Файл больше 12 МБ — выберите файл поменьше'), true); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.wallpaper = String(reader.result || '');
+      const saved = store.set('ot.wallpaper', state.wallpaper);
+      applyWallpaper();
+      toast(saved ? t('Фон обновлён') : t('Фон применён, но не сохранится после перезапуска'), !saved);
+    };
+    reader.onerror = () => toast(t('Не удалось прочитать файл'), true);
+    reader.readAsDataURL(file);
+  }
+  /* The pencil on the start page opens a small menu: change or reset. */
+  function closeWallpaperMenu() { $('#wallpaper-menu')?.remove(); }
+  function toggleWallpaperMenu() {
+    if ($('#wallpaper-menu')) return closeWallpaperMenu();
+    const menu = el('div', 'popover-menu');
+    menu.id = 'wallpaper-menu';
+    menu.setAttribute('role', 'menu');
+    const item = (text, icon, fn, disabled) => {
+      const b = el('button', 'popover-item');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitem');
+      b.innerHTML = `${icon}<span>${esc(text)}</span>`;
+      b.disabled = !!disabled;
+      b.onclick = () => { closeWallpaperMenu(); fn(); };
+      return b;
+    };
+    menu.append(
+      item(t('Сменить фон…'), '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></svg>', pickWallpaper),
+      item(t('Сбросить по умолчанию'), '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>', clearWallpaper, !state.wallpaper),
+    );
+    dom.start.appendChild(menu);
+    setTimeout(() => document.addEventListener('pointerdown', function off(e) {
+      if (!menu.contains(e.target) && e.target !== dom.wallpaperBtn && !dom.wallpaperBtn.contains(e.target)) closeWallpaperMenu();
+      if (!$('#wallpaper-menu')) document.removeEventListener('pointerdown', off, true);
+    }, true), 0);
+  }
+  function bindWallpaper() {
+    dom.wallpaperBtn.onclick = (e) => { e.stopPropagation(); toggleWallpaperMenu(); };
+    dom.wallpaperBtn.oncontextmenu = (e) => { e.preventDefault(); toggleWallpaperMenu(); };
+    dom.wallpaperInput.onchange = () => {
+      setWallpaperFromFile(dom.wallpaperInput.files?.[0]);
+      dom.wallpaperInput.value = '';
+    };
+  }
+
+  /* ------------------------------------------------------------------
+     Settings tab
+     ------------------------------------------------------------------ */
+  function renderSettingsView() {
+    const cfg = state.config || {};
+    const provider = cfg.searchProvider || 'google';
+    dom.setProvider.value = provider;
+    dom.setCustomSearch.value = cfg.customSearchUrl || '';
+    dom.setCustomWrap.classList.toggle('hidden', provider !== 'custom');
+    dom.setRestore.classList.toggle('on', !!cfg.restoreSession);
+    for (const node of dom.versions) node.textContent = state.version || '';
+  }
+  /* Otterium Dark / Otterium Light. The menu view reads the same key when it opens. */
+  function applyTheme(theme) {
+    theme = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll('#set-theme button').forEach(b => {
+      const on = b.dataset.theme === theme;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', String(on));
+    });
+    return theme;
+  }
+  /* Furry mode: art over the new-tab background; the picture follows the theme (CSS). */
+  function applyFurry(on) {
+    $('#start-furry').classList.toggle('hidden', !on);
+    const t = $('#set-furry');
+    t.classList.toggle('on', on);
+    t.setAttribute('aria-checked', String(on));
+    return on;
+  }
+  /* Interface language: the list of all languages; choosing one reloads the UI. */
+  function bindLanguage() {
+    const I = window.OT_I18N;
+    const btn = $('#lang-current'), pop = $('#lang-pop'), input = $('#lang-search'), list = $('#lang-list');
+    if (!I || !btn) return;
+    const all = I.langs.slice().sort((a, b) => a[1].localeCompare(b[1], 'en'));
+    const current = all.find(l => l[0] === I.code) || ['ru_ru', 'Русский (Россия)'];
+    btn.textContent = current[1];
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    let shown = [], sel = 0;
+    const render = () => {
+      const q = norm(input.value.trim());
+      shown = !q ? all : all.filter(([code, name]) =>
+        norm(name).includes(q) || norm(code).includes(q) || norm(I.ruNames[code]).includes(q));
+      sel = Math.max(0, shown.findIndex(l => l[0] === I.code));
+      list.replaceChildren(...shown.map(([code, name], i) => {
+        const o = el('button', 'lang-opt' + (code === I.code ? ' on' : ''));
+        o.type = 'button'; o.setAttribute('role', 'option'); o.dataset.code = code;
+        o.append(el('span', 'lang-name', name));
+        const sub = I.ruNames[code];
+        if (sub && I.code === 'ru_ru') o.append(el('span', 'lang-sub', sub));
+        o.onclick = () => choose(code);
+        o.onmouseenter = () => { sel = i; mark(); };
+        return o;
+      }));
+      if (!shown.length) list.append(el('div', 'lang-empty', t('Ничего не найдено')));
+      mark(true);
+    };
+    const mark = (scroll) => {
+      [...list.children].forEach((c, i) => c.classList.toggle('sel', i === sel));
+      const it = list.children[sel];
+      if (scroll && it) {
+        // Scroll only the list, never the settings page.
+        if (it.offsetTop < list.scrollTop) list.scrollTop = it.offsetTop;
+        else if (it.offsetTop + it.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = it.offsetTop + it.offsetHeight - list.clientHeight;
+      }
+    };
+    const open = (on) => {
+      pop.classList.toggle('hidden', !on);
+      btn.classList.toggle('open', on);
+      if (on) { input.value = ''; render(); input.focus({ preventScroll: true }); }
+    };
+    const choose = async (code) => {
+      open(false);
+      if (code === I.code) return;
+      store.set('ot.lang', code);
+      try { await window.__TAURI__.event.emitTo('menu', 'lang-changed', code); } catch {}
+      location.reload();
+    };
+    btn.onclick = (e) => { e.stopPropagation(); open(pop.classList.contains('hidden')); };
+    input.oninput = render;
+    input.onkeydown = (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(shown.length - 1, sel + 1); mark(true); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); mark(true); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (shown[sel]) choose(shown[sel][0]); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); open(false); btn.focus(); }
+    };
+    document.addEventListener('mousedown', (e) => { if (!$('#lang-picker').contains(e.target)) open(false); });
+  }
+
+  /* "Support us" button: only on the new tab page (the page views cover it everywhere else). */
+  function bindDonate() {
+    const a = $('#donate-btn');
+    if (!a) return;
+    const icon = a.querySelector('.donate-icon');
+    const img = new Image();
+    img.alt = ''; img.draggable = false;
+    img.onload = () => { if (img.naturalWidth > 16) { icon.replaceChildren(img); icon.classList.add('has-img'); } };
+    img.src = 'https://www.google.com/s2/favicons?domain=donationalerts.com&sz=64';
+    a.onclick = (e) => { e.preventDefault(); call('new_tab', { url: a.href }); };
+  }
+
+  /* Short first-run tour with the otter, in the spirit of other browsers' onboarding. */
+  function startTour() {
+    if (document.querySelector('.tour')) return;
+    const steps = [
+      { title: 'Добро пожаловать в Otterium!', text: 'Привет! Я выдра-проводник. Покажу, что тут где — это займёт полминуты.', next: 'Начать' },
+      { title: 'Вкладки и адресная строка', text: 'Пишите адрес или запрос — Otterium сам поймёт, что открыть. Ctrl+T — новая вкладка.', target: '.toolbar' },
+      { title: 'Боковая панель', text: 'Закладки, история и ваши сайты — Telegram, WhatsApp, Discord — открываются сбоку и не мешают странице.', target: '#rail' },
+      { title: 'Быстрый доступ', text: 'Нажмите «Добавить», чтобы вынести любимые сайты на новую вкладку. Правый клик — изменить.', target: '#speed-dial', home: true },
+      { title: 'Меню и настройки', text: 'Через «…» — всё остальное: тема, язык, фон, фурри-мод и очистка данных.', target: '#btn-menu' },
+      { title: 'Всё готово!', text: 'Приятного сёрфинга. Обучение можно пройти ещё раз в настройках.', next: 'Готово' },
+    ];
+    const node = $('#tmpl-tour').content.firstElementChild.cloneNode(true);
+    if (window.OT_I18N) window.OT_I18N.translate(node);
+    const spot = node.querySelector('.tour-spot'), card = node.querySelector('.tour-card');
+    const dots = node.querySelector('.tour-dots');
+    steps.forEach(() => dots.append(el('span', 'tour-dot')));
+    document.body.appendChild(node);
+    call('set_overlay', { open: true }, { silent: true });
+    let i = 0;
+    const finish = () => {
+      const first = !store.get('ot.tourDone', false);
+      store.set('ot.tourDone', true);
+      node.remove();
+      window.removeEventListener('resize', place);
+      call('set_overlay', { open: false }, { silent: true });
+      if (first) setTimeout(maybeAskDefaultBrowser, 700);
+    };
+    const place = () => {
+      const s = steps[i];
+      const target = s.target && document.querySelector(s.target);
+      const r = target && target.getBoundingClientRect();
+      if (!r || !r.width) {
+        spot.classList.add('hidden');
+        card.style.left = `${(innerWidth - card.offsetWidth) / 2}px`;
+        card.style.top = `${(innerHeight - card.offsetHeight) / 2}px`;
+        return;
+      }
+      const pad = 6;
+      spot.classList.remove('hidden');
+      Object.assign(spot.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+      const cw = card.offsetWidth, ch = card.offsetHeight;
+      let x = r.left + r.width / 2 - cw / 2, y = r.bottom + 16;
+      if (r.width > innerWidth * 0.6) x = r.left + 24;
+      if (r.right + cw + 24 < innerWidth && r.height > innerHeight * 0.5) { x = r.right + 18; y = r.top + 40; }
+      if (y + ch > innerHeight - 12) y = Math.max(12, r.top - ch - 16);
+      card.style.left = `${Math.min(Math.max(12, x), innerWidth - cw - 12)}px`;
+      card.style.top = `${y}px`;
+    };
+    const show = () => {
+      const s = steps[i];
+      if (s.home && state.nav.url) { /* the quick access tiles live on the new tab page */
+        const tile = document.querySelector('#speed-dial');
+        if (!tile || !tile.getBoundingClientRect().width) { i++; return show(); }
+      }
+      node.querySelector('.tour-step').textContent = (i > 0 && i < steps.length - 1) ? t('{n} из {total}', { n: i, total: steps.length - 2 }) : '';
+      node.querySelector('.tour-title').textContent = t(s.title);
+      node.querySelector('.tour-text').textContent = t(s.text);
+      node.querySelector('.tour-next').textContent = t(s.next || 'Далее');
+      node.querySelector('.tour-skip').classList.toggle('hidden', i === steps.length - 1);
+      [...dots.children].forEach((d, n) => d.classList.toggle('on', n === i));
+      card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+      place();
+    };
+    node.querySelector('.tour-next').onclick = () => { if (++i >= steps.length) finish(); else show(); };
+    node.querySelector('.tour-skip').onclick = finish;
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); finish(); }
+      if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); node.querySelector('.tour-next').click(); }
+    });
+    window.addEventListener('resize', place);
+    show();
+    node.querySelector('.tour-next').focus();
+  }
+
+  /* Default browser. Windows only lets the user pick it in Settings, so we
+     open that page and re-check when they come back to the window. */
+  async function refreshDefaultBrowser() {
+    const on = await call('default_browser_status', {}, { silent: true }) === true;
+    $('#set-default-on').classList.toggle('hidden', !on);
+    $('#set-default').classList.toggle('hidden', on);
+    return on;
+  }
+  async function makeDefaultBrowser() {
+    if (await call('make_default_browser') !== null) toast(t('Выберите Otterium в открывшемся окне Windows'));
+  }
+  async function maybeAskDefaultBrowser() {
+    if (Date.now() < store.get('ot.defaultSnooze', 0)) return;
+    if (document.querySelector('.tour, .modal-backdrop')) return;
+    if (await refreshDefaultBrowser()) return;
+    const yes = await askConfirm(
+      t('Сделать Otterium браузером по умолчанию?'), t('Сделать по умолчанию'),
+      t('Ссылки из Telegram, почты и других программ будут открываться в Otterium.'), t('Не сейчас'));
+    if (yes) makeDefaultBrowser();
+    else store.set('ot.defaultSnooze', Date.now() + 14 * 864e5);
+  }
+
+  /* Updates: each new version is offered once ("Update" or "Skip"). */
+  async function checkForUpdate(tries = 0) {
+    const info = await call('check_update', {}, { silent: true });
+    if (!info || store.get('ot.updateOffered', '') === info.version) return;
+    if (document.querySelector('.tour, .modal-backdrop')) {
+      if (tries < 20) setTimeout(() => checkForUpdate(tries + 1), 15000);
+      return;
+    }
+    store.set('ot.updateOffered', info.version);
+    const yes = await askConfirm(
+      t('Доступна новая версия Otterium {v}', { v: info.version }), t('Обновить'),
+      t('Обновление скачается и установится само, браузер перезапустится.'), t('Пропустить'));
+    if (!yes) return;
+    toast(t('Скачиваю обновление…'));
+    await call('install_update', { url: info.url });
+  }
+
+  function bindTheme() {
+    bindLanguage();
+    $('#set-default').onclick = makeDefaultBrowser;
+    window.addEventListener('focus', () => refreshDefaultBrowser());
+    refreshDefaultBrowser();
+    applyTheme(store.get('ot.theme', 'dark'));
+    applyFurry(store.get('ot.furry', false) === true);
+    bindDonate();
+    $('#set-tour').onclick = () => startTour();
+    $('#set-furry').onclick = () => store.set('ot.furry', applyFurry(!$('#set-furry').classList.contains('on')));
+    document.querySelectorAll('#set-theme button').forEach(b => {
+      b.onclick = () => store.set('ot.theme', applyTheme(b.dataset.theme));
+    });
+  }
+
+  function bindSettings() {
+    bindTheme();
+    dom.setProvider.onchange = async () => {
+      const provider = dom.setProvider.value;
+      dom.setCustomWrap.classList.toggle('hidden', provider !== 'custom');
+      const cfg = await call('update_settings', { update: { searchProvider: provider } });
+      if (cfg) state.config = cfg;
+      updateStartPlaceholder();
+    };
+    dom.setCustomSearch.onchange = async () => {
+      const cfg = await call('update_settings', { update: { customSearchUrl: dom.setCustomSearch.value.trim() } });
+      if (cfg) state.config = cfg;
+    };
+    dom.setRestore.onclick = async () => {
+      const on = !dom.setRestore.classList.contains('on');
+      dom.setRestore.classList.toggle('on', on);
+      const cfg = await call('update_settings', { update: { restoreSession: on } });
+      if (cfg) state.config = cfg;
+    };
+    dom.setClearHistory.onclick = async () => {
+      if (!(await askConfirm(t('Очистить историю посещений?'), t('Очистить'), t('Вся история посещений будет удалена с этого компьютера.')))) return;
+      await call('history_clear');
+      toast(t('История очищена'));
+    };
+    dom.setClearData.onclick = async () => {
+      if (!(await askConfirm(t('Очистить данные сайтов?'), t('Очистить'), t('Cookies и кэш будут удалены, из сайтов придётся выйти. Закладки, панели и фон останутся.')))) return;
+      // The browser's own data (bookmarks, panels, wallpaper) lives in the same
+      // profile: keep it across the wipe.
+      const keep = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('ot.')) keep[k] = localStorage.getItem(k);
+      }
+      await call('clear_browsing_data');
+      for (const [k, v] of Object.entries(keep)) { try { localStorage.setItem(k, v); } catch {} }
+      toast(t('Данные сайтов очищены'));
+    };
+    dom.setWallpaper.onclick = pickWallpaper;
+    dom.setWallpaperReset.onclick = clearWallpaper;
+    $$('.settings-nav a[data-scroll]').forEach(a => {
+      a.onclick = (e) => {
+        e.preventDefault();
+        const target = document.getElementById(a.dataset.scroll);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Find bar
+     ------------------------------------------------------------------ */
+  function openFind() {
+    state.findOpen = true;
+    dom.findbar.classList.remove('hidden');
+    dom.findInput.focus();
+    dom.findInput.select();
+    scheduleLayout();
+  }
+  function closeFind(clearSelection = true) {
+    if (!state.findOpen && dom.findbar.classList.contains('hidden')) return;
+    state.findOpen = false;
+    dom.findbar.classList.add('hidden');
+    if (clearSelection) call('eval_js', { js: 'try{window.getSelection().removeAllRanges()}catch(e){}' }, { silent: true });
+    scheduleLayout();
+  }
+  function runFind(forward = true) {
+    const query = dom.findInput.value.trim();
+    if (!query) return;
+    call('find_in_page', { query, backwards: !forward }, { silent: true });
+  }
+  function bindFind() {
+    dom.findInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); runFind(!e.shiftKey); }
+      if (e.key === 'Escape') { e.preventDefault(); closeFind(); }
+    });
+    dom.findPrev.onclick = () => runFind(false);
+    dom.findNext.onclick = () => runFind(true);
+    dom.findClose.onclick = () => closeFind();
+  }
+
+  /* ------------------------------------------------------------------
+     Add-site modal
+     ------------------------------------------------------------------ */
+  function openAddSiteModal() {
+    const tpl = $('#tmpl-add-site');
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    document.body.appendChild(node);
+    // Page views are drawn above the chrome, hide them while the modal is open.
+    call('set_overlay', { open: true }, { silent: true });
+    const close = () => { node.remove(); call('set_overlay', { open: false }, { silent: true }); };
+    node.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    node.querySelector('.modal-close').onclick = close;
+    node.onclick = (e) => { if (e.target === node) close(); };
+    const presets = node.querySelector('#preset-sites');
+    for (const p of PRESET_SITES) {
+      const b = el('button', 'preset-site');
+      b.type = 'button';
+      b.innerHTML = `<span class="preset-icon" style="background:${p.color}22;color:${p.color === '#ffffff' ? '#ddd' : p.color}">${esc(p.icon)}</span><span>${esc(p.name)}</span>`;
+      b.onclick = () => { addRailSite({ name: p.name, url: p.url, icon: p.icon, color: p.color }); close(); };
+      presets.appendChild(b);
+    }
+    node.querySelector('#custom-site-add').onclick = () => {
+      const name = node.querySelector('#custom-site-name').value.trim();
+      let url = node.querySelector('#custom-site-url').value.trim();
+      if (!url) return toast(t('Введите URL'), true);
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      addRailSite({ name: name || hostLabel(url), url, icon: faviconLetter(url), color: '#8b5cf6' });
+      close();
+    };
+  }
+  function addRailSite(site) {
+    if (state.railSites.some(s => s.url === site.url)) { toast(t('Сайт уже на панели')); return; }
+    state.railSites.push({ id: uid(), ...site });
+    store.set('ot.railSites', state.railSites);
+    renderRailSites();
+    toast(t('Добавлено на панель'));
+  }
+
+  /* ------------------------------------------------------------------
+     Bindings
+     ------------------------------------------------------------------ */
+  function bindNav() {
+    dom.newTab.onclick = newTab;
+    dom.back.onclick = () => call('go_back');
+    dom.forward.onclick = () => call('go_forward');
+    dom.reload.onclick = () => state.nav.loading ? call('stop_loading') : reloadPage();
+    dom.home.onclick = () => call('go_home');
+    dom.bookmarkBtn.onclick = toggleBookmark;
+    dom.omniboxForm.onsubmit = (e) => { e.preventDefault(); navigate(); };
+    dom.omnibox.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { dom.omnibox.value = displayUrl(state.nav.url); dom.omnibox.blur(); }
+    });
+    dom.omnibox.addEventListener('focus', () => dom.omnibox.select());
+    dom.startForm.onsubmit = (e) => {
+      e.preventDefault();
+      const value = dom.startInput.value;
+      dom.startInput.value = '';
+      navigate(value);
+    };
+  }
+
+  function bindRail() {
+    dom.railToggle.onclick = () => setRailVisible(false);
+    dom.railShow.onclick = () => setRailVisible(true);
+    $$('.rail-btn[data-panel]').forEach(btn => {
+      btn.onclick = () => {
+        if (btn.dataset.panel === 'settings') { navigate('otterium://settings'); return; }
+        togglePanelDock(btn.dataset.panel);
+      };
+    });
+    dom.railAddSite.onclick = openAddSiteModal;
+    dom.dockClose.onclick = () => closeDock(true);
+    dom.dockPin.onclick = () => {
+      state.dock.pinned = !state.dock.pinned;
+      store.set('ot.dockPinned', state.dock.pinned);
+      dom.dockPin.classList.toggle('active', state.dock.pinned);
+    };
+  }
+
+  function cycleTab(dir) {
+    if (!state.tabs.length) return;
+    const index = state.tabs.findIndex(t => t.id === state.activeId);
+    const next = state.tabs[(index + dir + state.tabs.length) % state.tabs.length];
+    if (next) call('select_tab', { id: next.id });
+  }
+  /* Ctrl+1..8 select that tab, Ctrl+9 the last one (as in Firefox). */
+  function selectTabNumber(n) {
+    const tab = n >= 9 ? state.tabs[state.tabs.length - 1] : state.tabs[n - 1];
+    if (tab) call('select_tab', { id: tab.id });
+  }
+  function closeActiveTab() { if (state.activeId) call('close_tab', { id: state.activeId }); }
+  function focusOmnibox() { dom.omnibox.focus(); dom.omnibox.select(); }
+
+  /* The same shortcuts, forwarded by the core while a page has focus. */
+  function handleShortcut(name) {
+    if (name.startsWith('tab-')) return selectTabNumber(Number(name.slice(4)));
+    switch (name) {
+      case 'new-tab': return newTab();
+      case 'reopen-tab': return call('reopen_tab');
+      case 'close-tab': return closeActiveTab();
+      case 'focus-omnibox': return focusOmnibox();
+      case 'next-tab': return cycleTab(1);
+      case 'prev-tab': return cycleTab(-1);
+      case 'find': return openFind();
+      case 'find-next': return state.findOpen ? runFind(true) : openFind();
+      case 'find-prev': return state.findOpen ? runFind(false) : openFind();
+      case 'history': return togglePanelDock('history');
+      case 'bookmarks': return togglePanelDock('bookmarks');
+      case 'bookmark': return toggleBookmark();
+      case 'settings': return navigate('otterium://settings');
+      case 'home': return call('go_home');
+    }
+  }
+
+  function bindKeyboard() {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if ($('#wallpaper-menu')) { e.preventDefault(); closeWallpaperMenu(); return; }
+        if (state.findOpen) { e.preventDefault(); closeFind(); return; }
+        if (state.dock.open && !state.dock.pinned) { e.preventDefault(); closeDock(true); return; }
+        if (document.activeElement === dom.omnibox) { dom.omnibox.value = displayUrl(state.nav.url); dom.omnibox.blur(); return; }
+        return;
+      }
+      if (e.key === 'F5') { e.preventDefault(); reloadPage(); return; }
+      if (e.key === 'F6') { e.preventDefault(); focusOmnibox(); return; }
+      if (e.key === 'F3') { e.preventDefault(); handleShortcut(e.shiftKey ? 'find-prev' : 'find-next'); return; }
+
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (!ctrl) {
+        if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); call('go_back'); }
+        if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); call('go_forward'); }
+        if (e.altKey && e.key === 'Home') { e.preventDefault(); call('go_home'); }
+        if (e.altKey && (e.code === 'KeyD')) { e.preventDefault(); focusOmnibox(); }
+        return;
+      }
+
+      // e.code keeps shortcuts working with the Russian keyboard layout.
+      const code = e.code;
+      if (code === 'KeyT') { e.preventDefault(); e.shiftKey ? call('reopen_tab') : newTab(); }
+      else if (code === 'KeyW' || e.key === 'F4') { e.preventDefault(); closeActiveTab(); }
+      else if (code === 'KeyL') { e.preventDefault(); focusOmnibox(); }
+      else if (code === 'KeyB') { e.preventDefault(); togglePanelDock('bookmarks'); }
+      else if (code === 'KeyH') { e.preventDefault(); togglePanelDock('history'); }
+      else if (code === 'KeyD') { e.preventDefault(); toggleBookmark(); }
+      else if (code === 'Comma') { e.preventDefault(); navigate('otterium://settings'); }
+      else if (code === 'KeyF') { e.preventDefault(); openFind(); }
+      else if (code === 'KeyR') { e.preventDefault(); reloadPage(); }
+      else if (code === 'KeyP') { e.preventDefault(); call('print_page'); }
+      else if (e.key === 'Tab') { e.preventDefault(); cycleTab(e.shiftKey ? -1 : 1); }
+      else if (e.key === 'PageDown') { e.preventDefault(); cycleTab(1); }
+      else if (e.key === 'PageUp') { e.preventDefault(); cycleTab(-1); }
+      else if (/^Digit[1-9]$/.test(code)) { e.preventDefault(); selectTabNumber(Number(code.slice(5))); }
+    });
+  }
+
+  function applyFullscreen(on) {
+    state.fullscreen = !!on;
+    document.body.classList.toggle('fullscreen', state.fullscreen);
+    if (state.fullscreen) { closeFind(false); }
+    applyLayoutClasses();
+  }
+
+  async function wireEvents() {
+    await listen('tabs', e => applyTabs(e.payload));
+    await listen('nav', e => applyNav(e.payload));
+    await listen('config-changed', e => {
+      state.config = e.payload;
+      updateStartPlaceholder();
+      if (!dom.settingsView.classList.contains('hidden')) renderSettingsView();
+    });
+    await listen('fullscreen-changed', e => applyFullscreen(!!e.payload));
+    await listen('focus-omnibox', () => {
+      if (state.nav.url) { dom.omnibox.focus(); dom.omnibox.select(); }
+      else { clearStartInput(); dom.startInput.focus(); }
+    });
+    await listen('menu-action', e => handleMenuAction(e.payload));
+    await listen('menu-closed', () => { menuClosedAt = Date.now(); dom.menuBtn.classList.remove('active'); });
+    await listen('shortcut', e => handleShortcut(String(e.payload || '')));
+  }
+
+  async function main() {
+    bindWindow(); bindMenu(); bindNav(); bindRail(); bindSettings(); bindFind(); bindKeyboard(); bindDockResizer(); bindWallpaper();
+    applyWallpaper(); renderSpeedDial(); renderRailSites(); applyLayoutClasses(); updateStartPlaceholder();
+    new ResizeObserver(scheduleLayout).observe(dom.chrome);
+    new ResizeObserver(scheduleLayout).observe(dom.rail);
+    new ResizeObserver(scheduleLayout).observe(dom.dock);
+    new ResizeObserver(scheduleLayout).observe(dom.dockBody);
+    window.addEventListener('resize', scheduleLayout);
+    reportLayout();
+
+    await wireEvents();
+    const data = await call('init');
+    if (!data) { toast(t('Не удалось запустить Otterium'), true); return; }
+    state.config = data.config;
+    state.version = data.version;
+    applyTabs({ tabs: data.tabs, activeId: data.activeId });
+    applyNav(data.nav);
+    updateStartPlaceholder();
+    if (!data.nav?.url) { clearStartInput(); dom.startInput.focus(); }
+    if (!store.get('ot.tourDone', false)) setTimeout(startTour, 600);
+    else setTimeout(maybeAskDefaultBrowser, 1500);
+    setTimeout(checkForUpdate, 5000);
+  }
+
+  document.addEventListener('DOMContentLoaded', main);
+})();

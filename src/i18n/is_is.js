@@ -1,0 +1,21 @@
+OT_I18N.lang('is_is', [
+"Loka", "Hætta við", "Bæta við", "Eyða", "Vista", "Hreinsa", "Endurstilla", "Velja", "Hleður…", "Bókamerki",
+"Ferill", "Stillingar", "Spjald", "Fela hliðarstiku", "Sýna hliðarstiku", "Festir vefir", "Bæta við vef", "Festa", "Endurhlaða", "Opna í flipa",
+"Flipar", "Nýr flipi", "Lágmarka", "Hámarka", "Til baka", "Áfram", "Stöðva", "Heim", "Sláðu inn slóð eða leit", "Slóðastika",
+"Bæta í bókamerki", "Fjarlægja úr bókamerkjum", "Opna valmynd", "Valmynd", "Finna á síðu", "Fyrra", "Næsta", "Netið þitt. Hratt, hljóðlátt, án aðgangs.", "Leita með Google eða slá inn slóð", "Leita með Yandex eða slá inn slóð",
+"Leita með DuckDuckGo eða slá inn slóð", "Leita eða slá inn slóð", "Leita", "Flýtiaðgangur", "Bakgrunnur: breyta eða endurstilla", "Sérsníða bakgrunn", "Breyta bakgrunni…", "Endurheimta sjálfgefið", "án aðgangs og skráningar", "Almennt",
+"Persónuvernd", "Útlit", "Um vafrann", "Endurheimta lotu", "Opna flipana sem voru opnir þegar vafranum var lokað", "Heimasíða", "Nýr flipi með leit, veggfóðri og flýtiaðgangi", "Leitarvél", "Yandex", "Eigin slóð",
+"Eigin leitarslóð", "Vafraferill", "Geymdur aðeins á þessari tölvu", "Gögn vefja", "Vafrakökur, skyndiminni og staðbundin geymsla WebView2", "Fjarmælingar og samstilling", "Otterium sendir engar tölfræðiupplýsingar og þarf ekki aðgang", "Óvirkt", "Bakgrunnur nýs flipa", "Mynd, GIF eða MP4. Skráin verður eftir á tölvunni.",
+"Þema", "Útlit alls vafrans", "Furry-hamur", "Tveir furry yfir bakgrunni nýs flipa, ólíkir fyrir dökkt og ljóst þema", "Tungumál", "Tungumál viðmóts", "Útgáfa", "Léttur vafri byggður á Tauri v2 og WebView2 kerfisins. Enginn aðgangur, skráning eða samstilling. Ferillinn er geymdur staðbundið.", "Vél", "Kerfi",
+"Aðgangar", "Ekki notaðir", "Auglýsingar og fjarmælingar", "Engar", "Bæta á hliðarstiku", "eða eigin slóð", "Nafn", "Slóð", "Vefurinn minn", "Nafn (birtist undir tákninu)",
+"Til dæmis YouTube", "Tengill", "Breyta vef", "Þagga flipa", "Kveikja á hljóði", "Loka flipa", "Fjarlægt úr bókamerkjum", "Bætt í bókamerki", "Fjarlægja „{name}“ af hliðarstikunni?", "Vista núverandi síðu",
+"Engin síða til að vista", "Þegar í bókamerkjum", "Vistað", "Engin bókamerki enn", "Nýlegar heimsóknir", "Ferillinn er tómur", "Eyða þessari færslu úr ferlinum?", "Hægrismelltu til að breyta", "Sláðu inn slóð vefs, t.d. youtube.com", "Þessi vefur er þegar í flýtiaðgangi",
+"Bakgrunnur endurstilltur", "Skráin er stærri en 12 MB — veldu minni", "Bakgrunnur uppfærður", "Bakgrunnur notaður en geymist ekki eftir endurræsingu", "Ekki tókst að lesa skrána", "Hreinsa vafraferil?", "Allur vafraferillinn verður fjarlægður af þessari tölvu.", "Ferill hreinsaður", "Hreinsa gögn vefja?", "Vafrakökum og skyndiminni verður eytt og þú skráist út af vefjum. Bókamerki, hliðarstika og bakgrunnur haldast.",
+"Gögn vefja hreinsuð", "Sláðu inn slóð", "Vefurinn er þegar á hliðarstikunni", "Bætt á hliðarstiku", "Ekki tókst að ræsa Otterium", "Opna aftur lokaðan flipa", "Prenta", "Um Otterium", "Hætta", "Hliðarstika",
+"Leita að tungumáli", "Ekkert fannst", "Styddu okkur", "Styddu Otterium á DonationAlerts", "Velkomin í Otterium!", "Hæ! Ég er oturinn sem leiðsegir. Ég sýni þér hvað er hvar — það tekur hálfa mínútu.", "Byrja", "Sleppa", "Næsta", "Lokið",
+"Flipar og slóðastika", "Sláðu inn slóð eða leit — Otterium veit hvað á að opna. Ctrl+T opnar nýjan flipa.", "Bókamerki, ferill og vefirnir þínir — Telegram, WhatsApp, Discord — opnast til hliðar án þess að hylja síðuna.", "Smelltu á „Bæta við“ til að setja uppáhaldsvefi á nýja flipann. Hægrismelltu til að breyta.", "Valmynd og stillingar", "Allt annað er undir „…“: þema, tungumál, bakgrunnur, furry-hamur og hreinsun gagna.", "Allt klárt!", "Góða vöfrun. Þú getur farið í kynninguna aftur í stillingum.", "Kynning", "Stutt kynning á vafranum",
+"Sýna", "{n} af {total}",
+"Höfundar", "Forritari", "Styrktaraðili",
+"Sjálfgefinn vafri", "Opna tengla úr öðrum forritum í Otterium", "Gera sjálfgefið", "Otterium er sjálfgefni vafrinn þinn", "Gera Otterium að sjálfgefnum vafra?", "Tenglar úr Telegram, tölvupósti og öðrum forritum opnast í Otterium.", "Ekki núna", "Veldu Otterium í Windows-glugganum sem opnast",
+"Ný útgáfa af Otterium {v} er komin", "Uppfærslan sækist og setur sig upp sjálf, síðan endurræsist vafrinn.", "Sæki uppfærslu…"
+]);

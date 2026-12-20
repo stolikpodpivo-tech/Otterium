@@ -1,0 +1,21 @@
+OT_I18N.lang('az_az', [
+"Bağla", "Ləğv et", "Əlavə et", "Sil", "Saxla", "Təmizlə", "Sıfırla", "Seç", "Yüklənir…", "Əlfəcinlər",
+"Tarixçə", "Ayarlar", "Panel", "Yan paneli gizlət", "Yan paneli göstər", "Bərkidilmiş saytlar", "Sayt əlavə et", "Bərkit", "Yenilə", "Vərəqdə aç",
+"Vərəqlər", "Yeni vərəq", "Kiçilt", "Böyüt", "Geri", "İrəli", "Dayandır", "Ana səhifə", "Ünvan və ya axtarış yazın", "Ünvan sətri",
+"Əlfəcinlərə əlavə et", "Əlfəcinlərdən sil", "Menyunu aç", "Menyu", "Səhifədə axtar", "Əvvəlki", "Növbəti", "Sənin internetin. Sürətli, sakit, hesabsız.", "Google ilə axtar və ya ünvan yaz", "Yandex ilə axtar və ya ünvan yaz",
+"DuckDuckGo ilə axtar və ya ünvan yaz", "Axtar və ya ünvan yaz", "Axtar", "Sürətli giriş", "Fon: dəyiş və ya sıfırla", "Fonu tənzimlə", "Fonu dəyiş…", "Standarta qaytar", "hesabsız və qeydiyyatsız", "Ümumi",
+"Məxfilik", "Görünüş", "Brauzer haqqında", "Sessiyanı bərpa et", "Brauzer bağlananda açıq olan vərəqləri aç", "Ana səhifə", "Axtarış, divar kağızı və sürətli girişli yeni vərəq", "Axtarış sistemi", "Yandex", "Öz URL",
+"Öz axtarış URL-i", "Baxış tarixçəsi", "Yalnız bu kompüterdə saxlanılır", "Sayt məlumatları", "Cookie, keş və WebView2 yerli yaddaşı", "Telemetriya və sinxronizasiya", "Otterium statistika göndərmir və hesab tələb etmir", "Söndürülüb", "Yeni vərəqin fonu", "Şəkil, GIF və ya MP4. Fayl kompüterdə qalır.",
+"Mövzu", "Bütün brauzerin görünüşü", "Furry rejimi", "Yeni vərəq fonunun üstündə iki furry, tünd və açıq mövzu üçün fərqli", "Dil", "Brauzer interfeysinin dili", "Versiya", "Tauri v2 və sistem WebView2 əsasında yüngül brauzer. Hesab, qeydiyyat və sinxronizasiya yoxdur. Tarixçə yerli saxlanılır.", "Mühərrik", "Platforma",
+"Hesablar", "İstifadə olunmur", "Reklam və telemetriya", "Yoxdur", "Yan panelə əlavə et", "və ya öz URL", "Ad", "Ünvan", "Mənim saytım", "Ad (ikonun altında olacaq)",
+"Məsələn, YouTube", "Keçid", "Saytı redaktə et", "Vərəqin səsini kəs", "Səsi aç", "Vərəqi bağla", "Əlfəcinlərdən silindi", "Əlfəcinlərə əlavə olundu", "«{name}» yan paneldən silinsin?", "Cari səhifəni saxla",
+"Saxlamaq üçün səhifə yoxdur", "Artıq əlfəcinlərdədir", "Saxlanılanlar", "Hələ əlfəcin yoxdur", "Son ziyarətlər", "Tarixçə boşdur", "Bu qeyd tarixçədən silinsin?", "Redaktə üçün sağ klik", "Sayt ünvanını yazın, məs. youtube.com", "Bu sayt artıq sürətli girişdədir",
+"Fon sıfırlandı", "Fayl 12 MB-dan böyükdür — kiçiyini seçin", "Fon yeniləndi", "Fon tətbiq olundu, amma yenidən başladanda qalmayacaq", "Faylı oxumaq olmadı", "Baxış tarixçəsi təmizlənsin?", "Bütün baxış tarixçəsi bu kompüterdən silinəcək.", "Tarixçə təmizləndi", "Sayt məlumatları təmizlənsin?", "Cookie və keş silinəcək, saytlardan çıxacaqsınız. Əlfəcinlər, panel və fon qalacaq.",
+"Sayt məlumatları təmizləndi", "URL yazın", "Sayt artıq paneldədir", "Panelə əlavə olundu", "Otterium-u başlatmaq olmadı", "Bağlanan vərəqi yenidən aç", "Çap et", "Otterium haqqında", "Çıxış", "Yan panel",
+"Dil axtar", "Heç nə tapılmadı", "Bizi dəstəkləyin", "Otterium-u DonationAlerts-də dəstəklə", "Otterium-a xoş gəlmisiniz!", "Salam! Mən bələdçi su samuruyam. Nəyin harada olduğunu göstərim — yarım dəqiqə çəkər.", "Başla", "Keç", "İrəli", "Hazır",
+"Vərəqlər və ünvan sətri", "Ünvan və ya sorğu yaz — Otterium nəyi açacağını özü bilir. Ctrl+T yeni vərəq açır.", "Əlfəcinlər, tarixçə və saytların — Telegram, WhatsApp, Discord — yandan açılır və səhifəni örtmür.", "Sevimli saytları yeni vərəqə çıxarmaq üçün «Əlavə et» düyməsini bas. Sağ klik — redaktə.", "Menyu və ayarlar", "Qalan hər şey «…» altındadır: mövzu, dil, fon, furry rejimi və məlumatların təmizlənməsi.", "Hər şey hazırdır!", "Xoş gəzintilər. Turu ayarlarda yenidən keçmək olar.", "Tur", "Brauzerdə qısa tur",
+"Göstər", "{n} / {total}",
+"Yaradıcılar", "Tərtibatçı", "Sponsor",
+"Defolt brauzer", "Digər proqramlardakı linkləri Otterium-da aç", "Defolt et", "Otterium defolt brauzerinizdir", "Otterium defolt brauzer edilsin?", "Telegram, poçt və digər proqramlardakı linklər Otterium-da açılacaq.", "İndi yox", "Açılan Windows pəncərəsində Otterium-u seçin",
+"Otterium-un yeni versiyası {v} mövcuddur", "Yeniləmə özü yüklənib quraşdırılacaq, brauzer yenidən başlayacaq.", "Yeniləmə yüklənir…"
+]);

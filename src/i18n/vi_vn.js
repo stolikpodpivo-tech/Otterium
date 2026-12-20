@@ -1,0 +1,21 @@
+OT_I18N.lang('vi_vn', [
+"Đóng", "Hủy", "Thêm", "Xóa", "Lưu", "Xóa sạch", "Đặt lại", "Chọn", "Đang tải…", "Dấu trang",
+"Lịch sử", "Cài đặt", "Bảng", "Ẩn thanh bên", "Hiện thanh bên", "Trang đã ghim", "Thêm trang", "Ghim", "Tải lại", "Mở trong thẻ",
+"Thẻ", "Thẻ mới", "Thu nhỏ", "Phóng to", "Quay lại", "Tiến tới", "Dừng", "Trang chủ", "Nhập địa chỉ hoặc từ khóa", "Thanh địa chỉ",
+"Thêm vào dấu trang", "Xóa khỏi dấu trang", "Mở menu", "Menu", "Tìm trong trang", "Trước", "Tiếp", "Internet của bạn. Nhanh, yên tĩnh, không cần tài khoản.", "Tìm với Google hoặc nhập địa chỉ", "Tìm với Yandex hoặc nhập địa chỉ",
+"Tìm với DuckDuckGo hoặc nhập địa chỉ", "Tìm hoặc nhập địa chỉ", "Tìm kiếm", "Truy cập nhanh", "Nền: đổi hoặc đặt lại", "Tùy chỉnh nền", "Đổi nền…", "Khôi phục mặc định", "không tài khoản, không đăng ký", "Chung",
+"Quyền riêng tư", "Giao diện", "Giới thiệu trình duyệt", "Khôi phục phiên", "Mở lại các thẻ đang mở khi đóng trình duyệt", "Trang chủ", "Thẻ mới có tìm kiếm, hình nền và truy cập nhanh", "Công cụ tìm kiếm", "Yandex", "URL tùy chỉnh",
+"URL tìm kiếm tùy chỉnh", "Lịch sử duyệt web", "Chỉ lưu trên máy tính này", "Dữ liệu trang web", "Cookie, bộ nhớ đệm và bộ nhớ cục bộ WebView2", "Đo từ xa và đồng bộ", "Otterium không gửi thống kê và không cần tài khoản", "Tắt", "Nền thẻ mới", "Ảnh, GIF hoặc MP4. Tệp ở lại trên máy.",
+"Chủ đề", "Giao diện của cả trình duyệt", "Chế độ furry", "Hai nhân vật furry trên nền thẻ mới, khác nhau cho chủ đề tối và sáng", "Ngôn ngữ", "Ngôn ngữ giao diện trình duyệt", "Phiên bản", "Trình duyệt nhẹ dựa trên Tauri v2 và WebView2 của hệ thống. Không tài khoản, đăng ký hay đồng bộ. Lịch sử lưu cục bộ.", "Bộ máy", "Nền tảng",
+"Tài khoản", "Không dùng", "Quảng cáo và đo từ xa", "Không", "Thêm vào thanh bên", "hoặc URL tùy chỉnh", "Tên", "Địa chỉ", "Trang của tôi", "Tên (hiện dưới biểu tượng)",
+"Ví dụ: YouTube", "Liên kết", "Sửa trang", "Tắt tiếng thẻ", "Bật tiếng", "Đóng thẻ", "Đã xóa khỏi dấu trang", "Đã thêm vào dấu trang", "Xóa “{name}” khỏi thanh bên?", "Lưu trang hiện tại",
+"Không có trang để đánh dấu", "Đã có trong dấu trang", "Đã lưu", "Chưa có dấu trang", "Truy cập gần đây", "Lịch sử trống", "Xóa mục này khỏi lịch sử?", "Nhấp chuột phải để sửa", "Nhập địa chỉ trang, ví dụ youtube.com", "Trang này đã có trong truy cập nhanh",
+"Đã đặt lại nền", "Tệp lớn hơn 12 MB, hãy chọn tệp nhỏ hơn", "Đã cập nhật nền", "Đã áp dụng nền nhưng sẽ không giữ lại sau khi khởi động lại", "Không đọc được tệp", "Xóa lịch sử duyệt web?", "Toàn bộ lịch sử sẽ bị xóa khỏi máy tính này.", "Đã xóa lịch sử", "Xóa dữ liệu trang web?", "Cookie và bộ nhớ đệm sẽ bị xóa, bạn sẽ bị đăng xuất khỏi các trang. Dấu trang, thanh bên và nền vẫn giữ nguyên.",
+"Đã xóa dữ liệu trang web", "Nhập URL", "Trang đã có trên thanh bên", "Đã thêm vào thanh bên", "Không khởi động được Otterium", "Mở lại thẻ đã đóng", "In", "Giới thiệu Otterium", "Thoát", "Thanh bên",
+"Tìm ngôn ngữ", "Không tìm thấy", "Ủng hộ chúng tôi", "Ủng hộ Otterium trên DonationAlerts", "Chào mừng đến với Otterium!", "Chào bạn! Mình là rái cá hướng dẫn. Mình sẽ chỉ bạn mọi thứ — chỉ mất nửa phút.", "Bắt đầu", "Bỏ qua", "Tiếp", "Xong",
+"Thẻ và thanh địa chỉ", "Gõ địa chỉ hoặc từ khóa — Otterium tự biết cần mở gì. Ctrl+T mở thẻ mới.", "Dấu trang, lịch sử và các trang của bạn — Telegram, WhatsApp, Discord — mở ở bên cạnh, không che trang.", "Bấm “Thêm” để đưa trang yêu thích lên thẻ mới. Nhấp chuột phải để sửa.", "Menu và cài đặt", "Mọi thứ khác nằm trong “…”: chủ đề, ngôn ngữ, nền, chế độ furry và xóa dữ liệu.", "Mọi thứ đã sẵn sàng!", "Lướt web vui vẻ. Bạn có thể xem lại hướng dẫn trong cài đặt.", "Hướng dẫn", "Tham quan nhanh trình duyệt",
+"Hiển thị", "{n}/{total}",
+"Người tạo", "Nhà phát triển", "Nhà tài trợ",
+"Trình duyệt mặc định", "Mở liên kết từ ứng dụng khác trong Otterium", "Đặt làm mặc định", "Otterium là trình duyệt mặc định của bạn", "Đặt Otterium làm trình duyệt mặc định?", "Liên kết từ Telegram, email và các ứng dụng khác sẽ mở trong Otterium.", "Để sau", "Chọn Otterium trong cửa sổ Windows vừa mở",
+"Đã có Otterium phiên bản mới {v}", "Bản cập nhật sẽ tự tải về và cài đặt, sau đó trình duyệt khởi động lại.", "Đang tải bản cập nhật…"
+]);

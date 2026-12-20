@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Otterium</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="bar">
+    <form id="addr-form" class="addr" autocomplete="off">
+      <img class="lock" src="assets/otter.png" alt="" width="24" height="24">
+      <input id="addr" type="text" inputmode="url" placeholder="Адрес или поиск" spellcheck="false">
+      <button id="stop" class="ghost" type="button" aria-label="Обновить">⟳</button>
+    </form>
+  </header>
+
+  <main id="view">
+    <section id="home" class="home">
+      <div class="hero">
+        <img class="logo" src="assets/otter.png" alt="Otterium" width="72" height="72">
+        <h1>Otterium</h1>
+        <p>Быстрый и приватный браузер. Введи адрес или запрос сверху.</p>
+      </div>
+      <div class="quick" id="quick"></div>
+      <p class="note">Некоторые сайты (например, Google, YouTube) запрещают открываться внутри других приложений. Для них используй обычный браузер.</p>
+    </section>
+    <iframe id="frame" class="frame" hidden referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div id="load" class="load" hidden></div>
+  </main>
+
+  <nav class="nav">
+    <button id="back" type="button" aria-label="Назад">‹</button>
+    <button id="forward" type="button" aria-label="Вперёд">›</button>
+    <button id="home-btn" type="button" aria-label="Главная">⌂</button>
+    <button id="tabs-btn" type="button" aria-label="Вкладки"><span id="tab-count">1</span></button>
+    <button id="new-btn" type="button" aria-label="Новая вкладка">+</button>
+  </nav>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <strong>Вкладки</strong>
+        <button id="sheet-close" class="ghost" type="button">Готово</button>
+      </div>
+      <ul id="tab-list"></ul>
+      <button id="tab-new" class="primary" type="button">Новая вкладка</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
