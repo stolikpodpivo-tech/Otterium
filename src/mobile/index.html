@@ -7,44 +7,69 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header class="bar">
-    <form id="addr-form" class="addr" autocomplete="off">
-      <img class="lock" src="assets/otter.png" alt="" width="24" height="24">
-      <input id="addr" type="text" inputmode="url" placeholder="Адрес или поиск" spellcheck="false">
-      <button id="stop" class="ghost" type="button" aria-label="Обновить">⟳</button>
-    </form>
+  <header class="top" id="top" hidden>
+    <div class="pill">
+      <img src="assets/otter.png" alt="" width="20" height="20">
+      <span id="addr-text" class="addr-text"></span>
+      <button id="reload" class="icon" type="button" aria-label="Обновить">⟳</button>
+    </div>
   </header>
 
-  <main id="view">
+  <main>
     <section id="home" class="home">
       <div class="hero">
-        <img class="logo" src="assets/otter.png" alt="Otterium" width="72" height="72">
+        <img id="logo" src="assets/otter.png" alt="Otterium" width="84" height="84">
         <h1>Otterium</h1>
-        <p>Быстрый и приватный браузер. Введи адрес или запрос сверху.</p>
+        <p id="tagline">Быстрый и приватный браузер</p>
       </div>
-      <div class="quick" id="quick"></div>
-      <p class="note">Некоторые сайты (например, Google, YouTube) запрещают открываться внутри других приложений. Для них используй обычный браузер.</p>
+      <div class="tiles" id="tiles"></div>
     </section>
-    <iframe id="frame" class="frame" hidden referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <iframe id="frame" class="frame" hidden></iframe>
     <div id="load" class="load" hidden></div>
   </main>
+
+  <form id="search" class="search" autocomplete="off">
+    <input id="addr" type="text" inputmode="url" placeholder="Поиск или адрес" spellcheck="false">
+  </form>
 
   <nav class="nav">
     <button id="back" type="button" aria-label="Назад">‹</button>
     <button id="forward" type="button" aria-label="Вперёд">›</button>
     <button id="home-btn" type="button" aria-label="Главная">⌂</button>
     <button id="tabs-btn" type="button" aria-label="Вкладки"><span id="tab-count">1</span></button>
-    <button id="new-btn" type="button" aria-label="Новая вкладка">+</button>
+    <button id="menu-btn" type="button" aria-label="Меню">☰</button>
   </nav>
 
   <div id="sheet" class="sheet" hidden>
     <div class="sheet-body">
       <div class="sheet-head">
-        <strong>Вкладки</strong>
-        <button id="sheet-close" class="ghost" type="button">Готово</button>
+        <strong id="sheet-title">Вкладки</strong>
+        <button id="sheet-close" class="ghost" type="button">✕</button>
       </div>
       <ul id="tab-list"></ul>
-      <button id="tab-new" class="primary" type="button">Новая вкладка</button>
+      <button id="tab-new" class="primary" type="button">+ Новая вкладка</button>
+    </div>
+  </div>
+
+  <div id="menu" class="sheet" hidden>
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <strong id="menu-title">Меню</strong>
+        <button id="menu-close" class="ghost" type="button">✕</button>
+      </div>
+      <div class="row"><span id="l-theme">Тема</span>
+        <div class="seg"><button type="button" data-theme="dark">Тёмная</button><button type="button" data-theme="light">Светлая</button></div>
+      </div>
+      <div class="row"><span id="l-lang">Язык</span>
+        <div class="seg"><button type="button" data-lang="ru">Русский</button><button type="button" data-lang="en">English</button></div>
+      </div>
+      <div class="row"><span id="l-furry">Furry-режим</span><button id="furry" class="toggle" type="button" aria-pressed="false"><i></i></button></div>
+      <button id="support" class="primary" type="button">Поддержать Otterium</button>
+      <div class="about">
+        <p id="a-version">Версия 0.1.1</p>
+        <p><span id="a-dev">Разработчик</span>: Silentium</p>
+        <p><span id="a-sponsor">Спонсор</span>: Ken</p>
+      </div>
     </div>
   </div>
 
