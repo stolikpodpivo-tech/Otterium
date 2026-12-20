@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Otterium — лёгкий и приватный браузер</title>
+  <meta name="description" content="Otterium — быстрый браузер для Windows. Без аккаунтов и телеметрии, со спящими вкладками, боковой панелью для мессенджеров и интерфейсом на 55 языках.">
+  <meta name="theme-color" content="#0e0918">
+  <meta property="og:title" content="Otterium — лёгкий и приватный браузер">
+  <meta property="og:description" content="Быстрый браузер для Windows. Без аккаунтов, без телеметрии, с выдрой.">
+  <meta property="og:image" content="assets/og.png">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply the saved theme before the first paint.
+    try { var t = localStorage.getItem('site-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- Preloader -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader-logo"><img src="assets/logo.png" alt=""></div>
+    <div class="loader-name">Otterium</div>
+    <div class="loader-bar"><span id="loader-bar"></span></div>
+  </div>
+
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
+
+  <div class="bg" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="grid"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="header" id="header">
+    <div class="container header-inner">
+      <a href="#top" class="logo">
+        <img src="assets/logo.png" alt="" width="34" height="34">
+        <span>Otter<b>ium</b></span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#features">Возможности</a>
+        <a href="#screens">Скриншоты</a>
+        <a href="#download">Скачать</a>
+        <a href="#support">Поддержать</a>
+        <a href="https://github.com/stolikpodpivo-tech/Otterium" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="header-actions">
+        <button class="theme-toggle" id="theme-toggle" aria-label="Сменить тему" title="Сменить тему">
+          <svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+        </button>
+        <a href="#download" class="btn btn-primary btn-sm">Скачать</a>
+        <button class="burger" id="burger" aria-label="Меню"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="hero-text">
+        <div class="pill reveal"><span class="dot"></span> Бесплатно · Без аккаунтов · Windows</div>
+        <h1 class="reveal">Браузер, который <span class="grad">не съедает</span> твою память</h1>
+        <p class="lead reveal">Otterium — лёгкий браузер на системном WebView2. Спящие вкладки, мессенджеры сбоку, никакой рекламы и телеметрии. История остаётся только у тебя.</p>
+        <div class="hero-actions reveal">
+          <a href="#download" class="btn btn-primary btn-lg">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+            Скачать для Windows
+          </a>
+          <a href="#features" class="btn btn-ghost btn-lg">Узнать больше</a>
+        </div>
+        <div class="hero-meta reveal">
+          <span><b>v0.1.0</b> · установщик 3 МБ</span>
+          <span>Windows 10 / 11 · x64</span>
+        </div>
+      </div>
+
+      <div class="hero-visual reveal">
+        <div class="window tilt" id="tilt">
+          <div class="window-bar">
+            <i></i><i></i><i></i>
+            <span>Otterium — Новая вкладка</span>
+          </div>
+          <div class="window-body">
+            <img class="shot shot-dark" src="assets/shot-dark.webp" alt="Новая вкладка Otterium в тёмной теме" width="1294" height="847">
+            <img class="shot shot-light" src="assets/shot-light.webp" alt="Новая вкладка Otterium в светлой теме" width="1294" height="847">
+          </div>
+        </div>
+        <div class="chip chip-1"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/></svg> Спящие вкладки</div>
+        <div class="chip chip-2"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg> 0 трекеров</div>
+        <img class="otter-float" src="assets/logo.png" alt="" width="96" height="96">
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section container" id="features">
+      <div class="section-head reveal">
+        <span class="eyebrow">Возможности</span>
+        <h2>Всё нужное. <span class="grad">Ничего лишнего.</span></h2>
+        <p>Otterium делает то, что должен делать браузер, и не мешает тебе.</p>
+      </div>
+      <div class="features">
+        <article class="card reveal">
+          <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg></div>
+          <h3>Спящие вкладки</h3>
+          <p>Неактивные вкладки засыпают и отдают память. Возвращаешься — страница просыпается там же, где была.</p>
+        </article>
+        <article class="card reveal">
+          <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></div>
+          <h3>Приватность по умолчанию</h3>
+          <p>Ни аккаунтов, ни синхронизации, ни телеметрии. История и закладки хранятся только на твоём компьютере.</p>
+        </article>
+        <article class="card reveal">
+          <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></div>
+          <h3>Мессенджеры сбоку</h3>
+          <p>Telegram, WhatsApp, Discord и любые твои сайты открываются в боковой панели и не закрывают страницу.</p>
+        </article>
+        <article class="card reveal">
+          <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg></div>
+          <h3>55 языков</h3>
+          <p>Интерфейс сам подстраивается под язык Windows. Нужен другой — найди его поиском в настройках.</p>
+        </article>
+        <article class="card reveal">
+          <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 6 6 0 0 1-9-9z"/></svg></div>
+          <h3>Темы и фурри-мод</h3>
+          <p>Otterium Dark и Otterium Light, свои обои на новой вкладке — картинка, GIF или видео. И фурри-мод для своих.</p>
+        </article>
+        <article class="card reveal">
+          <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+          <h3>Быстрый доступ</h3>
+          <p>Добавь любимые сайты на новую вкладку — с иконками и своими названиями. Без навязанных плиток.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="section container">
+      <div class="stats reveal">
+        <div class="stat"><b data-count="3">0</b><small>МБ</small><span>весит установщик</span></div>
+        <div class="stat"><b data-count="55">0</b><span>языков интерфейса</span></div>
+        <div class="stat"><b data-count="4">0</b><span>живых вкладки, остальные спят</span></div>
+        <div class="stat"><b data-count="0">0</b><span>трекеров и аккаунтов</span></div>
+      </div>
+    </section>
+
+    <!-- Screens -->
+    <section class="section container" id="screens">
+      <div class="section-head reveal">
+        <span class="eyebrow">Скриншоты</span>
+        <h2>Посмотри, <span class="grad">как это выглядит</span></h2>
+        <p>Настоящие скриншоты Otterium, без фотошопа.</p>
+      </div>
+      <div class="tabs reveal" role="tablist">
+        <button class="tab active" data-shot="shot-dark">Тёмная тема</button>
+        <button class="tab" data-shot="shot-light">Светлая тема</button>
+        <button class="tab" data-shot="shot-furry-light">Фурри-мод</button>
+        <button class="tab" data-shot="shot-menu">Меню</button>
+        <button class="tab" data-shot="shot-languages">Языки</button>
+        <button class="tab" data-shot="shot-settings">Настройки</button>
+      </div>
+      <div class="gallery reveal">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span id="gallery-title">Тёмная тема</span></div>
+          <div class="window-body"><img id="gallery-img" src="assets/shot-dark.webp" alt="Скриншот Otterium" width="1294" height="847" loading="lazy"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="section container" id="download">
+      <div class="download reveal">
+        <div class="download-text">
+          <span class="eyebrow">Скачать</span>
+          <h2>Начни за <span class="grad">одну минуту</span></h2>
+          <p>Установка без прав администратора. Профиль, закладки и история остаются у тебя на компьютере.</p>
+          <ol class="steps">
+            <li><b>Скачай установщик</b><span>Otterium_0.1.0_x64-setup.exe, 3 МБ</span></li>
+            <li><b>Запусти и нажми «Установить»</b><span>Можно выбрать язык и папку в «Пуске»</span></li>
+            <li><b>Готово</b><span>Выдра проведёт короткий тур по браузеру</span></li>
+          </ol>
+        </div>
+        <div class="os-cards">
+          <a class="os-card active" id="dl-windows" href="https://github.com/stolikpodpivo-tech/Otterium/releases/download/v0.1.0/Otterium_0.1.0_x64-setup.exe">
+            <div class="os-icon"><svg viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></svg></div>
+            <div class="os-info"><h4>Windows</h4><p>10 / 11 · x64 · .exe</p></div>
+            <span class="os-btn">Скачать</span>
+          </a>
+          <div class="os-card soon">
+            <div class="os-icon"><svg viewBox="0 0 24 24"><path d="M16.5 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.3-.9-2.3-3.4zM14.1 5.1c.7-.8 1.1-1.9 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg></div>
+            <div class="os-info"><h4>macOS</h4><p>Пока нет</p></div>
+          </div>
+          <div class="os-card soon">
+            <div class="os-icon"><svg viewBox="0 0 24 24"><path d="M12 2c-2.2 0-3.5 1.9-3.5 4.6 0 1.7-.6 2.6-1.6 4C5.5 12.4 4 14.6 4 17c0 1 .3 1.8.8 2.4-.5.3-.8.8-.8 1.3C4 21.6 5 22 6.5 22c1.2 0 2.3-.5 3-1h5c.7.5 1.8 1 3 1 1.5 0 2.5-.4 2.5-1.3 0-.5-.3-1-.8-1.3.5-.6.8-1.4.8-2.4 0-2.4-1.5-4.6-2.9-6.4-1-1.4-1.6-2.3-1.6-4C15.5 3.9 14.2 2 12 2z"/></svg></div>
+            <div class="os-info"><h4>Linux</h4><p>Пока нет</p></div>
+          </div>
+          <p class="os-note">Нужен WebView2 — в Windows 11 он уже есть, в Windows 10 обычно тоже. Если нет, установщик предложит его поставить.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Support -->
+    <section class="section container" id="support">
+      <div class="support reveal">
+        <img src="assets/logo.png" alt="" width="88" height="88">
+        <div>
+          <h2>Нравится Otterium?</h2>
+          <p>Браузер делается на энтузиазме. Если хочешь, чтобы выдра жила и росла — поддержи разработку.</p>
+        </div>
+        <a class="btn btn-primary btn-lg" href="https://www.donationalerts.com/r/vidrochkaezz" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+          Поддержать на DonationAlerts
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a href="#top" class="logo"><img src="assets/logo.png" alt="" width="30" height="30"><span>Otter<b>ium</b></span></a>
+        <p>Лёгкий и приватный браузер с выдрой.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Браузер</h5>
+        <a href="#features">Возможности</a>
+        <a href="#screens">Скриншоты</a>
+        <a href="#download">Скачать</a>
+      </div>
+      <div class="footer-col">
+        <h5>Создатели</h5>
+        <span>Разработчик — <b>Silentium</b></span>
+        <span>Спонсор — <b>Ken</b></span>
+      </div>
+      <div class="footer-col">
+        <h5>Проект</h5>
+        <a href="https://www.donationalerts.com/r/vidrochkaezz" target="_blank" rel="noopener">Поддержать</a>
+        <a href="https://github.com/stolikpodpivo-tech/Otterium" target="_blank" rel="noopener">GitHub</a>
+        <span>Лицензия MIT</span>
+      </div>
+    </div>
+    <div class="container footer-bottom">© 2026 Silentium · Otterium v0.1.0</div>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>
