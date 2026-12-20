@@ -45,6 +45,8 @@ struct Server {
     uri: String,
     /// Subscription it came from.
     sub: Option<String>,
+    /// Two-letter country code (lowercase); empty when it could not be found.
+    country: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -345,6 +347,252 @@ fn config(server: &Server, port: u16, direct_ru: bool) -> Option<Value> {
     }))
 }
 
+/// The always-on local proxy with the VPN off: everything goes direct.
+fn direct_config(port: u16) -> Value {
+    json!({
+        "log": { "loglevel": "warning" },
+        "inbounds": [{ "tag": "in", "listen": "127.0.0.1", "port": port, "protocol": "socks",
+            "settings": { "udp": true, "auth": "noauth" } }],
+        "outbounds": [{ "protocol": "freedom", "tag": "direct" }],
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Server countries
+// ---------------------------------------------------------------------------
+
+/// Countries that have a flag picture in the browser.
+const COUNTRIES: &str = "ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et eu fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um un us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw";
+
+fn known_country(code: &str) -> bool {
+    code.len() == 2 && COUNTRIES.split(' ').any(|c| c == code)
+}
+
+/// A flag emoji (🇩🇪) or a code like "DE", "[NL]", "US-1" in the server name.
+fn country_from_name(name: &str) -> Option<String> {
+    let chars: Vec<char> = name.chars().collect();
+    for w in chars.windows(2) {
+        let ri = |c: char| (0x1F1E6..=0x1F1FF).contains(&(c as u32)).then(|| (b'a' + (c as u32 - 0x1F1E6) as u8) as char);
+        if let (Some(a), Some(b)) = (ri(w[0]), ri(w[1])) {
+            let code = format!("{a}{b}");
+            if known_country(&code) {
+                return Some(code);
+            }
+        }
+    }
+    // A standalone two-letter capital code at the start: "NL 1", "[DE]", "US-Fast".
+    let t = name.trim_start_matches(|c: char| !c.is_alphanumeric());
+    let mut it = t.chars();
+    if let (Some(a), Some(b)) = (it.next(), it.next()) {
+        let next = it.next();
+        if a.is_ascii_uppercase() && b.is_ascii_uppercase() && next.map_or(true, |c| !c.is_alphanumeric()) {
+            let code = format!("{a}{b}").to_ascii_lowercase();
+            if code != "uk" && known_country(&code) {
+                return Some(code);
+            }
+            if code == "uk" {
+                return Some("gb".into());
+            }
+        }
+    }
+    None
+}
+
+fn varint(b: &[u8], i: &mut usize) -> Option<u64> {
+    let mut v = 0u64;
+    for shift in (0..64).step_by(7) {
+        let byte = *b.get(*i)?;
+        *i += 1;
+        v |= ((byte & 0x7f) as u64) << shift;
+        if byte & 0x80 == 0 {
+            return Some(v);
+        }
+    }
+    None
+}
+
+/// Reads one length-delimited field list: calls `f(field, bytes)` for each.
+fn fields<'a>(b: &'a [u8], mut f: impl FnMut(u64, &'a [u8], u64)) -> Option<()> {
+    let mut i = 0;
+    while i < b.len() {
+        let key = varint(b, &mut i)?;
+        match key & 7 {
+            0 => {
+                let v = varint(b, &mut i)?;
+                f(key >> 3, &[], v);
+            }
+            2 => {
+                let len = varint(b, &mut i)? as usize;
+                let part = b.get(i..i + len)?;
+                i += len;
+                f(key >> 3, part, 0);
+            }
+            1 => i += 8,
+            5 => i += 4,
+            _ => return None,
+        }
+    }
+    Some(())
+}
+
+const COUNTRY_DB_URL: &str = "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat";
+const COUNTRY_DB: &str = "countries.dat";
+
+/// Downloads the full country database once (checked against its SHA-256).
+fn ensure_country_db() -> Option<PathBuf> {
+    use sha2::{Digest, Sha256};
+    let dir = core_dir()?;
+    let path = dir.join(COUNTRY_DB);
+    if path.exists() {
+        return Some(path);
+    }
+    std::fs::create_dir_all(&dir).ok()?;
+    let tmp = dir.join(format!("{COUNTRY_DB}.part"));
+    let ok = hidden(&mut std::process::Command::new("curl.exe"))
+        .args(["-s", "-f", "-L", "--max-time", "300", "-o"])
+        .arg(&tmp)
+        .arg(COUNTRY_DB_URL)
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    let sum = hidden(&mut std::process::Command::new("curl.exe"))
+        .args(["-s", "-f", "-L", "--max-time", "30"])
+        .arg(format!("{COUNTRY_DB_URL}.sha256sum"))
+        .output()
+        .ok()?;
+    let expected = String::from_utf8_lossy(&sum.stdout).split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+    let bytes = std::fs::read(&tmp).ok();
+    let good = ok
+        && expected.len() == 64
+        && bytes.is_some_and(|b| Sha256::digest(&b).iter().map(|x| format!("{x:02x}")).collect::<String>() == expected);
+    if !good {
+        let _ = std::fs::remove_file(&tmp);
+        return None;
+    }
+    std::fs::rename(&tmp, &path).ok()?;
+    Some(path)
+}
+
+/// Country codes for IP addresses from a geoip.dat (protobuf GeoIPList).
+/// The most specific matching network wins.
+fn countries_of(db: &std::path::Path, ips: &[std::net::IpAddr]) -> Vec<Option<String>> {
+    let mut out: Vec<(u8, Option<String>)> = vec![(0, None); ips.len()];
+    let Ok(data) = std::fs::read(db) else { return vec![None; ips.len()] };
+    // Sorted keys per family, with their positions in `ips`.
+    let mut v4: Vec<(u128, usize)> = Vec::new();
+    let mut v6: Vec<(u128, usize)> = Vec::new();
+    for (i, ip) in ips.iter().enumerate() {
+        match ip {
+            std::net::IpAddr::V4(v) => v4.push((u32::from(*v) as u128, i)),
+            std::net::IpAddr::V6(v) => v6.push((u128::from(*v), i)),
+        }
+    }
+    v4.sort();
+    v6.sort();
+    let _ = fields(&data, |field, entry, _| {
+        if field != 1 {
+            return;
+        }
+        let mut code = String::new();
+        let mut cidrs: Vec<&[u8]> = Vec::new();
+        let _ = fields(entry, |f, b, _| match f {
+            1 => code = String::from_utf8_lossy(b).to_ascii_lowercase(),
+            2 => cidrs.push(b),
+            _ => {}
+        });
+        if !known_country(&code) {
+            return;
+        }
+        for c in cidrs {
+            let (mut ip, mut prefix): (&[u8], u64) = (&[], 0);
+            let _ = fields(c, |f, b, v| match f {
+                1 => ip = b,
+                2 => prefix = v,
+                _ => {}
+            });
+            let (keys, bits) = match ip.len() {
+                4 => (&v4, 32u32),
+                16 => (&v6, 128u32),
+                _ => continue,
+            };
+            if keys.is_empty() {
+                continue;
+            }
+            let prefix = (prefix as u32).min(bits);
+            let base: u128 = ip.iter().fold(0u128, |a, &x| (a << 8) | x as u128);
+            let host_bits = bits - prefix;
+            let span: u128 = if host_bits >= 128 { u128::MAX } else { (1u128 << host_bits) - 1 };
+            let lo = base & !span;
+            let hi = lo | span;
+            let first = keys.partition_point(|(k, _)| *k < lo);
+            for (k, i) in keys[first..].iter().take_while(|(k, _)| *k <= hi) {
+                let _ = k;
+                if (prefix as u8) >= out[*i].0 {
+                    out[*i] = (prefix as u8, Some(code.clone()));
+                }
+            }
+        }
+    });
+    out.into_iter().map(|(_, c)| c).collect()
+}
+
+/// Finds the country of every server that has none yet (by its name, then by
+/// its IP address). Returns how many got one.
+#[tauri::command(async)]
+pub fn vpn_countries() -> usize {
+    let f = load();
+    let todo: Vec<Server> = f.servers.iter().filter(|s| s.country.is_none()).cloned().collect();
+    if todo.is_empty() {
+        return 0;
+    }
+    let mut found: Vec<(String, String)> = Vec::new();
+    let mut by_ip: Vec<(String, std::net::IpAddr)> = Vec::new();
+    // Resolve names many at a time.
+    for chunk in todo.chunks(48) {
+        let handles: Vec<_> = chunk
+            .iter()
+            .cloned()
+            .map(|s| {
+                std::thread::spawn(move || {
+                    if let Some(c) = country_from_name(&s.name) {
+                        return (s.id, Some(Ok(c)));
+                    }
+                    let ip = parse_link(&s.uri).and_then(|l| {
+                        use std::net::ToSocketAddrs;
+                        (l.host.as_str(), l.port).to_socket_addrs().ok()?.next().map(|a| a.ip())
+                    });
+                    (s.id, ip.map(Err))
+                })
+            })
+            .collect();
+        for h in handles {
+            match h.join() {
+                Ok((id, Some(Ok(c)))) => found.push((id, c)),
+                Ok((id, Some(Err(ip)))) => by_ip.push((id, ip)),
+                Ok((id, None)) => found.push((id, String::new())),
+                Err(_) => {}
+            }
+        }
+    }
+    let db = if by_ip.is_empty() { None } else { ensure_country_db() };
+    if let Some(db) = db {
+        let ips: Vec<std::net::IpAddr> = by_ip.iter().map(|(_, ip)| *ip).collect();
+        for ((id, _), c) in by_ip.iter().zip(countries_of(&db, &ips)) {
+            found.push((id.clone(), c.unwrap_or_default()));
+        }
+    }
+    let n = found.iter().filter(|(_, c)| !c.is_empty()).count();
+    let _ = edit(|f| {
+        for (id, c) in &found {
+            if let Some(s) = f.servers.iter_mut().find(|s| &s.id == id) {
+                s.country = Some(c.clone());
+            }
+        }
+        Ok(())
+    });
+    n
+}
+
 // ---------------------------------------------------------------------------
 // Core process
 // ---------------------------------------------------------------------------
@@ -397,6 +645,80 @@ fn test_config(exe: &Path, cfg: &Path) -> Result<(), String> {
     Err(line.chars().take(200).collect())
 }
 
+/// The local proxy the browser always uses (when the core is installed):
+/// its port never changes while the browser runs, only what is behind it.
+struct Router {
+    port: u16,
+    child: std::process::Child,
+    /// The server behind it, or `None` for direct.
+    server: Option<Server>,
+    direct_ru: bool,
+}
+
+static ROUTER: Mutex<Option<Router>> = Mutex::new(None);
+
+fn router_port() -> Option<u16> {
+    ROUTER.lock().ok()?.as_ref().map(|r| r.port)
+}
+
+/// Puts `server` (or direct, for `None`) behind the local proxy, on the
+/// same port, without restarting the browser.
+fn switch_router(server: Option<&Server>, direct_ru: bool) -> Result<(), String> {
+    let mut guard = ROUTER.lock().map_err(|_| "VPN недоступен".to_string())?;
+    let r = guard.as_mut().ok_or("Местный прокси не запущен")?;
+    let port = r.port;
+    let cfg = match server {
+        Some(s) => config(s, port, direct_ru).ok_or("Ключ сервера не распознан")?,
+        None => direct_config(port),
+    };
+    let _ = r.child.kill();
+    let _ = r.child.wait();
+    // The port is free again right after the old core exits.
+    let mut last = String::new();
+    for _ in 0..10 {
+        match spawn_core(&cfg, port) {
+            Ok(child) => {
+                r.child = child;
+                r.server = server.cloned();
+                r.direct_ru = direct_ru;
+                return Ok(());
+            }
+            Err(e) => last = e,
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    // Never leave the browser without internet: fall back to direct.
+    if server.is_some() {
+        if let Ok(child) = spawn_core(&direct_config(port), port) {
+            r.child = child;
+            r.server = None;
+        }
+    }
+    Err(last)
+}
+
+/// Restarts the local proxy if it ever stops, so the browser keeps working.
+fn watch_router() {
+    std::thread::spawn(|| loop {
+        std::thread::sleep(Duration::from_secs(2));
+        let dead = ROUTER
+            .lock()
+            .ok()
+            .and_then(|mut g| g.as_mut().map(|r| matches!(r.child.try_wait(), Ok(Some(_)))))
+            .unwrap_or(false);
+        if dead {
+            let (server, ru) = ROUTER
+                .lock()
+                .ok()
+                .and_then(|g| g.as_ref().map(|r| (r.server.clone(), r.direct_ru)))
+                .unwrap_or((None, false));
+            if switch_router(server.as_ref(), ru).is_err() {
+                let _ = switch_router(None, false);
+            }
+        }
+    });
+}
+
 /// Called before the browser starts: waits for a previous copy that is
 /// restarting, then starts the VPN when it is on.
 pub fn prepare() {
@@ -407,43 +729,71 @@ pub fn prepare() {
         wait_for_exit(pid);
     }
     let file = load();
-    if !file.enabled {
-        set_status("off", "", "");
-        return;
-    }
-    if file.servers.is_empty() {
-        set_status("error", "", "Нет серверов");
-        return;
-    }
+    // Without the core there is no local proxy yet: the browser goes direct
+    // (turning the VPN on the first time restarts it once).
     if !core_exe().is_some_and(|p| p.exists()) {
-        set_status("error", "", "Ядро VPN не установлено");
+        if file.enabled {
+            set_status("error", "", "Ядро VPN не установлено");
+        } else {
+            set_status("off", "", "");
+        }
         return;
     }
-    // The chosen server usually works; if not, try a few others (by ping).
-    match find_working(&file, file.selected.as_deref(), 4, Duration::from_secs(20)) {
-        Some((server, port, child)) => {
-            std::mem::forget(child);
-            if file.selected.as_deref() != Some(server.id.as_str()) {
-                let _ = edit(|f| {
-                    f.selected = Some(server.id.clone());
-                    Ok(())
-                });
+    let mut vpn_on = false;
+    let router = if file.enabled && !file.servers.is_empty() {
+        // The chosen server usually works; if not, try a few others (by ping).
+        match find_working(&file, file.selected.as_deref(), 4, Duration::from_secs(20)) {
+            Some((server, port, child)) => {
+                if file.selected.as_deref() != Some(server.id.as_str()) {
+                    let _ = edit(|f| {
+                        f.selected = Some(server.id.clone());
+                        Ok(())
+                    });
+                }
+                set_status("on", &server.name, "");
+                vpn_on = true;
+                Some(Router { port, child, server: Some(server), direct_ru: file.direct_ru })
             }
-            let args = format!(
-                "{} --proxy-server=socks5://127.0.0.1:{port} --force-webrtc-ip-handling-policy=disable_non_proxied_udp",
-                crate::browser::BROWSER_ARGS
-            );
-            std::env::set_var(ENV_ARGS, args);
-            set_status("on", &server.name, "");
+            None => {
+                set_status("error", "", "Серверы не отвечают, браузер работает без VPN");
+                None
+            }
         }
-        None => set_status("error", "", "Серверы не отвечают, браузер работает без VPN"),
+    } else {
+        if file.enabled {
+            set_status("error", "", "Нет серверов");
+        } else {
+            set_status("off", "", "");
+        }
+        None
+    };
+    let router = router.or_else(|| {
+        let port = free_port()?;
+        let child = spawn_core(&direct_config(port), port).ok()?;
+        Some(Router { port, child, server: None, direct_ru: false })
+    });
+    let Some(router) = router else { return };
+    let port = router.port;
+    if let Ok(mut g) = ROUTER.lock() {
+        *g = Some(router);
     }
+    watch_router();
+    // With the VPN on at start, WebRTC may not go around it; with it off,
+    // calls (Discord and others) keep working directly.
+    let webrtc = if vpn_on { " --force-webrtc-ip-handling-policy=disable_non_proxied_udp" } else { "" };
+    let args = format!("{} --proxy-server=socks5://127.0.0.1:{port}{webrtc}", crate::browser::BROWSER_ARGS);
+    std::env::set_var(ENV_ARGS, args);
 }
 
 fn start_core(server: &Server, direct_ru: bool) -> Result<(u16, std::process::Child), String> {
-    let exe = core_exe().filter(|p| p.exists()).ok_or("Ядро VPN не установлено")?;
     let port = free_port().ok_or("Нет свободного порта")?;
     let cfg = config(server, port, direct_ru).ok_or("Ключ сервера не распознан")?;
+    spawn_core(&cfg, port).map(|c| (port, c))
+}
+
+/// Starts the core with a config and waits until its local port answers.
+fn spawn_core(cfg: &Value, port: u16) -> Result<std::process::Child, String> {
+    let exe = core_exe().filter(|p| p.exists()).ok_or("Ядро VPN не установлено")?;
     let path = exe.with_file_name(format!("otterium-{port}.json"));
     std::fs::write(&path, serde_json::to_vec_pretty(&cfg).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let child = hidden(&mut std::process::Command::new(&exe))
@@ -461,7 +811,7 @@ fn start_core(server: &Server, direct_ru: bool) -> Result<(u16, std::process::Ch
     while start.elapsed() < Duration::from_secs(4) {
         if std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_millis(200)).is_ok() {
             let _ = std::fs::remove_file(&path);
-            return Ok((port, child));
+            return Ok(child);
         }
         if let Ok(Some(_)) = child.try_wait() {
             return Err(test_config(&exe, &path).err().unwrap_or_else(|| "Ядро VPN остановилось".into()));
@@ -595,6 +945,7 @@ struct ServerView {
     host: String,
     port: u16,
     sub: Option<String>,
+    country: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -608,6 +959,8 @@ pub struct VpnState {
     status: Status,
     core_installed: bool,
     seeded: bool,
+    /// The local proxy runs, so changes apply without a restart.
+    live: bool,
 }
 
 fn state() -> VpnState {
@@ -624,6 +977,7 @@ fn state() -> VpnState {
                 host: l.as_ref().map(|l| l.host.clone()).unwrap_or_default(),
                 port: l.map(|l| l.port).unwrap_or(0),
                 sub: s.sub.clone(),
+                country: s.country.clone(),
             }
         })
         .collect();
@@ -636,6 +990,7 @@ fn state() -> VpnState {
         status: STATUS.lock().ok().and_then(|s| s.clone()).unwrap_or_else(|| Status { state: "off".into(), ..Default::default() }),
         core_installed: core_exe().is_some_and(|p| p.exists()),
         seeded: f.seeded,
+        live: router_port().is_some(),
     }
 }
 
@@ -707,7 +1062,8 @@ fn apply_sub(f: &mut VpnFile, sub_id: &str, links: Vec<String>) {
         if selected_uri.as_deref() == Some(uri.as_str()) {
             f.selected = Some(id.clone());
         }
-        f.servers.push(Server { id, name, uri, sub: Some(sub_id.to_string()) });
+        let country = country_from_name(&name);
+        f.servers.push(Server { id, name, uri, sub: Some(sub_id.to_string()), country });
     }
 }
 
@@ -754,7 +1110,8 @@ pub fn vpn_add(text: String) -> Result<usize, String> {
                     continue;
                 }
                 let name = parse_link(&uri).map(|l| l.name).unwrap_or_default();
-                f.servers.push(Server { id: new_id(), name, uri, sub: None });
+                let country = country_from_name(&name);
+                f.servers.push(Server { id: new_id(), name, uri, sub: None, country });
                 n += 1;
             }
             if f.selected.is_none() {
@@ -818,9 +1175,55 @@ pub fn vpn_select(app: AppHandle, id: String) -> Result<bool, String> {
     })?;
     if enabled {
         check_selected()?;
-        restart(&app)?;
+        apply(&app)?;
     }
     Ok(enabled)
+}
+
+/// Puts the saved choice behind the local proxy (on/off, server, Russian
+/// sites); restarts the browser only when there is no local proxy yet.
+fn apply(app: &AppHandle) -> Result<(), String> {
+    if router_port().is_none() {
+        return restart(app);
+    }
+    let f = load();
+    let result = if f.enabled {
+        let first = f.selected.clone();
+        let (server, _, mut child) = find_working(&f, first.as_deref(), 12, Duration::from_secs(70))
+            .ok_or("Не нашлось рабочего сервера, обновите подписки или добавьте свой ключ")?;
+        let _ = child.kill();
+        let _ = child.wait();
+        if first.as_deref() != Some(server.id.as_str()) {
+            edit(|x| {
+                x.selected = Some(server.id.clone());
+                Ok(())
+            })?;
+        }
+        switch_router(Some(&server), f.direct_ru).map(|_| server.name.clone())
+    } else {
+        switch_router(None, false).map(|_| String::new())
+    };
+    match result {
+        Ok(name) if f.enabled => set_status("on", &name, ""),
+        Ok(_) => set_status("off", "", ""),
+        Err(e) => {
+            let _ = edit(|x| {
+                x.enabled = false;
+                Ok(())
+            });
+            set_status("error", "", &e);
+            notify(app);
+            return Err(e);
+        }
+    }
+    notify(app);
+    Ok(())
+}
+
+/// Tells the window and the tray that the VPN changed.
+fn notify(app: &AppHandle) {
+    let _ = tauri::Emitter::emit_to(app, "main", "vpn-changed", ());
+    crate::tray::refresh(app);
 }
 
 #[tauri::command(async)]
@@ -831,7 +1234,7 @@ pub fn vpn_set_direct_ru(app: AppHandle, on: bool) -> Result<bool, String> {
     })?;
     if enabled {
         check_selected()?;
-        restart(&app)?;
+        apply(&app)?;
     }
     Ok(enabled)
 }
@@ -849,7 +1252,8 @@ fn check_selected() -> Result<(), String> {
     r.map_err(|e| format!("Сервер не подходит: {e}"))
 }
 
-/// Turns the VPN on or off; the browser restarts.
+/// Turns the VPN on or off, without restarting the browser (except the
+/// very first time, before the local proxy exists).
 #[tauri::command(async)]
 pub fn vpn_connect(app: AppHandle, on: bool) -> Result<(), String> {
     if on {
@@ -857,21 +1261,26 @@ pub fn vpn_connect(app: AppHandle, on: bool) -> Result<(), String> {
             install_core()?;
         }
         check_selected()?;
-        let f = load();
-        let (server, _, mut child) = find_working(&f, f.selected.as_deref(), 12, Duration::from_secs(70))
-            .ok_or("Не нашлось рабочего сервера, обновите подписки или добавьте свой ключ")?;
-        let _ = child.kill();
-        let _ = child.wait();
-        edit(|x| {
-            x.selected = Some(server.id.clone());
-            Ok(())
-        })?;
+        if router_port().is_none() {
+            // First use: find a working server now, then restart once.
+            let f = load();
+            let (server, _, mut child) = find_working(&f, f.selected.as_deref(), 12, Duration::from_secs(70))
+                .ok_or("Не нашлось рабочего сервера, обновите подписки или добавьте свой ключ")?;
+            let _ = child.kill();
+            let _ = child.wait();
+            edit(|x| {
+                x.selected = Some(server.id.clone());
+                x.enabled = true;
+                Ok(())
+            })?;
+            return restart(&app);
+        }
     }
     edit(|f| {
         f.enabled = on;
         Ok(())
     })?;
-    restart(&app)
+    apply(&app)
 }
 
 /// Measures how fast each server answers (TCP connect time, in ms).
@@ -899,7 +1308,7 @@ pub fn vpn_best(app: AppHandle) -> Result<String, String> {
         Ok(x.enabled)
     })?;
     if enabled {
-        restart(&app)?;
+        apply(&app)?;
     }
     Ok(server.name)
 }
@@ -1068,9 +1477,26 @@ mod tests {
         let total = if body.contains("://") { body.lines().filter(|l| l.contains("://")).count() } else { links.len() };
         println!("lines={lines} with_scheme={total} parsed={}", links.len());
         for (i, uri) in links.iter().enumerate() {
-            let s = Server { id: i.to_string(), name: String::new(), uri: uri.clone(), sub: None };
+            let s = Server { id: i.to_string(), name: String::new(), uri: uri.clone(), sub: None, country: None };
             let cfg = config(&s, 10808, true).unwrap();
             std::fs::write(Path::new(&dir).join(format!("sub{i}.json")), serde_json::to_vec(&cfg).unwrap()).unwrap();
+        }
+    }
+
+    #[test]
+    fn countries() {
+        assert_eq!(country_from_name("🇩🇪 Germany").as_deref(), Some("de"));
+        assert_eq!(country_from_name("[NL] fast").as_deref(), Some("nl"));
+        assert_eq!(country_from_name("UK-1").as_deref(), Some("gb"));
+        assert_eq!(country_from_name("My server").as_deref(), None);
+        assert_eq!(country_from_name("VLESS").as_deref(), None);
+        if let Some(db) = std::env::var_os("OTTERIUM_COUNTRY_DB") {
+            let ips: Vec<std::net::IpAddr> = ["8.8.8.8", "77.88.8.8", "2a02:6b8::feed:0ff", "185.199.108.153", "95.217.0.1"].iter().map(|s| s.parse().unwrap()).collect();
+            let t = Instant::now();
+            let got = countries_of(Path::new(&db), &ips);
+            println!("geoip: {got:?} in {:?}", t.elapsed());
+            assert_eq!(got[0].as_deref(), Some("us"));
+            assert_eq!(got[1].as_deref(), Some("ru"));
         }
     }
 
@@ -1087,7 +1513,7 @@ mod tests {
             "ss://YWVzLTI1Ni1nY206c2VjcmV0@1.2.3.4:8388#SS",
         ];
         for (i, uri) in samples.iter().enumerate() {
-            let s = Server { id: i.to_string(), name: String::new(), uri: uri.to_string(), sub: None };
+            let s = Server { id: i.to_string(), name: String::new(), uri: uri.to_string(), sub: None, country: None };
             for ru in [false, true] {
                 let cfg = config(&s, 10808, ru).unwrap();
                 std::fs::write(Path::new(&dir).join(format!("c{i}_{ru}.json")), serde_json::to_vec_pretty(&cfg).unwrap()).unwrap();

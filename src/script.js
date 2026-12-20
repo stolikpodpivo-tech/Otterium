@@ -1645,6 +1645,24 @@
   // Otterium VPN (the user's own keys or subscription; only the browser uses it)
   // ---------------------------------------------------------------------------
   let vpnPings = {};
+  // Country names in the interface language, and in English for search.
+  const regionNames = (() => {
+    const make = (l) => { try { return new Intl.DisplayNames([l], { type: 'region' }); } catch { return null; } };
+    const local = make(document.documentElement.lang || 'ru'), en = make('en');
+    return (code) => {
+      const c = String(code || '').toUpperCase();
+      let a = '', b = '';
+      try { a = (local && local.of(c)) || ''; } catch {}
+      try { b = (en && en.of(c)) || ''; } catch {}
+      return { local: a || b || c, en: b };
+    };
+  })();
+  const flagImg = (code) => {
+    const img = document.createElement('img');
+    img.className = 'vpn-flag'; img.alt = ''; img.draggable = false; img.decoding = 'async';
+    img.src = `./assets/flags/${code}.png`;
+    return img;
+  };
   async function refreshVpnBadge() {
     const st = await call('vpn_state', {}, { silent: true });
     const pill = $('#btn-vpn');
@@ -1669,12 +1687,12 @@
       if (e.key === 'Escape' && !document.querySelector('.modal-backdrop .confirm-ok')) { e.preventDefault(); e.stopPropagation(); close(); }
     });
     const $n = (sel) => node.querySelector(sel);
-    let st = null, busy = false, seeding = false;
+    let st = null, busy = false, seeding = false, lookedUp = false, query = '';
 
     const setBusy = (text) => {
       busy = !!text;
       node.classList.toggle('vpn-busy', busy);
-      if (text) { $n('#vpn-state').textContent = text; $n('#vpn-sub').textContent = t('Браузер перезапустится, вкладки откроются снова'); }
+      if (text) { $n('#vpn-state').textContent = text; $n('#vpn-sub').textContent = st && st.live ? '' : t('Браузер перезапустится, вкладки откроются снова'); }
     };
 
     const draw = () => {
@@ -1687,9 +1705,12 @@
       if (!busy) {
         $n('#vpn-state').textContent = on ? t('Подключён') : s.state === 'error' ? t('Не подключился') : t('Отключён');
         const sel = st && st.servers.find(x => x.id === st.selected);
-        $n('#vpn-sub').textContent = on ? s.server
+        const selName = sel ? (sel.country ? regionNames(sel.country).local : sel.name) : '';
+        const sub = $n('#vpn-sub');
+        sub.textContent = on ? (selName || s.server)
           : s.state === 'error' ? s.error
-          : sel ? t('Сервер: {name}', { name: sel.name }) : t('Добавьте ключ или подписку');
+          : sel ? t('Сервер: {name}', { name: selName }) : t('Добавьте ключ или подписку');
+        if (sel && sel.country && s.state !== 'error') sub.prepend(flagImg(sel.country));
       }
       $n('#vpn-ru').classList.toggle('on', !!(st && st.directRu));
       const list = $n('#vpn-list');
@@ -1699,13 +1720,20 @@
       $n('#vpn-refresh').classList.toggle('hidden', !(st && st.subs.length));
       $n('#vpn-ping').classList.toggle('hidden', !servers.length);
       $n('#vpn-best').classList.toggle('hidden', !servers.length);
+      $n('#vpn-search-box').classList.toggle('hidden', servers.length < 6);
       if (!servers.length) {
         list.appendChild(el('div', 'vpn-empty', seeding ? t('Загружаю бесплатные серверы…') : t('Здесь появятся серверы из ваших ключей и подписок')));
         return;
       }
       const groups = [[null, t('Свои ключи')], ...st.subs.map(x => [x.id, x.free ? t('Бесплатные серверы {n}', { n: x.name.replace(/\D/g, '') }) : (x.name || t('Подписка'))])];
       for (const [subId, title] of groups) {
-        const items = servers.filter(x => (x.sub || null) === subId);
+        const q = query.trim().toLowerCase();
+        const items = servers
+          .filter(x => (x.sub || null) === subId)
+          .map(x => ({ x, r: x.country ? regionNames(x.country) : null }))
+          .filter(({ x, r }) => !q || [r && r.local, r && r.en, x.country, x.name].some(v => v && String(v).toLowerCase().includes(q)))
+          .sort((a, b) => (a.r ? a.r.local : '\uffff').localeCompare(b.r ? b.r.local : '\uffff') || (vpnPings[a.x.id] ?? 1e9) - (vpnPings[b.x.id] ?? 1e9))
+          .map(({ x, r }) => Object.assign({}, x, { region: r }));
         if (!items.length) continue;
         const head = el('div', 'vpn-group');
         const sub = subId && st.subs.find(x => x.id === subId);
@@ -1728,7 +1756,11 @@
           row.tabIndex = 0;
           const radio = el('span', 'vpn-radio');
           const text = el('div', 'vpn-row-text');
-          text.append(el('div', 'vpn-name', x.name), el('div', 'vpn-host', `${x.proto} · ${x.host}`));
+          const title = el('div', 'vpn-name');
+          if (x.region) { title.appendChild(flagImg(x.country)); title.appendChild(document.createTextNode(x.region.local)); }
+          else { const unk = el('span', 'vpn-flag unknown'); title.append(unk, document.createTextNode(x.country === '' ? t('Страна неизвестна') : t('Определяю страну…'))); }
+          row.title = x.name;
+          text.append(title, el('div', 'vpn-host', `${x.proto} · ${x.host}`));
           const ping = el('span', 'vpn-ping');
           const ms = vpnPings[x.id];
           if (ms === null) { ping.textContent = t('нет ответа'); ping.classList.add('bad'); }
@@ -1745,9 +1777,8 @@
           const choose = async () => {
             if (busy || x.id === st.selected) return;
             if (st.enabled) setBusy(t('Переключаю сервер…'));
-            const r = await call('vpn_select', { id: x.id }, { rethrow: true }).catch(() => 'err');
-            if (r === 'err') { setBusy(''); }
-            reload();
+            await call('vpn_select', { id: x.id }, { rethrow: true }).catch(() => null);
+            setBusy(''); reload();
           };
           row.onclick = choose;
           row.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } };
@@ -1756,15 +1787,25 @@
         }
       }
     };
-    const reload = async () => { st = await call('vpn_state', {}, { silent: true }); draw(); refreshVpnBadge(); };
+    const reload = async () => {
+      st = await call('vpn_state', {}, { silent: true });
+      draw(); refreshVpnBadge();
+      // Countries of new servers are looked up once per opening, in the background.
+      if (st && !lookedUp && st.servers.some(x => x.country == null)) {
+        lookedUp = true;
+        call('vpn_countries', {}, { silent: true }).then(() => { if (node.isConnected) reload(); });
+      }
+    };
+    node.__vpnReload = () => { if (!busy) reload(); };
+    $n('#vpn-search').addEventListener('input', (e) => { query = e.target.value; draw(); });
 
     $n('#vpn-power').onclick = async () => {
       if (busy || !st) return;
       const on = !st.enabled;
       if (on && !st.servers.length) { toast(t('Сначала добавьте ключ или подписку'), true); $n('#vpn-input').focus(); return; }
       setBusy(on ? (st.coreInstalled ? t('Ищу рабочий сервер…') : t('Скачиваю ядро VPN (около 17 МБ)…')) : t('Отключаю…'));
-      try { await call('vpn_connect', { on }, { rethrow: true }); }
-      catch { setBusy(''); reload(); }
+      try { await call('vpn_connect', { on }, { rethrow: true }); } catch {}
+      setBusy(''); reload();
     };
     $n('#vpn-add').onsubmit = async (e) => {
       e.preventDefault();
@@ -1808,9 +1849,8 @@
       if (busy) return;
       const on = !$n('#vpn-ru').classList.contains('on');
       if (st && st.enabled) setBusy(t('Применяю…'));
-      const r = await call('vpn_set_direct_ru', { on }, { rethrow: true }).catch(() => 'err');
-      if (r === 'err') setBusy('');
-      reload();
+      await call('vpn_set_direct_ru', { on }, { rethrow: true }).catch(() => null);
+      setBusy(''); reload();
     };
     reload().then(async () => {
       if (!st || st.seeded) return;
@@ -1983,6 +2023,11 @@
     await listen('shortcut', e => handleShortcut(String(e.payload || '')));
     await listen('password-offer', e => showPasswordOffer(e.payload));
     await listen('vpn-error', e => toast(String(e.payload || ''), true));
+    await listen('vpn-changed', () => {
+      refreshVpnBadge();
+      const back = [...document.querySelectorAll('.modal-backdrop')].find(b => b.__vpnReload);
+      if (back) back.__vpnReload();
+    });
     await listen('hotkey-captured', e => { if (hotkeyRecord) hotkeyRecord.done(e.payload || null); });
     await listen('hotkey-toggle-site', e => {
       const { site: host, open } = e.payload || {};

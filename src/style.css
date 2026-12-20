@@ -1110,3 +1110,11 @@ select.text-input {
 .ext-icon img { width: 26px; height: 26px; object-fit: contain; }
 .ext-icon svg { width: 18px; height: 18px; }
 .ext-row .vpn-del { opacity: .7; }
+
+.vpn-search { position: relative; margin: 0 20px 6px; }
+.vpn-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.vpn-search .text-input { width: 100%; padding-left: 34px; }
+.vpn-name { display: flex; align-items: center; gap: 8px; }
+.vpn-flag { width: 22px; height: 15px; flex-shrink: 0; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.vpn-flag.unknown { display: inline-block; background: repeating-linear-gradient(45deg, rgba(127,127,127,.25) 0 3px, rgba(127,127,127,.12) 3px 6px); }
+.vpn-sub .vpn-flag { display: inline-block; width: 18px; height: 12px; margin-right: 6px; vertical-align: -1px; }

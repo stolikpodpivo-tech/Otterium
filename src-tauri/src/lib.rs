@@ -171,6 +171,7 @@ pub fn run() {
             vpn::vpn_ping,
             vpn::vpn_best,
             vpn::vpn_seed,
+            vpn::vpn_countries,
             extensions::ext_list,
             extensions::ext_install,
             extensions::ext_remove,

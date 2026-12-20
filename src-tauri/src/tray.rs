@@ -155,7 +155,7 @@ fn build_menu(app: &AppHandle, labels: &TrayLabels) -> tauri::Result<Menu<tauri:
 
 static LABELS: Mutex<Option<TrayLabels>> = Mutex::new(None);
 
-fn refresh(app: &AppHandle) {
+pub(crate) fn refresh(app: &AppHandle) {
     let labels = LABELS.lock().ok().and_then(|l| l.clone()).unwrap_or_default();
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
