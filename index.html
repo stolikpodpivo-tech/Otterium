@@ -46,7 +46,6 @@
         <a href="#screens">Скриншоты</a>
         <a href="#download">Скачать</a>
         <a href="#support">Поддержать</a>
-        <a href="#changes" class="changes-link">Изменения</a>
         <a href="https://github.com/stolikpodpivo-tech/Otterium" target="_blank" rel="noopener">GitHub</a>
       </nav>
       <div class="header-actions">
@@ -54,7 +53,6 @@
           <svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
           <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
         </button>
-        <button class="btn btn-ghost btn-sm changes-btn" id="changes-btn" type="button">Изменения</button>
         <a href="#download" class="btn btn-primary btn-sm">Скачать</a>
         <button class="burger" id="burger" aria-label="Меню"><span></span><span></span></button>
       </div>
@@ -76,7 +74,7 @@
           <a href="#features" class="btn btn-ghost btn-lg">Узнать больше</a>
         </div>
         <div class="hero-meta reveal">
-          <span><b>v<span data-ver>0.1.1</span></b> · установщик 3 МБ</span>
+          <span><b>v0.1.0</b> · установщик 3 МБ</span>
           <span>Windows 10 / 11 · x64</span>
         </div>
       </div>
@@ -180,13 +178,13 @@
           <h2>Начни за <span class="grad">одну минуту</span></h2>
           <p>Установка без прав администратора. Профиль, закладки и история остаются у тебя на компьютере.</p>
           <ol class="steps">
-            <li><b>Скачай установщик</b><span>Otterium_<span data-ver>0.1.1</span>_x64-setup.exe, 3 МБ</span></li>
+            <li><b>Скачай установщик</b><span>Otterium_0.1.0_x64-setup.exe, 3 МБ</span></li>
             <li><b>Запусти и нажми «Установить»</b><span>Можно выбрать язык и папку в «Пуске»</span></li>
             <li><b>Готово</b><span>Выдра проведёт короткий тур по браузеру</span></li>
           </ol>
         </div>
         <div class="os-cards">
-          <a class="os-card active" id="dl-windows" href="https://github.com/stolikpodpivo-tech/Otterium/releases/download/v0.1.1/Otterium_0.1.1_x64-setup.exe">
+          <a class="os-card active" id="dl-windows" href="https://github.com/stolikpodpivo-tech/Otterium/releases/download/v0.1.0/Otterium_0.1.0_x64-setup.exe">
             <div class="os-icon"><svg viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></svg></div>
             <div class="os-info"><h4>Windows</h4><p>10 / 11 · x64 · .exe</p></div>
             <span class="os-btn">Скачать</span>
@@ -245,45 +243,9 @@
         <span>Лицензия MIT</span>
       </div>
     </div>
-    <div class="container footer-bottom">© 2026 Silentium · Otterium v<span data-ver>0.1.1</span></div>
+    <div class="container footer-bottom">© 2026 Silentium · Otterium v0.1.0</div>
   </footer>
 
-  <!-- Changelog: add new entries at the top of the list, one date per block. -->
-<div class="modal" id="changes" hidden role="dialog" aria-modal="true" aria-labelledby="changes-title">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3 id="changes-title">Что изменилось</h3>
-      <button class="modal-close" id="changes-close" type="button" aria-label="Закрыть">×</button>
-    </div>
-    <div class="modal-body">
-      <article class="ch-entry">
-        <header><span class="ch-date">20 декабря 2026</span></header>
-        <h4 class="ch-tag">Добавили</h4>
-        <ul>
-          <li>Первую тестовую сборку Android (APK): поиск, вкладки, меню, тёмную и светлую темы, выбор языка, Furry-режим.</li>
-          <li>Ярлык «Удалить Otterium» в меню «Пуск», который ставит установщик.</li>
-          <li>Эту страницу с изменениями.</li>
-        </ul>
-        <h4 class="ch-tag">Исправили</h4>
-        <ul>
-          <li>Анимации сайта: карточки возможностей плавно появляются, блок «Скачать» и карточки систем тоже анимируются.</li>
-          <li>Курсорное свечение больше не перерисовывает страницу, когда мышь не двигается.</li>
-          <li>В мобильной версии Furry-режим показывает фон из двух furry вместо наклейки в углу.</li>
-          <li>Иконка Android: выдра вместо стандартной.</li>
-        </ul>
-        <h4 class="ch-tag">Переделали</h4>
-        <ul>
-          <li>Мобильный интерфейс переписан: вид ближе к привычным мобильным браузерам, всё в одном экране.</li>
-        </ul>
-        <h4 class="ch-tag ch-todo">В работе</h4>
-        <ul>
-          <li>Браузер по умолчанию в Windows.</li>
-          <li>Сравнение Otterium с другими браузерами.</li>
-        </ul>
-      </article>
-    </div>
-  </div>
-</div>
-<script src="main.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
