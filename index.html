@@ -10,7 +10,7 @@
   <meta property="og:description" content="Быстрый браузер для Windows. Без аккаунтов, без телеметрии, с выдрой.">
   <meta property="og:image" content="assets/og.png">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script>
     // Apply the saved theme before the first paint.
     try { var t = localStorage.getItem('site-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -53,6 +53,7 @@
           <svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
           <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
         </button>
+        <a href="#whatsnew" class="btn btn-ghost btn-sm wn-link">Что нового</a>
         <a href="#download" class="btn btn-primary btn-sm">Скачать</a>
         <button class="burger" id="burger" aria-label="Меню"><span></span><span></span></button>
       </div>
@@ -74,7 +75,7 @@
           <a href="#features" class="btn btn-ghost btn-lg">Узнать больше</a>
         </div>
         <div class="hero-meta reveal">
-          <span><b>v0.1.0</b> · установщик 3 МБ</span>
+          <span><b>v0.1.2</b> · установщик 3 МБ</span>
           <span>Windows 10 / 11 · x64</span>
         </div>
       </div>
@@ -178,13 +179,13 @@
           <h2>Начни за <span class="grad">одну минуту</span></h2>
           <p>Установка без прав администратора. Профиль, закладки и история остаются у тебя на компьютере.</p>
           <ol class="steps">
-            <li><b>Скачай установщик</b><span>Otterium_0.1.0_x64-setup.exe, 3 МБ</span></li>
+            <li><b>Скачай установщик</b><span>Otterium_0.1.2_x64-setup.exe, 3 МБ</span></li>
             <li><b>Запусти и нажми «Установить»</b><span>Можно выбрать язык и папку в «Пуске»</span></li>
             <li><b>Готово</b><span>Выдра проведёт короткий тур по браузеру</span></li>
           </ol>
         </div>
         <div class="os-cards">
-          <a class="os-card active" id="dl-windows" href="https://github.com/stolikpodpivo-tech/Otterium/releases/download/v0.1.0/Otterium_0.1.0_x64-setup.exe">
+          <a class="os-card active" id="dl-windows" href="https://github.com/stolikpodpivo-tech/Otterium/releases/download/v0.1.2/Otterium_0.1.2_x64-setup.exe">
             <div class="os-icon"><svg viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></svg></div>
             <div class="os-info"><h4>Windows</h4><p>10 / 11 · x64 · .exe</p></div>
             <span class="os-btn">Скачать</span>
@@ -243,9 +244,43 @@
         <span>Лицензия MIT</span>
       </div>
     </div>
-    <div class="container footer-bottom">© 2026 Silentium · Otterium v0.1.0</div>
+    <div class="container footer-bottom">© 2026 Silentium · Otterium v0.1.2</div>
   </footer>
 
-  <script src="main.js?v=2"></script>
+    <!-- What's new: pure CSS (:target), no script -->
+  <div class="wn" id="whatsnew" role="dialog" aria-modal="true" aria-labelledby="wn-title">
+    <a href="#!" class="wn-backdrop" aria-label="Закрыть"></a>
+    <div class="wn-box">
+      <div class="wn-head">
+        <h2 id="wn-title">Что нового</h2>
+        <a href="#!" class="wn-close" aria-label="Закрыть">✕</a>
+      </div>
+      <article class="wn-rel">
+        <div class="wn-ver"><span class="wn-tag">v0.1.2</span><time datetime="2026-12-20">20 декабря 2026</time></div>
+        <h3>Добавили</h3>
+        <ul>
+          <li><b>Менеджер паролей.</b> Otterium предлагает сохранить пароль при входе на сайт и сам подставляет его в следующий раз. Пароли хранятся только на вашем компьютере и зашифрованы средствами Windows.</li>
+          <li><b>Перенос паролей из других браузеров.</b> Импорт файла CSV из Chrome, Edge, Яндекса, Opera, Brave, Firefox и Safari: Настройки → Пароли → Импорт.</li>
+          <li>Раздел «Пароли» в настройках: поиск, показ, копирование, удаление и ручное добавление пароля.</li>
+          <li>Кнопка «Сделать по умолчанию»: ссылки из других программ открываются в Otterium.</li>
+          <li>Проверка обновлений: браузер сам сообщает о новой версии и устанавливает её.</li>
+          <li>Ярлык «Удалить Otterium» в меню «Пуск».</li>
+        </ul>
+        <h3>Исправили</h3>
+        <ul>
+          <li>Сайт: анимации снова появляются при прокрутке (их ломала ошибка в скрипте).</li>
+        </ul>
+      </article>
+      <article class="wn-rel">
+        <div class="wn-ver"><span class="wn-tag">v0.1.0</span><time datetime="2026-12-20">20 декабря 2026</time></div>
+        <h3>Добавили</h3>
+        <ul>
+          <li>Первый выпуск Otterium: спящие вкладки, боковая панель, темы, фурри-мод, 56 языков, обучение.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+
+  <script src="main.js?v=3"></script>
 </body>
 </html>
