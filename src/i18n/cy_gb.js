@@ -29,5 +29,6 @@ OT_I18N.lang('cy_gb', [
 "Cyflymaf", "Yn llwytho gweinyddion am ddim…", "cyhoeddus, gall fod yn araf", "Yn chwilio am weinydd sy’n gweithio…", "Yn chwilio am y gweinydd cyflymaf…", "Gweinydd wedi’i ddewis: {name}", "Gweinyddion am ddim {n}",
 "Mae dewislen estyniad yn agor mewn tab. Mae rhai estyniadau’n gweithio’n rhannol yn unig yn Otterium.", "Dewch o hyd i estyniad yn y siop a phwyso “Gosod yn Otterium” ar y brig", "Agor Chrome Web Store", "Estyniadau", "Estyniadau o Chrome Web Store", "Dolen estyniad", "Dolen estyniad o Chrome Web Store", "Gosod yn Otterium", "Gosod yr estyniad yn Otterium", "Fersiwn {v}", "Yn llwytho…", "Dim estyniadau eto", "Tynnu’r estyniad “{name}”?", "Yn gosod estyniad…", "Wedi’i osod: {name}",
 "Chwilio yn ôl gwlad", "Gwlad anhysbys", "Yn canfod y wlad…",
-"Fel ar ffôn", "Fel ar ffôn: ymlaen", "Sain", "Chwaraewr", "Agor yn y panel", "Symud", "Cau’r chwaraewr", "Maint y rhyngwyneb", "Maint tabiau, paneli, dewislenni a ffenestri’r porwr. Nid yw gwefannau’n newid", "Pwyswch fysell, cyfuniad neu fotwm llygoden…"
+"Fel ar ffôn", "Fel ar ffôn: ymlaen", "Sain", "Chwaraewr", "Agor yn y panel", "Symud", "Cau’r chwaraewr", "Maint y rhyngwyneb", "Maint tabiau, paneli, dewislenni a ffenestri’r porwr. Nid yw gwefannau’n newid", "Pwyswch fysell, cyfuniad neu fotwm llygoden…",
+"Chwyddo’r dudalen. Cliciwch i fynd yn ôl i 100%", "Chwyddo’r dudalen", "Chwaraewr bach uwchben pob ffenestr"
 ]);

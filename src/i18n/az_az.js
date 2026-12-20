@@ -29,5 +29,6 @@ OT_I18N.lang('az_az', [
 "Ən sürətli", "Pulsuz serverlər yüklənir…", "ictimai, yavaş ola bilər", "İşləyən server axtarılır…", "Ən sürətli server axtarılır…", "Seçilən server: {name}", "Pulsuz serverlər {n}",
 "Genişləndirmənin menyusu vərəqdə açılır. Bəzi genişləndirmələr Otterium-da qismən işləyir.", "Mağazada genişləndirmə tapın və yuxarıda “Otterium-a quraşdır” düyməsini basın", "Chrome Web Store-u aç", "Genişləndirmələr", "Chrome Web Store genişləndirmələri", "Genişləndirmə linki", "Chrome Web Store genişləndirmə linki", "Otterium-a quraşdır", "Genişləndirməni Otterium-a quraşdır", "Versiya {v}", "Yüklənir…", "Hələ genişləndirmə yoxdur", "“{name}” genişləndirməsi silinsin?", "Genişləndirmə quraşdırılır…", "Quraşdırıldı: {name}",
 "Ölkəyə görə axtar", "Naməlum ölkə", "Ölkə müəyyən edilir…",
-"Telefondakı kimi", "Telefondakı kimi: açıq", "Səs", "Pleyer", "Paneldə aç", "Sarıma", "Pleyeri bağla", "İnterfeys ölçüsü", "Vərəqlərin, panellərin, menyuların və brauzer pəncərələrinin ölçüsü. Saytlar dəyişmir", "Düymə, kombinasiya və ya siçan düyməsini basın…"
+"Telefondakı kimi", "Telefondakı kimi: açıq", "Səs", "Pleyer", "Paneldə aç", "Sarıma", "Pleyeri bağla", "İnterfeys ölçüsü", "Vərəqlərin, panellərin, menyuların və brauzer pəncərələrinin ölçüsü. Saytlar dəyişmir", "Düymə, kombinasiya və ya siçan düyməsini basın…",
+"Səhifə miqyası. 100%-ə qaytarmaq üçün basın", "Səhifə miqyası", "Bütün pəncərələrin üstündə mini pleyer"
 ]);

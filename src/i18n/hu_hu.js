@@ -27,5 +27,6 @@ OT_I18N.lang('hu_hu', [
 "Leggyorsabb", "Ingyenes szerverek betöltése…", "nyilvánosak, lassúak lehetnek", "Működő szerver keresése…", "A leggyorsabb szerver keresése…", "Kiválasztott szerver: {name}", "Ingyenes szerverek {n}",
 "A bővítmény menüje lapon nyílik meg. Egyes bővítmények csak részben működnek az Otteriumban.", "Keressen bővítményt az áruházban, és nyomja meg fent a „Telepítés az Otteriumba” gombot", "Chrome Web Store megnyitása", "Bővítmények", "Bővítmények a Chrome Web Store-ból", "Bővítmény linkje", "Chrome Web Store-bővítmény linkje", "Telepítés az Otteriumba", "A bővítmény telepítése az Otteriumba", "Verzió: {v}", "Betöltés…", "Még nincs bővítmény", "Eltávolítja a(z) „{name}” bővítményt?", "Bővítmény telepítése…", "Telepítve: {name}",
 "Keresés ország szerint", "Ismeretlen ország", "Ország meghatározása…",
-"Mint telefonon", "Mint telefonon: be", "Hangerő", "Lejátszó", "Megnyitás az oldalsávon", "Tekerés", "Lejátszó bezárása", "Felület mérete", "A lapok, panelek, menük és böngészőablakok mérete. A weboldalak nem változnak", "Nyomjon meg egy billentyűt, kombinációt vagy egérgombot…"
+"Mint telefonon", "Mint telefonon: be", "Hangerő", "Lejátszó", "Megnyitás az oldalsávon", "Tekerés", "Lejátszó bezárása", "Felület mérete", "A lapok, panelek, menük és böngészőablakok mérete. A weboldalak nem változnak", "Nyomjon meg egy billentyűt, kombinációt vagy egérgombot…",
+"Oldalnagyítás. Kattintson a 100%-hoz", "Oldalnagyítás", "Minilejátszó minden ablak felett"
 ]);

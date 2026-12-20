@@ -29,5 +29,6 @@ OT_I18N.lang('mt_mt', [
 "L-aktar mgħaġġel", "Qed jitgħabbew servers b’xejn…", "pubbliċi, jistgħu jkunu bil-mod", "Qed infittex server li jaħdem…", "Qed infittex l-aktar server mgħaġġel…", "Server magħżul: {name}", "Servers b’xejn {n}",
 "Il-menu ta’ estensjoni jinfetaħ f’tab. Xi estensjonijiet jaħdmu biss parzjalment f’Otterium.", "Sib estensjoni fil-ħanut u agħfas “Installa f’Otterium” fuq", "Iftaħ Chrome Web Store", "Estensjonijiet", "Estensjonijiet minn Chrome Web Store", "Link tal-estensjoni", "Link tal-estensjoni minn Chrome Web Store", "Installa f’Otterium", "Installa l-estensjoni f’Otterium", "Verżjoni {v}", "Qed jitgħabba…", "Għad m’hemm l-ebda estensjoni", "Tneħħi l-estensjoni “{name}”?", "Qed tiġi installata l-estensjoni…", "Installata: {name}",
 "Fittex skont il-pajjiż", "Pajjiż mhux magħruf", "Qed insib il-pajjiż…",
-"Bħal fuq il-mowbajl", "Bħal fuq il-mowbajl: mixgħul", "Volum", "Plejer", "Iftaħ fil-pannell", "Aqbeż", "Agħlaq il-plejer", "Daqs tal-interfaċċja", "Daqs tat-tabs, pannelli, menus u twieqi tal-browser. Is-siti ma jinbidlux", "Agħfas buttuna, kombinazzjoni jew buttuna tal-maws…"
+"Bħal fuq il-mowbajl", "Bħal fuq il-mowbajl: mixgħul", "Volum", "Plejer", "Iftaħ fil-pannell", "Aqbeż", "Agħlaq il-plejer", "Daqs tal-interfaċċja", "Daqs tat-tabs, pannelli, menus u twieqi tal-browser. Is-siti ma jinbidlux", "Agħfas buttuna, kombinazzjoni jew buttuna tal-maws…",
+"Żum tal-paġna. Ikklikkja biex terġa' lura għal 100%", "Żum tal-paġna", "Mini plejer fuq it-twieqi kollha"
 ]);

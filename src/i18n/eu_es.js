@@ -29,5 +29,6 @@ OT_I18N.lang('eu_es', [
 "Azkarrena", "Doako zerbitzariak kargatzen…", "publikoak, motelak izan daitezke", "Dabilen zerbitzari bat bilatzen…", "Zerbitzari azkarrena bilatzen…", "Aukeratutako zerbitzaria: {name}", "Doako zerbitzariak {n}",
 "Luzapenaren menua fitxa batean irekitzen da. Luzapen batzuek Otterium-en partzialki bakarrik dabiltza.", "Bilatu luzapen bat dendan eta sakatu goian «Instalatu Otterium-en»", "Ireki Chrome Web Store", "Luzapenak", "Chrome Web Store-ko luzapenak", "Luzapenaren esteka", "Chrome Web Store-ko luzapenaren esteka", "Instalatu Otterium-en", "Instalatu luzapena Otterium-en", "{v} bertsioa", "Kargatzen…", "Oraindik ez dago luzapenik", "Kendu «{name}» luzapena?", "Luzapena instalatzen…", "Instalatuta: {name}",
 "Bilatu herrialdearen arabera", "Herrialde ezezaguna", "Herrialdea zehazten…",
-"Mugikorrean bezala", "Mugikorrean bezala: aktibatuta", "Bolumena", "Erreproduzitzailea", "Ireki panelean", "Aurreratu", "Itxi erreproduzitzailea", "Interfazearen tamaina", "Fitxen, panelen, menuen eta leihoen tamaina. Webguneak ez dira aldatzen", "Sakatu tekla bat, konbinazio bat edo saguaren botoi bat…"
+"Mugikorrean bezala", "Mugikorrean bezala: aktibatuta", "Bolumena", "Erreproduzitzailea", "Ireki panelean", "Aurreratu", "Itxi erreproduzitzailea", "Interfazearen tamaina", "Fitxen, panelen, menuen eta leihoen tamaina. Webguneak ez dira aldatzen", "Sakatu tekla bat, konbinazio bat edo saguaren botoi bat…",
+"Orriaren zooma. Egin klik % 100era itzultzeko", "Orriaren zooma", "Mini erreproduzitzailea leiho guztien gainean"
 ]);

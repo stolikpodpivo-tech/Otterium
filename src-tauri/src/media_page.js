@@ -90,6 +90,23 @@
       soon();
       return setHandler(action, h);
     };
+    // A new track (title, cover) is sent at once too.
+    const mdDesc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ms), 'metadata');
+    if (mdDesc && mdDesc.set) {
+      Object.defineProperty(ms, 'metadata', {
+        configurable: true,
+        get() { return mdDesc.get.call(ms); },
+        set(v) { mdDesc.set.call(ms, v); soon(); },
+      });
+    }
+    const pbDesc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ms), 'playbackState');
+    if (pbDesc && pbDesc.set) {
+      Object.defineProperty(ms, 'playbackState', {
+        configurable: true,
+        get() { return pbDesc.get.call(ms); },
+        set(v) { pbDesc.set.call(ms, v); soon(); },
+      });
+    }
     if (ms.setPositionState) {
       const setPos = ms.setPositionState.bind(ms);
       ms.setPositionState = (st) => {
@@ -149,7 +166,14 @@
     last = text;
     try { window.chrome.webview.postMessage('otmedia:' + text); } catch {}
   };
-  function soon() { if (!timer) timer = setTimeout(post, 250); }
+  // Hidden pages (a panel site playing in the bottom player) get their
+  // timers slowed down to once a minute, so changes are sent right away.
+  let queued = false;
+  function soon() {
+    if (queued) return;
+    queued = true;
+    Promise.resolve().then(() => { queued = false; post(); });
+  }
   setInterval(() => { const m = current(); if ((m && !m.paused) || (ms && ms.playbackState === 'playing')) post(); }, 1000);
 
   window.__otMedia = {
@@ -176,7 +200,8 @@
           m.pause();
         }
       } catch {}
-      setTimeout(post, 150);
+      soon();
+      setTimeout(post, 300);
     },
     report() { last = ''; post(); },
   };

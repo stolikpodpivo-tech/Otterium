@@ -29,5 +29,6 @@ OT_I18N.lang('ms_my', [
 "Terpantas", "Memuatkan pelayan percuma…", "awam, mungkin perlahan", "Mencari pelayan yang berfungsi…", "Mencari pelayan terpantas…", "Pelayan dipilih: {name}", "Pelayan percuma {n}",
 "Menu sambungan dibuka dalam tab. Sesetengah sambungan hanya berfungsi sebahagian dalam Otterium.", "Cari sambungan di kedai dan tekan “Pasang dalam Otterium” di atas", "Buka Chrome Web Store", "Sambungan", "Sambungan dari Chrome Web Store", "Pautan sambungan", "Pautan sambungan dari Chrome Web Store", "Pasang dalam Otterium", "Pasang sambungan dalam Otterium", "Versi {v}", "Memuatkan…", "Belum ada sambungan", "Alih keluar sambungan “{name}”?", "Memasang sambungan…", "Dipasang: {name}",
 "Cari mengikut negara", "Negara tidak diketahui", "Menentukan negara…",
-"Seperti di telefon", "Seperti di telefon: hidup", "Kelantangan", "Pemain", "Buka di panel sisi", "Anjak", "Tutup pemain", "Saiz antara muka", "Saiz tab, panel, menu dan tetingkap pelayar. Laman web tidak berubah", "Tekan kekunci, gabungan atau butang tetikus…"
+"Seperti di telefon", "Seperti di telefon: hidup", "Kelantangan", "Pemain", "Buka di panel sisi", "Anjak", "Tutup pemain", "Saiz antara muka", "Saiz tab, panel, menu dan tetingkap pelayar. Laman web tidak berubah", "Tekan kekunci, gabungan atau butang tetikus…",
+"Zum halaman. Klik untuk kembali ke 100%", "Zum halaman", "Pemain mini di atas semua tetingkap"
 ]);

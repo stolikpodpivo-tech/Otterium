@@ -27,5 +27,6 @@ OT_I18N.lang('da_dk', [
 "Hurtigste", "Henter gratis servere…", "offentlige, kan være langsomme", "Leder efter en server, der virker…", "Leder efter den hurtigste server…", "Valgt server: {name}", "Gratis servere {n}",
 "En udvidelses menu åbnes i en fane. Nogle udvidelser virker kun delvist i Otterium.", "Find en udvidelse i butikken, og tryk på “Installer i Otterium” øverst", "Åbn Chrome Web Store", "Udvidelser", "Udvidelser fra Chrome Web Store", "Link til udvidelse", "Link til udvidelse i Chrome Web Store", "Installer i Otterium", "Installer udvidelsen i Otterium", "Version {v}", "Indlæser…", "Ingen udvidelser endnu", "Fjern udvidelsen “{name}”?", "Installerer udvidelse…", "Installeret: {name}",
 "Søg efter land", "Ukendt land", "Finder landet…",
-"Som på telefonen", "Som på telefonen: til", "Lydstyrke", "Afspiller", "Åbn i sidepanelet", "Spol", "Luk afspiller", "Grænsefladens størrelse", "Størrelse på faner, paneler, menuer og browservinduer. Websteder ændres ikke", "Tryk på en tast, en kombination eller en museknap…"
+"Som på telefonen", "Som på telefonen: til", "Lydstyrke", "Afspiller", "Åbn i sidepanelet", "Spol", "Luk afspiller", "Grænsefladens størrelse", "Størrelse på faner, paneler, menuer og browservinduer. Websteder ændres ikke", "Tryk på en tast, en kombination eller en museknap…",
+"Sidezoom. Klik for at gå tilbage til 100 %", "Sidezoom", "Miniafspiller over alle vinduer"
 ]);

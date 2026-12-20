@@ -27,5 +27,6 @@ OT_I18N.lang('de_de', [
 "Schnellster", "Kostenlose Server werden geladen…", "öffentlich, evtl. langsam", "Suche funktionierenden Server…", "Suche schnellsten Server…", "Server gewählt: {name}", "Kostenlose Server {n}",
 "Das Menü einer Erweiterung öffnet sich in einem Tab. Manche Erweiterungen funktionieren in Otterium nur teilweise.", "Erweiterung im Store suchen und oben „In Otterium installieren“ drücken", "Chrome Web Store öffnen", "Erweiterungen", "Erweiterungen aus dem Chrome Web Store", "Link zur Erweiterung", "Link zur Erweiterung im Chrome Web Store", "In Otterium installieren", "Erweiterung in Otterium installieren", "Version {v}", "Wird geladen…", "Noch keine Erweiterungen", "Erweiterung „{name}“ entfernen?", "Erweiterung wird installiert…", "Installiert: {name}",
 "Nach Land suchen", "Land unbekannt", "Land wird ermittelt…",
-"Wie auf dem Handy", "Wie auf dem Handy: an", "Lautstärke", "Player", "In der Seitenleiste öffnen", "Spulen", "Player schließen", "Größe der Oberfläche", "Größe von Tabs, Leisten, Menüs und Browserfenstern. Websites bleiben gleich", "Drücken Sie eine Taste, Kombination oder Maustaste…"
+"Wie auf dem Handy", "Wie auf dem Handy: an", "Lautstärke", "Player", "In der Seitenleiste öffnen", "Spulen", "Player schließen", "Größe der Oberfläche", "Größe von Tabs, Leisten, Menüs und Browserfenstern. Websites bleiben gleich", "Drücken Sie eine Taste, Kombination oder Maustaste…",
+"Seitenzoom. Klicken für 100%", "Seitenzoom", "Miniplayer über allen Fenstern"
 ]);

@@ -351,7 +351,12 @@
   }
   function bindPlayer() {
     const act = (action, time) => call('media_action', { target: 'player', action, time }, { silent: true });
-    $('#pb-play').onclick = () => act('toggle');
+    // The button changes at once; the site's own answer follows.
+    $('#pb-play').onclick = () => {
+      const m = player && media[player.label];
+      if (m) { m.position = playerPos(m); m.at = Date.now(); m.playing = !m.playing; drawPlayer(); }
+      act('toggle');
+    };
     $('#pb-next').onclick = () => act('nexttrack');
     $('#pb-prev').onclick = () => act('previoustrack');
     const seek = $('#pb-seek');
@@ -383,6 +388,8 @@
     $('#pb-site').onclick = reopen;
     $('#pb-cover').onclick = reopen;
     $('#pb-close').onclick = () => call('close_player', {}, { silent: true });
+    $('#pb-mini').onclick = () => call('mini_open', { target: 'player' });
+    $('#dock-mini').onclick = () => call('mini_open', { target: 'dock' });
   }
 
   function closeTabAnimated(id) {
@@ -464,6 +471,7 @@
     state.tabs = Array.isArray(payload?.tabs) ? payload.tabs : [];
     state.activeId = payload?.activeId || null;
     renderTabs();
+    if ($('#btn-zoom')) syncZoom();
   }
 
   function updateStar() {
@@ -501,11 +509,43 @@
     dom.startInput.placeholder = map[provider] || map.google;
   }
 
+  /* Page zoom (Ctrl + wheel): remembered for each site, shown next to VPN
+     while it is not 100%. */
+  const tabZoom = {};
+  const siteZoomOf = (host) => Number((store.get('ot.siteZoom', {}) || {})[host]) || 1;
+  function syncZoom() {
+    const id = state.activeId;
+    const url = state.nav && state.nav.url;
+    const web = !!url && /^https?:/.test(url);
+    const host = web ? hostLabel(url) : '';
+    if (web && id) {
+      const want = siteZoomOf(host);
+      if (Math.abs((tabZoom[id] ?? 1) - want) > 0.004) { tabZoom[id] = want; call('set_page_zoom', { id, zoom: want }, { silent: true }); }
+    }
+    const z = (id && tabZoom[id]) ?? 1;
+    const pill = $('#btn-zoom');
+    pill.classList.toggle('hidden', !web || Math.abs(z - 1) < 0.004);
+    $('#btn-zoom-val').textContent = Math.round(z * 100) + '%';
+  }
+  function onPageZoom(p) {
+    if (!p || !p.id) return;
+    tabZoom[p.id] = p.zoom;
+    const tab = state.tabs.find(x => x.id === p.id);
+    const host = tab && tab.url && /^https?:/.test(tab.url) ? hostLabel(tab.url) : '';
+    if (host) {
+      const m = store.get('ot.siteZoom', {}) || {};
+      if (Math.abs(p.zoom - 1) < 0.004) delete m[host]; else m[host] = Math.round(p.zoom * 1000) / 1000;
+      store.set('ot.siteZoom', m);
+    }
+    if (p.id === state.activeId) syncZoom();
+  }
+
   function applyNav(nav) {
     if (!nav) return;
     const prevUrl = state.nav.url;
     state.nav = nav;
     syncStorePill(nav.url);
+    syncZoom();
 
     dom.back.disabled = !nav.canBack;
     dom.forward.disabled = !nav.canForward;
@@ -654,6 +694,7 @@
     dom.dockOpenTab.classList.toggle('hidden', !isSite);
     $('#dock-mobile').classList.toggle('hidden', !isSite);
     $('#dock-volume').classList.toggle('hidden', !isSite);
+    $('#dock-mini').classList.toggle('hidden', !isSite);
     if (!isSite) $('#dock-vol').classList.add('hidden');
     dom.dockPin.classList.toggle('active', !!state.dock.pinned);
   }
@@ -2346,6 +2387,7 @@
       if (player && p.label === player.label) drawPlayer();
     });
     await listen('player-changed', () => refreshPlayer());
+    await listen('page-zoom', (e) => onPageZoom(e.payload));
     await listen('vpn-changed', () => {
       refreshVpnBadge();
       const back = [...document.querySelectorAll('.modal-backdrop')].find(b => b.__vpnReload);
@@ -2368,6 +2410,7 @@
 
   async function main() {
     bindPlayer();
+    $('#btn-zoom').onclick = () => { if (state.activeId) call('set_page_zoom', { id: state.activeId, zoom: 1 }, { silent: true }); };
     bindWindow(); bindMenu(); bindNav(); bindRail(); bindSettings(); bindPasswords(); bindFind(); bindKeyboard(); bindDockResizer(); bindWallpaper();
     applyWallpaper(); renderSpeedDial(); renderRailSites(); applyLayoutClasses(); updateStartPlaceholder();
     new ResizeObserver(scheduleLayout).observe(dom.chrome);

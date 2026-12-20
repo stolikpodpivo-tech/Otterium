@@ -29,5 +29,6 @@ OT_I18N.lang('vi_vn', [
 "Nhanh nhất", "Đang tải máy chủ miễn phí…", "công khai, có thể chậm", "Đang tìm máy chủ hoạt động…", "Đang tìm máy chủ nhanh nhất…", "Đã chọn máy chủ: {name}", "Máy chủ miễn phí {n}",
 "Menu của tiện ích mở trong một thẻ. Một số tiện ích chỉ chạy một phần trong Otterium.", "Tìm tiện ích trong cửa hàng và nhấn “Cài vào Otterium” ở trên cùng", "Mở Chrome Web Store", "Tiện ích", "Tiện ích từ Chrome Web Store", "Liên kết tiện ích", "Liên kết tiện ích từ Chrome Web Store", "Cài vào Otterium", "Cài tiện ích vào Otterium", "Phiên bản {v}", "Đang tải…", "Chưa có tiện ích", "Gỡ tiện ích “{name}”?", "Đang cài tiện ích…", "Đã cài: {name}",
 "Tìm theo quốc gia", "Quốc gia không rõ", "Đang xác định quốc gia…",
-"Như trên điện thoại", "Như trên điện thoại: bật", "Âm lượng", "Trình phát", "Mở trong bảng bên", "Tua", "Đóng trình phát", "Kích thước giao diện", "Kích thước thẻ, bảng, menu và cửa sổ trình duyệt. Trang web không đổi", "Nhấn một phím, tổ hợp hoặc nút chuột…"
+"Như trên điện thoại", "Như trên điện thoại: bật", "Âm lượng", "Trình phát", "Mở trong bảng bên", "Tua", "Đóng trình phát", "Kích thước giao diện", "Kích thước thẻ, bảng, menu và cửa sổ trình duyệt. Trang web không đổi", "Nhấn một phím, tổ hợp hoặc nút chuột…",
+"Thu phóng trang. Nhấn để về 100%", "Thu phóng trang", "Trình phát mini trên mọi cửa sổ"
 ]);

@@ -27,5 +27,6 @@ OT_I18N.lang('es_es', [
 "El más rápido", "Cargando servidores gratuitos…", "públicos, pueden ser lentos", "Buscando un servidor que funcione…", "Buscando el servidor más rápido…", "Servidor elegido: {name}", "Servidores gratuitos {n}",
 "El menú de una extensión se abre en una pestaña. Algunas extensiones funcionan solo en parte en Otterium.", "Busca una extensión en la tienda y pulsa «Instalar en Otterium» arriba", "Abrir Chrome Web Store", "Extensiones", "Extensiones de Chrome Web Store", "Enlace de la extensión", "Enlace de la extensión de Chrome Web Store", "Instalar en Otterium", "Instalar la extensión en Otterium", "Versión {v}", "Cargando…", "Aún no hay extensiones", "¿Eliminar la extensión «{name}»?", "Instalando la extensión…", "Instalada: {name}",
 "Buscar por país", "País desconocido", "Buscando el país…",
-"Como en el móvil", "Como en el móvil: activado", "Volumen", "Reproductor", "Abrir en el panel", "Avanzar", "Cerrar reproductor", "Tamaño de la interfaz", "Tamaño de pestañas, paneles, menús y ventanas del navegador. Los sitios no cambian", "Pulsa una tecla, una combinación o un botón del ratón…"
+"Como en el móvil", "Como en el móvil: activado", "Volumen", "Reproductor", "Abrir en el panel", "Avanzar", "Cerrar reproductor", "Tamaño de la interfaz", "Tamaño de pestañas, paneles, menús y ventanas del navegador. Los sitios no cambian", "Pulsa una tecla, una combinación o un botón del ratón…",
+"Zoom de la página. Haz clic para volver al 100 %", "Zoom de la página", "Minirreproductor encima de todas las ventanas"
 ]);

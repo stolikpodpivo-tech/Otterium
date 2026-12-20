@@ -24,7 +24,7 @@ use webview2_com::{
     take_pwstr, AcceleratorKeyPressedEventHandler, ContainsFullScreenElementChangedEventHandler,
     FaviconChangedEventHandler,
     HistoryChangedEventHandler, IsDocumentPlayingAudioChangedEventHandler,
-    SourceChangedEventHandler, TrySuspendCompletedHandler, WebMessageReceivedEventHandler,
+    SourceChangedEventHandler, TrySuspendCompletedHandler, WebMessageReceivedEventHandler, ZoomFactorChangedEventHandler,
     CallDevToolsProtocolMethodCompletedHandler,
 };
 use windows_core::{Interface, BOOL, PCWSTR, PWSTR};
@@ -409,7 +409,10 @@ fn attach_password_messages(app: &AppHandle, webview: &Webview, id: &str) {
                 let msg = take_pwstr(raw);
                 if let Some(state) = msg.strip_prefix("otmedia:") {
                     if let Ok(state) = serde_json::from_str::<serde_json::Value>(state) {
-                        let _ = a.emit_to("main", "media-state", serde_json::json!({ "id": i, "label": label, "state": state }));
+                        let payload = serde_json::json!({ "id": i, "label": label, "state": state });
+                        crate::mini::remember(&label, &payload);
+                        let _ = a.emit_to("main", "media-state", payload.clone());
+                        let _ = a.emit_to(crate::mini::MINI_LABEL, "media-state", payload);
                     }
                     return Ok(());
                 }
@@ -438,6 +441,21 @@ fn attach_native_events(app: &AppHandle, webview: &Webview, id: &str) {
         let controller = pw.controller();
         let Ok(core) = controller.CoreWebView2() else { return };
         let mut token = 0i64;
+
+        // Page zoom (Ctrl + mouse wheel, Ctrl + plus/minus/0).
+        let (a, i) = (app.clone(), id.clone());
+        let _ = controller.add_ZoomFactorChanged(
+            &ZoomFactorChangedEventHandler::create(Box::new(move |sender, _| {
+                if let Some(c) = sender {
+                    let mut z = 1.0f64;
+                    if c.ZoomFactor(&mut z).is_ok() {
+                        let _ = a.emit_to("main", "page-zoom", serde_json::json!({ "id": i, "zoom": z }));
+                    }
+                }
+                Ok(())
+            })),
+            &mut token,
+        );
 
         let (a, i) = (app.clone(), id.clone());
         let _ = core.add_HistoryChanged(
@@ -684,6 +702,7 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
     let (load_id, title_id) = (id.to_string(), id.to_string());
 
     let builder = WebviewBuilder::<tauri::Wry>::new(label, WebviewUrl::External(parsed))
+        .zoom_hotkeys_enabled(true)
         .additional_browser_args(BROWSER_ARGS)
         .browser_extensions_enabled(true)
         .enable_clipboard_access()
@@ -1537,6 +1556,11 @@ fn media_target(app: &AppHandle, target: &str) -> Option<(Webview, String)> {
         let w = ui.tab(id)?.webview.clone()?;
         return Some((w, id.to_string()));
     }
+    if let Some(label) = target.strip_prefix("label:") {
+        drop(ui);
+        let w = app.get_webview(label)?;
+        return Some((w, label.to_string()));
+    }
     let w = match target {
         "dock" => ui.dock.clone()?,
         "player" => ui.player.as_ref()?.1.clone(),
@@ -1614,6 +1638,17 @@ pub fn close_player(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// The panel view (`dock`) or bottom player view (`player`): label and site.
+pub(crate) fn media_source(app: &AppHandle, target: &str) -> Option<(String, String)> {
+    let state = app.state::<AppState>();
+    let ui = state.ui.lock().ok()?;
+    match target {
+        "dock" => Some((ui.dock.as_ref()?.label().to_string(), ui.dock_url.clone()?)),
+        "player" => ui.player.as_ref().map(|(u, w)| (w.label().to_string(), u.clone())),
+        _ => None,
+    }
+}
+
 #[derive(Serialize)]
 pub struct PlayerInfo {
     url: String,
@@ -1641,6 +1676,14 @@ pub fn set_bottom_inset(app: AppHandle, height: f64) -> Result<(), String> {
     }
     reposition(&app);
     Ok(())
+}
+
+/// Zoom of a tab's page (0.3 = 30% .. 5 = 500%).
+#[tauri::command(async)]
+pub fn set_page_zoom(app: AppHandle, id: String, zoom: f64) -> Result<(), String> {
+    let zoom = zoom.clamp(0.3, 5.0);
+    let w = app.state::<AppState>().ui.lock().map_err(err_state)?.tab(&id).and_then(|t| t.webview.clone()).ok_or("Нет страницы")?;
+    w.set_zoom(zoom).map_err(|e| e.to_string())
 }
 
 // ---------------------------------------------------------------------------
@@ -1827,10 +1870,16 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64, mo
 
     let window = app.get_window("main").ok_or_else(|| "Главное окно не найдено".to_string())?;
     let popup_app = app.clone();
-    let builder = WebviewBuilder::<tauri::Wry>::new(
+    let mut builder = WebviewBuilder::<tauri::Wry>::new(
         format!("{DOCK_LABEL}-{}", LABELS.fetch_add(1, Ordering::Relaxed)),
         WebviewUrl::External(parsed),
-    )
+    );
+    // Phone mode from the very first request: reloading a view that has not
+    // loaded yet could leave it empty (black).
+    if mobile {
+        builder = builder.user_agent(&mobile_ua());
+    }
+    let builder = builder
     .additional_browser_args(BROWSER_ARGS)
         .browser_extensions_enabled(true)
     .enable_clipboard_access()
@@ -1870,8 +1919,9 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64, mo
     attach_password_messages(&app, &webview, "dock");
     let label = webview.label().to_string();
     if mobile {
+        // The rest of the phone identity (navigator.userAgentData), for the
+        // pages that follow; the first page already has the phone address.
         set_mobile(&webview, true);
-        let _ = webview.reload();
     }
     let mut ui = state.ui.lock().map_err(err_state)?;
     if ui.dock.is_some() || ui.dock_url.is_none() {

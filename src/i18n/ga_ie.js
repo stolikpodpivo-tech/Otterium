@@ -29,5 +29,6 @@ OT_I18N.lang('ga_ie', [
 "Is tapúla", "Freastalaithe saor in aisce á lódáil…", "poiblí, d’fhéadfaidís a bheith mall", "Ag lorg freastalaí a oibríonn…", "Ag lorg an fhreastalaí is tapúla…", "Freastalaí roghnaithe: {name}", "Freastalaithe saor in aisce {n}",
 "Osclaíonn roghchlár na breiseáin i gcluaisín. Ní oibríonn roinnt breiseán ach go páirteach in Otterium.", "Aimsigh breiseán sa siopa agus brúigh “Suiteáil in Otterium” ag an mbarr", "Oscail Chrome Web Store", "Breiseáin", "Breiseáin ó Chrome Web Store", "Nasc an bhreiseáin", "Nasc breiseáin ó Chrome Web Store", "Suiteáil in Otterium", "Suiteáil an breiseán in Otterium", "Leagan {v}", "Á lódáil…", "Níl aon bhreiseáin fós", "Bain an breiseán “{name}”?", "Breiseán á shuiteáil…", "Suiteáilte: {name}",
 "Cuardaigh de réir tíre", "Tír anaithnid", "Ag aimsiú na tíre…",
-"Mar a bheadh ar fhón", "Mar a bheadh ar fhón: ar siúl", "Airde fuaime", "Seinnteoir", "Oscail sa phainéal", "Scrollaigh", "Dún an seinnteoir", "Méid na comhéadain", "Méid na gcluaisíní, na bpainéal, na mbiachlár agus na bhfuinneog. Ní athraíonn na suíomhanna", "Brúigh eochair, teaglaim nó cnaipe luiche…"
+"Mar a bheadh ar fhón", "Mar a bheadh ar fhón: ar siúl", "Airde fuaime", "Seinnteoir", "Oscail sa phainéal", "Scrollaigh", "Dún an seinnteoir", "Méid na comhéadain", "Méid na gcluaisíní, na bpainéal, na mbiachlár agus na bhfuinneog. Ní athraíonn na suíomhanna", "Brúigh eochair, teaglaim nó cnaipe luiche…",
+"Zúmáil leathanaigh. Cliceáil le filleadh ar 100%", "Zúmáil leathanaigh", "Mion-seinnteoir os cionn gach fuinneoige"
 ]);

@@ -28,6 +28,8 @@ mod updater;
 mod suggest;
 #[cfg(desktop)]
 mod cleanup;
+#[cfg(desktop)]
+mod mini;
 
 #[cfg(desktop)]
 use model::Config;
@@ -186,6 +188,10 @@ pub fn run() {
             browser::player_info,
             browser::set_bottom_inset,
             browser::set_dock_mobile,
+            browser::set_page_zoom,
+            mini::mini_open,
+            mini::mini_close,
+            mini::mini_source,
             extensions::ext_list,
             extensions::ext_install,
             extensions::ext_remove,

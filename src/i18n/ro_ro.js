@@ -27,5 +27,6 @@ OT_I18N.lang('ro_ro', [
 "Cel mai rapid", "Se încarcă servere gratuite…", "publice, pot fi lente", "Caut un server care merge…", "Caut cel mai rapid server…", "Server ales: {name}", "Servere gratuite {n}",
 "Meniul unei extensii se deschide într-o filă. Unele extensii merg doar parțial în Otterium.", "Găsiți o extensie în magazin și apăsați „Instalează în Otterium” sus", "Deschide Chrome Web Store", "Extensii", "Extensii din Chrome Web Store", "Linkul extensiei", "Linkul extensiei din Chrome Web Store", "Instalează în Otterium", "Instalează extensia în Otterium", "Versiunea {v}", "Se încarcă…", "Încă nu sunt extensii", "Eliminați extensia „{name}”?", "Se instalează extensia…", "Instalată: {name}",
 "Caută după țară", "Țară necunoscută", "Se determină țara…",
-"Ca pe telefon", "Ca pe telefon: activat", "Volum", "Player", "Deschide în panou", "Derulare", "Închide playerul", "Dimensiunea interfeței", "Dimensiunea filelor, panourilor, meniurilor și ferestrelor browserului. Site-urile nu se schimbă", "Apăsați o tastă, o combinație sau un buton al mouse-ului…"
+"Ca pe telefon", "Ca pe telefon: activat", "Volum", "Player", "Deschide în panou", "Derulare", "Închide playerul", "Dimensiunea interfeței", "Dimensiunea filelor, panourilor, meniurilor și ferestrelor browserului. Site-urile nu se schimbă", "Apăsați o tastă, o combinație sau un buton al mouse-ului…",
+"Zoom pagină. Faceți clic pentru 100%", "Zoom pagină", "Miniplayer deasupra tuturor ferestrelor"
 ]);

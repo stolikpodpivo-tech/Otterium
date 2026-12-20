@@ -3,7 +3,7 @@
   "identifier": "default",
   "description": "Only the local Otterium chrome webviews (main UI and its menu) get Tauri APIs. The page webview (content) gets none.",
   "local": true,
-  "webviews": ["main", "menu"],
+  "webviews": ["main", "menu", "mini"],
   "permissions": [
     "core:default",
     "core:window:allow-close",

@@ -29,5 +29,6 @@ OT_I18N.lang('af_za', [
 "Vinnigste", "Laai gratis bedieners…", "publiek, kan stadig wees", "Soek ’n bediener wat werk…", "Soek die vinnigste bediener…", "Bediener gekies: {name}", "Gratis bedieners {n}",
 "’n Uitbreiding se kieslys maak in ’n oortjie oop. Sommige uitbreidings werk net deels in Otterium.", "Soek ’n uitbreiding in die winkel en druk bo “Installeer in Otterium”", "Maak Chrome Web Store oop", "Uitbreidings", "Uitbreidings uit Chrome Web Store", "Skakel na uitbreiding", "Skakel na uitbreiding in Chrome Web Store", "Installeer in Otterium", "Installeer die uitbreiding in Otterium", "Weergawe {v}", "Laai…", "Nog geen uitbreidings nie", "Verwyder uitbreiding “{name}”?", "Installeer uitbreiding…", "Geïnstalleer: {name}",
 "Soek volgens land", "Onbekende land", "Bepaal die land…",
-"Soos op ’n foon", "Soos op ’n foon: aan", "Volume", "Speler", "Maak oop in die sypaneel", "Spoel", "Maak speler toe", "Grootte van die koppelvlak", "Grootte van oortjies, panele, kieslyste en blaaiervensters. Webwerwe bly dieselfde", "Druk ’n sleutel, kombinasie of muisknoppie…"
+"Soos op ’n foon", "Soos op ’n foon: aan", "Volume", "Speler", "Maak oop in die sypaneel", "Spoel", "Maak speler toe", "Grootte van die koppelvlak", "Grootte van oortjies, panele, kieslyste en blaaiervensters. Webwerwe bly dieselfde", "Druk ’n sleutel, kombinasie of muisknoppie…",
+"Bladsyzoem. Klik om terug te gaan na 100%", "Bladsyzoem", "Minispeler bo-op alle vensters"
 ]);

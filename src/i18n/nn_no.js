@@ -27,5 +27,6 @@ OT_I18N.lang('nn_no', [
 "Raskaste", "Lastar inn gratis serverar…", "offentlege, kan vere trege", "Leitar etter ein server som verkar…", "Leitar etter raskaste server…", "Vald server: {name}", "Gratis serverar {n}",
 "Menyen til ei utviding opnar seg i ei fane. Nokre utvidingar verkar berre delvis i Otterium.", "Finn ei utviding i butikken og trykk «Installer i Otterium» øvst", "Opne Chrome Web Store", "Utvidingar", "Utvidingar frå Chrome Web Store", "Lenkje til utviding", "Lenkje til utviding i Chrome Web Store", "Installer i Otterium", "Installer utvidinga i Otterium", "Versjon {v}", "Lastar…", "Ingen utvidingar enno", "Fjerne utvidinga «{name}»?", "Installerer utviding…", "Installert: {name}",
 "Søk etter land", "Ukjent land", "Finn landet…",
-"Som på mobilen", "Som på mobilen: på", "Volum", "Spelar", "Opne i sidepanelet", "Spol", "Lukk spelaren", "Storleik på grensesnittet", "Storleik på faner, panel, menyar og nettlesarvindauge. Nettstader vert ikkje endra", "Trykk på ein tast, ein kombinasjon eller ein museknapp…"
+"Som på mobilen", "Som på mobilen: på", "Volum", "Spelar", "Opne i sidepanelet", "Spol", "Lukk spelaren", "Storleik på grensesnittet", "Storleik på faner, panel, menyar og nettlesarvindauge. Nettstader vert ikkje endra", "Trykk på ein tast, ein kombinasjon eller ein museknapp…",
+"Sidezoom. Klikk for å gå tilbake til 100 %", "Sidezoom", "Minispelar over alle vindauge"
 ]);

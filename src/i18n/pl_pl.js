@@ -27,5 +27,6 @@ OT_I18N.lang('pl_pl', [
 "Najszybszy", "Wczytuję darmowe serwery…", "publiczne, mogą być wolne", "Szukam działającego serwera…", "Szukam najszybszego serwera…", "Wybrano serwer: {name}", "Darmowe serwery {n}",
 "Menu rozszerzenia otwiera się w karcie. Niektóre rozszerzenia działają w Otterium tylko częściowo.", "Znajdź rozszerzenie w sklepie i naciśnij „Zainstaluj w Otterium” u góry", "Otwórz Chrome Web Store", "Rozszerzenia", "Rozszerzenia z Chrome Web Store", "Link do rozszerzenia", "Link do rozszerzenia z Chrome Web Store", "Zainstaluj w Otterium", "Zainstaluj rozszerzenie w Otterium", "Wersja {v}", "Wczytuję…", "Brak rozszerzeń", "Usunąć rozszerzenie „{name}”?", "Instaluję rozszerzenie…", "Zainstalowano: {name}",
 "Szukaj według kraju", "Nieznany kraj", "Ustalam kraj…",
-"Jak na telefonie", "Jak na telefonie: włączone", "Głośność", "Odtwarzacz", "Otwórz w panelu", "Przewijanie", "Zamknij odtwarzacz", "Rozmiar interfejsu", "Rozmiar kart, paneli, menu i okien przeglądarki. Strony się nie zmieniają", "Naciśnij klawisz, kombinację lub przycisk myszy…"
+"Jak na telefonie", "Jak na telefonie: włączone", "Głośność", "Odtwarzacz", "Otwórz w panelu", "Przewijanie", "Zamknij odtwarzacz", "Rozmiar interfejsu", "Rozmiar kart, paneli, menu i okien przeglądarki. Strony się nie zmieniają", "Naciśnij klawisz, kombinację lub przycisk myszy…",
+"Powiększenie strony. Kliknij, aby wrócić do 100%", "Powiększenie strony", "Miniodtwarzacz nad wszystkimi oknami"
 ]);

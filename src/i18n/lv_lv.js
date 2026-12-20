@@ -29,5 +29,6 @@ OT_I18N.lang('lv_lv', [
 "Ātrākais", "Ielādēju bezmaksas serverus…", "publiski, var būt lēni", "Meklēju strādājošu serveri…", "Meklēju ātrāko serveri…", "Izvēlēts serveris: {name}", "Bezmaksas serveri {n}",
 "Paplašinājuma izvēlne atveras cilnē. Daži paplašinājumi Otterium darbojas tikai daļēji.", "Atrodiet paplašinājumu veikalā un augšā nospiediet “Instalēt Otterium”", "Atvērt Chrome Web Store", "Paplašinājumi", "Paplašinājumi no Chrome Web Store", "Paplašinājuma saite", "Chrome Web Store paplašinājuma saite", "Instalēt Otterium", "Instalēt paplašinājumu Otterium", "Versija {v}", "Ielādēju…", "Paplašinājumu vēl nav", "Noņemt paplašinājumu “{name}”?", "Instalēju paplašinājumu…", "Instalēts: {name}",
 "Meklēt pēc valsts", "Nezināma valsts", "Nosaku valsti…",
-"Kā telefonā", "Kā telefonā: ieslēgts", "Skaļums", "Atskaņotājs", "Atvērt panelī", "Pārtīšana", "Aizvērt atskaņotāju", "Saskarnes izmērs", "Cilņu, paneļu, izvēlņu un pārlūka logu izmērs. Vietnes nemainās", "Nospiediet taustiņu, kombināciju vai peles pogu…"
+"Kā telefonā", "Kā telefonā: ieslēgts", "Skaļums", "Atskaņotājs", "Atvērt panelī", "Pārtīšana", "Aizvērt atskaņotāju", "Saskarnes izmērs", "Cilņu, paneļu, izvēlņu un pārlūka logu izmērs. Vietnes nemainās", "Nospiediet taustiņu, kombināciju vai peles pogu…",
+"Lapas tālummaiņa. Noklikšķiniet, lai atgrieztu 100%", "Lapas tālummaiņa", "Miniatskaņotājs virs visiem logiem"
 ]);

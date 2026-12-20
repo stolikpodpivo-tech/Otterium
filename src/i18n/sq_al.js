@@ -29,5 +29,6 @@ OT_I18N.lang('sq_al', [
 "Më i shpejti", "Po ngarkoj serverë falas…", "publikë, mund të jenë të ngadaltë", "Po kërkoj një server që punon…", "Po kërkoj serverin më të shpejtë…", "Serveri i zgjedhur: {name}", "Serverë falas {n}",
 "Menyja e shtojcës hapet në një skedë. Disa shtojca punojnë vetëm pjesërisht në Otterium.", "Gjeni një shtojcë në dyqan dhe shtypni “Instalo në Otterium” lart", "Hap Chrome Web Store", "Shtojcat", "Shtojca nga Chrome Web Store", "Lidhja e shtojcës", "Lidhja e shtojcës nga Chrome Web Store", "Instalo në Otterium", "Instalo shtojcën në Otterium", "Versioni {v}", "Po ngarkoj…", "Ende nuk ka shtojca", "Të hiqet shtojca “{name}”?", "Po instaloj shtojcën…", "U instalua: {name}",
 "Kërko sipas shtetit", "Shtet i panjohur", "Po përcaktoj shtetin…",
-"Si në telefon", "Si në telefon: aktiv", "Volumi", "Luajtësi", "Hap në panel", "Kalim", "Mbyll luajtësin", "Madhësia e ndërfaqes", "Madhësia e skedave, paneleve, menyve dhe dritareve të shfletuesit. Faqet nuk ndryshojnë", "Shtypni një tast, kombinim ose buton të miut…"
+"Si në telefon", "Si në telefon: aktiv", "Volumi", "Luajtësi", "Hap në panel", "Kalim", "Mbyll luajtësin", "Madhësia e ndërfaqes", "Madhësia e skedave, paneleve, menyve dhe dritareve të shfletuesit. Faqet nuk ndryshojnë", "Shtypni një tast, kombinim ose buton të miut…",
+"Zmadhimi i faqes. Klikoni për t'u kthyer në 100%", "Zmadhimi i faqes", "Mini luajtës mbi të gjitha dritaret"
 ]);

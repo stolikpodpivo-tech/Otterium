@@ -29,5 +29,6 @@ OT_I18N.lang('lt_lt', [
 "Greičiausias", "Įkeliu nemokamus serverius…", "vieši, gali būti lėti", "Ieškau veikiančio serverio…", "Ieškau greičiausio serverio…", "Pasirinktas serveris: {name}", "Nemokami serveriai {n}",
 "Plėtinio meniu atsidaro kortelėje. Kai kurie plėtiniai Otterium veikia tik iš dalies.", "Raskite plėtinį parduotuvėje ir viršuje paspauskite „Įdiegti į Otterium“", "Atidaryti Chrome Web Store", "Plėtiniai", "Plėtiniai iš Chrome Web Store", "Plėtinio nuoroda", "Chrome Web Store plėtinio nuoroda", "Įdiegti į Otterium", "Įdiegti plėtinį į Otterium", "Versija {v}", "Įkeliama…", "Plėtinių dar nėra", "Pašalinti plėtinį „{name}“?", "Diegiu plėtinį…", "Įdiegta: {name}",
 "Ieškoti pagal šalį", "Nežinoma šalis", "Nustatau šalį…",
-"Kaip telefone", "Kaip telefone: įjungta", "Garsumas", "Grotuvas", "Atidaryti skydelyje", "Prasukimas", "Uždaryti grotuvą", "Sąsajos dydis", "Skirtukų, skydelių, meniu ir naršyklės langų dydis. Svetainės nesikeičia", "Paspauskite klavišą, derinį arba pelės mygtuką…"
+"Kaip telefone", "Kaip telefone: įjungta", "Garsumas", "Grotuvas", "Atidaryti skydelyje", "Prasukimas", "Uždaryti grotuvą", "Sąsajos dydis", "Skirtukų, skydelių, meniu ir naršyklės langų dydis. Svetainės nesikeičia", "Paspauskite klavišą, derinį arba pelės mygtuką…",
+"Puslapio mastelis. Spustelėkite, kad grąžintumėte 100 %", "Puslapio mastelis", "Minigrotuvas virš visų langų"
 ]);

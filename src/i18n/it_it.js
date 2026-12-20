@@ -27,5 +27,6 @@ OT_I18N.lang('it_it', [
 "Il più veloce", "Carico i server gratuiti…", "pubblici, possono essere lenti", "Cerco un server funzionante…", "Cerco il server più veloce…", "Server scelto: {name}", "Server gratuiti {n}",
 "Il menu di un’estensione si apre in una scheda. Alcune estensioni funzionano solo in parte in Otterium.", "Trova un’estensione nello store e premi «Installa in Otterium» in alto", "Apri Chrome Web Store", "Estensioni", "Estensioni dal Chrome Web Store", "Link dell’estensione", "Link dell’estensione dal Chrome Web Store", "Installa in Otterium", "Installa l’estensione in Otterium", "Versione {v}", "Caricamento…", "Ancora nessuna estensione", "Rimuovere l’estensione «{name}»?", "Installo l’estensione…", "Installata: {name}",
 "Cerca per paese", "Paese sconosciuto", "Rilevo il paese…",
-"Come sul telefono", "Come sul telefono: attivo", "Volume", "Lettore", "Apri nel pannello", "Avanza", "Chiudi lettore", "Dimensione dell’interfaccia", "Dimensione di schede, pannelli, menu e finestre del browser. I siti restano uguali", "Premi un tasto, una combinazione o un pulsante del mouse…"
+"Come sul telefono", "Come sul telefono: attivo", "Volume", "Lettore", "Apri nel pannello", "Avanza", "Chiudi lettore", "Dimensione dell’interfaccia", "Dimensione di schede, pannelli, menu e finestre del browser. I siti restano uguali", "Premi un tasto, una combinazione o un pulsante del mouse…",
+"Zoom della pagina. Clicca per tornare al 100%", "Zoom della pagina", "Mini lettore sopra tutte le finestre"
 ]);

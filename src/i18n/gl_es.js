@@ -29,5 +29,6 @@ OT_I18N.lang('gl_es', [
 "O máis rápido", "Cargando servidores gratuítos…", "públicos, poden ser lentos", "Buscando un servidor que funcione…", "Buscando o servidor máis rápido…", "Servidor escollido: {name}", "Servidores gratuítos {n}",
 "O menú dunha extensión ábrese nunha lapela. Algunhas extensións só funcionan en parte en Otterium.", "Busca unha extensión na tenda e preme «Instalar en Otterium» arriba", "Abrir Chrome Web Store", "Extensións", "Extensións de Chrome Web Store", "Ligazón da extensión", "Ligazón da extensión de Chrome Web Store", "Instalar en Otterium", "Instalar a extensión en Otterium", "Versión {v}", "Cargando…", "Aínda non hai extensións", "Eliminar a extensión «{name}»?", "Instalando a extensión…", "Instalada: {name}",
 "Buscar por país", "País descoñecido", "Determinando o país…",
-"Como no móbil", "Como no móbil: activado", "Volume", "Reprodutor", "Abrir no panel", "Avanzar", "Pechar reprodutor", "Tamaño da interface", "Tamaño de lapelas, paneis, menús e xanelas do navegador. Os sitios non cambian", "Preme unha tecla, unha combinación ou un botón do rato…"
+"Como no móbil", "Como no móbil: activado", "Volume", "Reprodutor", "Abrir no panel", "Avanzar", "Pechar reprodutor", "Tamaño da interface", "Tamaño de lapelas, paneis, menús e xanelas do navegador. Os sitios non cambian", "Preme unha tecla, unha combinación ou un botón do rato…",
+"Zoom da páxina. Preme para volver ao 100%", "Zoom da páxina", "Minirreprodutor enriba de todas as xanelas"
 ]);

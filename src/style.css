@@ -1217,3 +1217,6 @@ body.fullscreen.has-player .content { bottom: 0; }
 .pb-close { width: 28px; height: 28px; color: var(--text-muted); }
 [data-theme="light"] .player-bar { background: rgba(255, 255, 255, 0.95); }
 [data-theme="light"] #pb-seek { background: linear-gradient(90deg, var(--accent) 0 var(--p, 0%), rgba(0, 0, 0, 0.12) var(--p, 0%)); }
+
+.zoom-pill { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px 0 8px; margin-right: 6px; border-radius: 999px; border: 1px solid rgba(139, 92, 246, 0.45); background: rgba(139, 92, 246, 0.14); color: var(--text); font: 600 11.5px/1 inherit; font-variant-numeric: tabular-nums; cursor: pointer; transition: background .2s; animation: suggest-in 140ms ease-out; }
+.zoom-pill:hover { background: rgba(139, 92, 246, 0.26); }

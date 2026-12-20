@@ -27,5 +27,6 @@ OT_I18N.lang('cs_cz', [
 "Nejrychlejší", "Načítám bezplatné servery…", "veřejné, mohou být pomalé", "Hledám funkční server…", "Hledám nejrychlejší server…", "Vybrán server: {name}", "Bezplatné servery {n}",
 "Nabídka rozšíření se otevře na kartě. Některá rozšíření fungují v Otterium jen částečně.", "Najděte rozšíření v obchodě a nahoře stiskněte „Nainstalovat do Otterium“", "Otevřít Chrome Web Store", "Rozšíření", "Rozšíření z Chrome Web Store", "Odkaz na rozšíření", "Odkaz na rozšíření z Chrome Web Store", "Nainstalovat do Otterium", "Nainstalovat rozšíření do Otterium", "Verze {v}", "Načítám…", "Zatím žádná rozšíření", "Odebrat rozšíření „{name}“?", "Instaluji rozšíření…", "Nainstalováno: {name}",
 "Hledat podle země", "Neznámá země", "Zjišťuji zemi…",
-"Jako na telefonu", "Jako na telefonu: zapnuto", "Hlasitost", "Přehrávač", "Otevřít na panelu", "Přetáčení", "Zavřít přehrávač", "Velikost rozhraní", "Velikost karet, panelů, nabídek a oken prohlížeče. Weby se nemění", "Stiskněte klávesu, kombinaci nebo tlačítko myši…"
+"Jako na telefonu", "Jako na telefonu: zapnuto", "Hlasitost", "Přehrávač", "Otevřít na panelu", "Přetáčení", "Zavřít přehrávač", "Velikost rozhraní", "Velikost karet, panelů, nabídek a oken prohlížeče. Weby se nemění", "Stiskněte klávesu, kombinaci nebo tlačítko myši…",
+"Přiblížení stránky. Kliknutím vrátíte 100 %", "Přiblížení stránky", "Minipřehrávač nad všemi okny"
 ]);
