@@ -38,6 +38,13 @@
     .item.danger svg { color: #fca5a5; }
     .sep { height: 1px; margin: 5px 6px; background: rgba(255, 255, 255, 0.08); }
     .item kbd { padding-right: 2px; }
+    /* Opening: items slide in one after another (opacity and transform only). */
+    @keyframes menu-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+    body.anim #menu > * { animation: menu-in 170ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    body.anim #menu > *:nth-child(n+4) { animation-delay: 15ms; }
+    body.anim #menu > *:nth-child(n+8) { animation-delay: 30ms; }
+    body.anim #menu > *:nth-child(n+12) { animation-delay: 45ms; }
+    [data-motion="off"] body.anim #menu > * { animation: none; }
     /* Otterium Light */
     [data-theme=light], [data-theme=light] body { --bg: #ffffff; --text: #1f1530; --text-dim: #7a6e93; --accent-3: #7c3aed; }
     [data-theme=light] body { border-color: rgba(124, 58, 237, 0.28); background: radial-gradient(120% 60% at 100% 0%, rgba(124, 58, 237, 0.07), transparent 60%), linear-gradient(180deg, #ffffff, #faf7ff); }

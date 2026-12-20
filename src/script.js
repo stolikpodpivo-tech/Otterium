@@ -232,10 +232,43 @@
       ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 5 5m0-5-5 5"/></svg>'
       : '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>';
   }
+  /* Tab animations. The strip is redrawn on every change (title, loading),
+     so each animation remembers when it started and a redrawn tab continues
+     it from the same point (negative animation-delay) instead of jumping. */
+  const TAB_IN_MS = 200, TAB_OUT_MS = 130;
+  let seenTabs = null;              // id -> time the tab first appeared
+  const closingTabs = new Map();    // id -> time closing started
+  function closeTabAnimated(id) {
+    const reduce = document.documentElement.dataset.motion === 'off';
+    if (reduce || !dom.tabs.querySelector(`.tab[data-id="${CSS.escape(id)}"]`)) { call('close_tab', { id }); return; }
+    if (closingTabs.has(id)) return;
+    closingTabs.set(id, performance.now());
+    renderTabs();
+    setTimeout(() => { call('close_tab', { id }); setTimeout(() => closingTabs.delete(id), 1000); }, TAB_OUT_MS - 10);
+  }
+  function tabMotion(node, id) {
+    const now = performance.now();
+    const closing = closingTabs.get(id);
+    if (closing !== undefined) {
+      node.classList.add('tab-closing');
+      node.style.animationDelay = `-${Math.min(now - closing, TAB_OUT_MS)}ms`;
+      return;
+    }
+    const born = seenTabs.get(id);
+    if (born && now - born < TAB_IN_MS) {
+      node.classList.add('tab-new');
+      node.style.animationDelay = `-${now - born}ms`;
+    }
+  }
   function renderTabs() {
     const frag = document.createDocumentFragment();
+    const first = seenTabs === null;
+    if (first) seenTabs = new Map();
     for (const tab of state.tabs) {
+      // Tabs restored at start-up appear at once; later ones grow in.
+      if (!seenTabs.has(tab.id)) seenTabs.set(tab.id, first ? 0 : performance.now());
       const node = el('div', 'tab' + (tab.id === state.activeId ? ' active' : '') + (tab.audible ? ' audible' : '') + (tab.muted ? ' muted' : ''));
+      tabMotion(node, tab.id);
       node.dataset.id = tab.id;
       node.setAttribute('role', 'tab');
       node.setAttribute('aria-selected', tab.id === state.activeId ? 'true' : 'false');
@@ -269,18 +302,23 @@
       close.type = 'button';
       close.title = t('Закрыть вкладку');
       close.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-      close.onclick = (e) => { e.stopPropagation(); call('close_tab', { id: tab.id }); };
+      close.onclick = (e) => { e.stopPropagation(); closeTabAnimated(tab.id); };
 
       node.append(fav, title, audio, close);
       node.onclick = () => { if (tab.id !== state.activeId) call('select_tab', { id: tab.id }); };
-      node.onauxclick = (e) => { if (e.button === 1) { e.preventDefault(); call('close_tab', { id: tab.id }); } };
+      node.onauxclick = (e) => { if (e.button === 1) { e.preventDefault(); closeTabAnimated(tab.id); } };
       node.onkeydown = (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (tab.id !== state.activeId) call('select_tab', { id: tab.id }); }
-        if (e.key === 'Delete') { e.preventDefault(); call('close_tab', { id: tab.id }); }
+        if (e.key === 'Delete') { e.preventDefault(); closeTabAnimated(tab.id); }
       };
       frag.appendChild(node);
     }
     dom.tabs.replaceChildren(frag);
+    // Forget closed tabs so the set does not grow forever.
+    if (seenTabs.size > state.tabs.length) {
+      const live = new Set(state.tabs.map(t => t.id));
+      for (const id of seenTabs.keys()) if (!live.has(id)) seenTabs.delete(id);
+    }
   }
   function applyTabs(payload) {
     state.tabs = Array.isArray(payload?.tabs) ? payload.tabs : [];
@@ -835,6 +873,15 @@
     t.setAttribute('aria-checked', String(on));
     return on;
   }
+  /* Interface animations (tabs, menus, panels, windows). Stored like the theme. */
+  function applyMotion(on) {
+    if (on) delete document.documentElement.dataset.motion;
+    else document.documentElement.dataset.motion = 'off';
+    const b = $('#set-motion');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+    return on;
+  }
   /* Interface language: the list of all languages; choosing one reloads the UI. */
   function bindLanguage() {
     const I = window.OT_I18N;
@@ -1030,6 +1077,8 @@
     bindDonate();
     $('#set-tour').onclick = () => startTour();
     $('#set-furry').onclick = () => store.set('ot.furry', applyFurry(!$('#set-furry').classList.contains('on')));
+    applyMotion(store.get('ot.motion', true) !== false);
+    $('#set-motion').onclick = () => store.set('ot.motion', applyMotion(!$('#set-motion').classList.contains('on')));
     document.querySelectorAll('#set-theme button').forEach(b => {
       b.onclick = () => store.set('ot.theme', applyTheme(b.dataset.theme));
     });

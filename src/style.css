@@ -937,3 +937,49 @@ select.text-input {
 .pw-actions { display: flex; gap: 2px; }
 .pw-del:hover { color: #fca5a5; }
 [data-theme="light"] .pw-row:hover { background: rgba(0, 0, 0, 0.04); }
+
+/* ------------------------------------------------------------------
+   Motion. Only opacity and transform (the GPU composites them, no
+   relayout, no extra memory) and only short one-shot animations:
+   nothing keeps running in the background. Elements that switch from
+   .hidden (display: none) replay their animation by themselves.
+   ------------------------------------------------------------------ */
+:root { --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes ot-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ot-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ot-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes ot-pop { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes ot-slide { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes ot-tab-in { from { opacity: 0; transform: translateY(6px) scaleX(0.85); } to { opacity: 1; transform: none; } }
+@keyframes ot-tab-out { to { opacity: 0; transform: translateY(4px) scaleX(0.85); } }
+
+/* Tabs: a new tab grows in, a closed one shrinks away. */
+.tab.tab-new { animation: ot-tab-in 200ms var(--ease-out) both; transform-origin: left bottom; }
+.tab.tab-closing { animation: ot-tab-out 130ms ease-in both; transform-origin: left bottom; pointer-events: none; }
+.tab.active { transition: background 200ms ease, color 200ms ease; }
+
+/* New tab page, settings and the side panel. */
+.start-page:not(.hidden) { animation: ot-fade 200ms ease both; }
+.start-page:not(.hidden) .start-inner { animation: ot-rise 280ms var(--ease-out) both; }
+.settings-view:not(.hidden) { animation: ot-fade 180ms ease both; }
+.settings-view:not(.hidden) .settings-main { animation: ot-rise 260ms var(--ease-out) both; }
+.dock:not(.hidden) { animation: ot-slide 220ms var(--ease-out) both; }
+
+/* Bars under the toolbar. */
+.findbar:not(.hidden) { animation: ot-drop 160ms var(--ease-out) both; }
+
+/* Windows and pop-ups. */
+.modal-backdrop:not(.hidden) { animation: ot-fade 160ms ease both; }
+.modal-backdrop:not(.hidden) .modal { animation: ot-pop 220ms var(--ease-out) both; }
+.lang-pop:not(.hidden) { animation: ot-drop 150ms var(--ease-out) both; }
+.pw-form:not(.hidden) { animation: ot-drop 160ms var(--ease-out) both; }
+.pw-row { animation: ot-fade 180ms ease both; }
+
+/* Buttons respond to a press. */
+.btn:active, .icon-btn:active, .tab-close:active { transform: scale(0.96); }
+
+/* Settings > Appearance > Animations off: everything appears at once. */
+[data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after {
+  animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}

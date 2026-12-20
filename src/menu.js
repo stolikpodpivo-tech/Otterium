@@ -39,9 +39,14 @@
   T.event.listen('menu-open', () => {
     openedAt = Date.now();
     try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('ot.theme')) === 'light' ? 'light' : 'dark'; } catch {}
+    try { document.documentElement.dataset.motion = JSON.parse(localStorage.getItem('ot.motion')) === false ? 'off' : 'on'; } catch {}
     sel = -1;
     items.forEach(b => b.classList.remove('sel'));
     document.body.focus();
+    // Replay the opening animation each time the menu is shown.
+    document.body.classList.remove('anim');
+    void document.body.offsetWidth;
+    document.body.classList.add('anim');
   });
 
   // Width follows the longest item (translations differ a lot in length).
