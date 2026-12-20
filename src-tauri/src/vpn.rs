@@ -649,6 +649,20 @@ fn kill_with_browser(child: &std::process::Child) {
 #[cfg(not(windows))]
 fn kill_with_browser(_: &std::process::Child) {}
 
+/// The local proxy keeps the same port from start to start (the page
+/// engine remembers it); another free one only when it is taken.
+fn steady_port() -> Option<u16> {
+    let file = core_dir()?.join("port.txt");
+    if let Some(p) = std::fs::read_to_string(&file).ok().and_then(|t| t.trim().parse::<u16>().ok()) {
+        if p > 1024 && std::net::TcpListener::bind(("127.0.0.1", p)).is_ok() {
+            return Some(p);
+        }
+    }
+    let p = free_port()?;
+    let _ = std::fs::write(&file, p.to_string());
+    Some(p)
+}
+
 fn free_port() -> Option<u16> {
     std::net::TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok().map(|a| a.port())
 }
@@ -758,6 +772,7 @@ pub fn prepare() {
     if let Some(pid) = std::env::args().find_map(|a| a.strip_prefix(WAIT_ARG).and_then(|p| p.parse::<u32>().ok())) {
         wait_for_exit(pid);
     }
+    crate::cleanup::stale_processes(IDENTIFIER);
     let file = load();
     // Without the core there is no local proxy yet: the browser goes direct
     // (turning the VPN on the first time restarts it once).
@@ -798,7 +813,7 @@ pub fn prepare() {
         None
     };
     let router = router.or_else(|| {
-        let port = free_port()?;
+        let port = steady_port()?;
         let child = spawn_core(&direct_config(port), port).ok()?;
         Some(Router { port, child, server: None, direct_ru: false })
     });

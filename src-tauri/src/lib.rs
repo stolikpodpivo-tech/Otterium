@@ -26,6 +26,8 @@ mod state;
 mod updater;
 #[cfg(desktop)]
 mod suggest;
+#[cfg(desktop)]
+mod cleanup;
 
 #[cfg(desktop)]
 use model::Config;
