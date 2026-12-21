@@ -2408,7 +2408,24 @@
     });
   }
 
+  /* Selected text in the address bar or a search box is let go when you
+     click anywhere else, like in other browsers. A click on a page goes to
+     another view, so the window losing focus counts as that click. */
+  function dropSelection(keep) {
+    const a = document.activeElement;
+    if (a && a !== keep && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) {
+      try { const end = a.selectionEnd; a.setSelectionRange(end, end); } catch {}
+      a.blur();
+    }
+    const sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed && !(keep && keep.contains && sel.anchorNode && keep.contains(sel.anchorNode))) sel.removeAllRanges();
+  }
+  function bindSelectionDrop() {
+    window.addEventListener('blur', () => dropSelection(null));
+  }
+
   async function main() {
+    bindSelectionDrop();
     bindPlayer();
     $('#btn-zoom').onclick = () => { if (state.activeId) call('set_page_zoom', { id: state.activeId, zoom: 1 }, { silent: true }); };
     bindWindow(); bindMenu(); bindNav(); bindRail(); bindSettings(); bindPasswords(); bindFind(); bindKeyboard(); bindDockResizer(); bindWallpaper();
