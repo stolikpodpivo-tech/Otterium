@@ -156,6 +156,11 @@ mod native {
         pub fn GetMonitorInfoW(monitor: isize, info: *mut MonitorInfo) -> i32;
         pub fn GetClassNameW(hwnd: isize, name: *mut u16, len: i32) -> i32;
         pub fn IsZoomed(hwnd: isize) -> i32;
+        pub fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
+    }
+    #[link(name = "shell32")]
+    extern "system" {
+        pub fn SHQueryUserNotificationState(state: *mut i32) -> i32;
     }
     #[link(name = "dwmapi")]
     extern "system" {
@@ -197,9 +202,10 @@ fn style_window(w: &tauri::WebviewWindow) {
     }
 }
 
-/// The window in front covers the whole screen the mini player is on (a
-/// game, a fullscreen video). A fullscreen program that is in the
-/// background (Alt+Tab away from a game) does not count.
+/// A real fullscreen program is in front on the mini player's screen: a game
+/// in exclusive fullscreen, a presentation, or Otterium's own fullscreen
+/// (F11, a video). A borderless window that merely covers the screen, and
+/// a fullscreen game in the background (Alt+Tab), do not count.
 #[cfg(windows)]
 fn fullscreen_app(mini: isize) -> bool {
     use native::*;
@@ -227,7 +233,17 @@ fn fullscreen_app(mini: isize) -> bool {
             return false;
         }
         let m = info.monitor;
-        r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom
+        if !(r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom) {
+            return false;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(fg, &mut pid);
+        if pid == std::process::id() {
+            return true;
+        }
+        // QUNS_RUNNING_D3D_FULL_SCREEN, QUNS_PRESENTATION_MODE
+        let mut state = 0i32;
+        SHQueryUserNotificationState(&mut state) >= 0 && matches!(state, 3 | 4)
     }
 }
 
