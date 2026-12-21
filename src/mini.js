@@ -9,6 +9,7 @@
 
       function draw() {
         if (!src) return;
+        if (st && typeof st.volume === 'number' && Date.now() > volUntil && Math.abs(st.volume - volume) > 0.004) { volume = st.volume; showVol(); }
         const h = host(src.url);
         $('#title').textContent = (st && st.title) || h;
         $('#artist').textContent = (st && st.artist) || '';
@@ -54,6 +55,29 @@
         if (src.state && src.state.state) { st = src.state.state; at = Date.now(); }
         draw();
       }
+
+      // Volume of the site: the speaker button opens a slider in place of
+      // the site name; the mouse wheel over the window works too.
+      const SPK = (v) => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>${v === 0 ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : (v < 0.5 ? '<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>' : '<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/>')}</svg>`;
+      let volume = 1, volUntil = 0, lastLoud = 1;
+      function showVol() {
+        const r = $('#vol-range');
+        r.value = Math.round(volume * 100);
+        r.style.setProperty('--v', Math.round(volume * 100) + '%');
+        $('#vol-val').textContent = Math.round(volume * 100) + '%';
+        $('#vol').innerHTML = SPK(volume);
+      }
+      function setVol(v) {
+        volume = Math.max(0, Math.min(1, v));
+        if (volume > 0) lastLoud = volume;
+        volUntil = Date.now() + 1500;
+        showVol();
+        if (src) invoke('set_media_volume', { target: 'label:' + src.label, volume }).catch(() => {});
+      }
+      $('#vol').onclick = () => document.querySelector('.wrap').classList.toggle('vol-open');
+      $('#vol-range').oninput = (e) => setVol(Number(e.target.value) / 100);
+      document.addEventListener('wheel', (e) => { e.preventDefault(); setVol(Math.round((volume - Math.sign(e.deltaY) * 0.05) * 100) / 100); }, { passive: false });
+      showVol();
 
       const act = (action, time = null) => src && invoke('media_action', { target: 'label:' + src.label, action, time }).catch(() => {});
       function clock(s) {

@@ -91,16 +91,33 @@ pub fn install_update(app: AppHandle, url: String) -> Result<(), String> {
     }
     let name = url.rsplit('/').next().unwrap_or("Otterium-setup.exe");
     let path = std::env::temp_dir().join(name);
-    let status = curl()
-        .args(["-s", "-f", "-L", "--max-time", "600", "-o"])
-        .arg(&path)
-        .arg(&url)
-        .status()
-        .map_err(|e| format!("Не удалось скачать обновление: {e}"))?;
-    let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-    if !status.success() || size < 512 * 1024 {
+    // Straight first, then through Otterium's own proxy (VPN, when it is
+    // on): GitHub's download servers are blocked in some networks while
+    // the version check still works. Certificate revocation servers that
+    // cannot be reached do not stop the download.
+    let mut routes: Vec<Option<String>> = vec![None];
+    if let Some(port) = crate::vpn::router_port() {
+        routes.push(Some(format!("socks5h://127.0.0.1:{port}")));
+    }
+    let mut ok = false;
+    for proxy in routes {
+        let mut cmd = curl();
+        cmd.args(["-s", "-f", "-L", "--ssl-no-revoke", "--retry", "2", "--connect-timeout", "20", "--max-time", "600"]);
+        if let Some(p) = &proxy {
+            cmd.args(["--proxy", p]);
+        }
+        let done = cmd.arg("-o").arg(&path).arg(&url).status().map(|s| s.success()).unwrap_or(false);
+        let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        if done && size >= 512 * 1024 {
+            ok = true;
+            break;
+        }
         let _ = std::fs::remove_file(&path);
-        return Err("Не удалось скачать обновление".into());
+    }
+    if !ok {
+        // Last way: the browser downloads it in a tab, like any file.
+        let _ = crate::browser::open_tab(&app, Some(url.clone()), true);
+        return Err("Не удалось скачать обновление сразу. Оно скачивается во вкладке: запустите файл, когда загрузится.".into());
     }
     crate::browser::persist_session(&app);
     std::process::Command::new(&path)

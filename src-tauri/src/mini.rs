@@ -133,9 +133,29 @@ mod native {
         pub fn IsWindowVisible(hwnd: isize) -> i32;
         pub fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
     }
-    #[link(name = "shell32")]
+    #[repr(C)]
+    #[derive(Default, Clone, Copy)]
+    pub struct Rect {
+        pub left: i32,
+        pub top: i32,
+        pub right: i32,
+        pub bottom: i32,
+    }
+    #[repr(C)]
+    pub struct MonitorInfo {
+        pub size: u32,
+        pub monitor: Rect,
+        pub work: Rect,
+        pub flags: u32,
+    }
+    #[link(name = "user32")]
     extern "system" {
-        pub fn SHQueryUserNotificationState(state: *mut i32) -> i32;
+        pub fn GetForegroundWindow() -> isize;
+        pub fn GetWindowRect(hwnd: isize, rect: *mut Rect) -> i32;
+        pub fn MonitorFromWindow(hwnd: isize, flags: u32) -> isize;
+        pub fn GetMonitorInfoW(monitor: isize, info: *mut MonitorInfo) -> i32;
+        pub fn GetClassNameW(hwnd: isize, name: *mut u16, len: i32) -> i32;
+        pub fn IsZoomed(hwnd: isize) -> i32;
     }
     #[link(name = "dwmapi")]
     extern "system" {
@@ -177,17 +197,38 @@ fn style_window(w: &tauri::WebviewWindow) {
     }
 }
 
-/// A program runs fullscreen (a game, a video, a presentation).
-fn fullscreen_app() -> bool {
-    #[cfg(windows)]
+/// The window in front covers the whole screen the mini player is on (a
+/// game, a fullscreen video). A fullscreen program that is in the
+/// background (Alt+Tab away from a game) does not count.
+#[cfg(windows)]
+fn fullscreen_app(mini: isize) -> bool {
+    use native::*;
     unsafe {
-        let mut state = 0i32;
-        if native::SHQueryUserNotificationState(&mut state) >= 0 {
-            // BUSY, RUNNING_D3D_FULL_SCREEN, PRESENTATION_MODE
-            return matches!(state, 2 | 3 | 4);
+        let fg = GetForegroundWindow();
+        // A maximized window (with the taskbar hidden) is not fullscreen.
+        if fg == 0 || fg == mini || IsZoomed(fg) != 0 {
+            return false;
         }
+        // The desktop and the taskbar cover the screen too.
+        let mut name = [0u16; 64];
+        let n = GetClassNameW(fg, name.as_mut_ptr(), name.len() as i32).max(0) as usize;
+        let class = String::from_utf16_lossy(&name[..n]);
+        if matches!(class.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd") {
+            return false;
+        }
+        // MONITOR_DEFAULTTONEAREST
+        let monitor = MonitorFromWindow(fg, 2);
+        if monitor == 0 || monitor != MonitorFromWindow(mini, 2) {
+            return false;
+        }
+        let mut info = MonitorInfo { size: std::mem::size_of::<MonitorInfo>() as u32, monitor: Rect::default(), work: Rect::default(), flags: 0 };
+        let mut r = Rect::default();
+        if GetMonitorInfoW(monitor, &mut info) == 0 || GetWindowRect(fg, &mut r) == 0 {
+            return false;
+        }
+        let m = info.monitor;
+        r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom
     }
-    false
 }
 
 /// Keeps the mini player on top: brings it back after Win+D, hides it for
@@ -225,7 +266,7 @@ fn watch(app: AppHandle) {
             if let Some(h) = hwnd_of(&w) {
                 use native::*;
                 unsafe {
-                    if fullscreen_app() {
+                    if fullscreen_app(h) {
                         if IsWindowVisible(h) != 0 {
                             ShowWindow(h, 0);
                         }

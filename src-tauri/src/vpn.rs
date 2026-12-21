@@ -701,7 +701,7 @@ struct Router {
 
 static ROUTER: Mutex<Option<Router>> = Mutex::new(None);
 
-fn router_port() -> Option<u16> {
+pub(crate) fn router_port() -> Option<u16> {
     ROUTER.lock().ok()?.as_ref().map(|r| r.port)
 }
 

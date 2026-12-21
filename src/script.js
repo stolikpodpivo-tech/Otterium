@@ -2384,6 +2384,13 @@
       const p = e.payload || {};
       if (!p.label || !p.state) return;
       media[p.label] = Object.assign(p.state, { at: Date.now() });
+      // Volume changed in the mini player: remember it for the site.
+      const vUrl = p.label === dockLabel ? nativeDockUrl : (player && p.label === player.label ? player.url : null);
+      if (vUrl && typeof p.state.volume === 'number' && Math.abs(dockVolume(vUrl) - p.state.volume) > 0.004) {
+        const m = store.get('ot.dockVol', {}) || {};
+        m[vUrl] = p.state.volume; store.set('ot.dockVol', m);
+        if (p.label === dockLabel && $('#dock-vol-range')) { $('#dock-vol-range').value = Math.round(p.state.volume * 100); $('#dock-vol-val').textContent = Math.round(p.state.volume * 100) + '%'; }
+      }
       if (player && p.label === player.label) drawPlayer();
     });
     await listen('player-changed', () => refreshPlayer());
