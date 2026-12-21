@@ -32,5 +32,6 @@ OT_I18N.lang('uz_uz', [
 "Telefondagidek", "Telefondagidek: yoqilgan", "Ovoz balandligi", "Pleyer", "Panelda ochish", "O‘tkazish", "Pleyerni yopish", "Interfeys o‘lchami", "Varaqlar, panellar, menyular va brauzer oynalari o‘lchami. Saytlar o‘zgarmaydi", "Tugma, birikma yoki sichqoncha tugmasini bosing…",
 "Sahifa masshtabi. 100% ga qaytarish uchun bosing", "Sahifa masshtabi", "Barcha oynalar ustidagi mini pleyer",
 "Qadalgan kengaytmalar", "Kengaytmani igna tugmasi bilan qadang, uning belgisi manzil satri yonida paydo bo'ladi. Ba'zi kengaytmalar Otterium'da to'liq ishlamaydi.", "Bu kengaytmaning o'z oynasi yo'q", "Paneldan ajratish", "Panelga qadash",
-"Yordam", "Telegram'dagi texnik yordam boti", "@Otterium_Help_bot · biror narsa buzilsa yoki g'oyangiz bo'lsa, yozing", "Yozish"
+"Yordam", "Telegram'dagi texnik yordam boti", "@Otterium_Help_bot · biror narsa buzilsa yoki g'oyangiz bo'lsa, yozing", "Yozish",
+"O'ngda yangi varaq", "Nusxalash", "Varaqni ajratish", "Varaqni qadash", "Avto-yangilash: o'chirish", "Har … yangilash", "15 soniya", "30 soniya", "1 daqiqa", "5 daqiqa", "15 daqiqa", "O'ngdagi varaqlarni yopish", "Boshqa varaqlarni yopish", "Takrorlarni yopish", "Yaqinda yopilganlar…", "Yaqinda yopilganlar", "Hali yopilgan varaq yo'q", "Yopilgan varaqlardan qidirish"
 ]);

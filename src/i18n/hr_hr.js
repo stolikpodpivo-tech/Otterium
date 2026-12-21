@@ -30,5 +30,6 @@ OT_I18N.lang('hr_hr', [
 "Kao na mobitelu", "Kao na mobitelu: uključeno", "Glasnoća", "Reproduktor", "Otvori na ploči", "Premotavanje", "Zatvori reproduktor", "Veličina sučelja", "Veličina kartica, ploča, izbornika i prozora preglednika. Stranice se ne mijenjaju", "Pritisnite tipku, kombinaciju ili tipku miša…",
 "Povećanje stranice. Kliknite za 100%", "Povećanje stranice", "Mini reproduktor iznad svih prozora",
 "Prikvačena proširenja", "Prikvačite proširenje gumbom s pribadačom i njegova će se ikona pojaviti pokraj adresne trake. Neka proširenja ne rade u potpunosti u Otteriumu.", "Ovo proširenje nema vlastiti prozor", "Otkvači s trake", "Prikvači na traku",
-"Podrška", "Bot tehničke podrške na Telegramu", "@Otterium_Help_bot · pišite ako se nešto pokvarilo ili imate ideju", "Piši"
+"Podrška", "Bot tehničke podrške na Telegramu", "@Otterium_Help_bot · pišite ako se nešto pokvarilo ili imate ideju", "Piši",
+"Nova kartica desno", "Dupliciraj", "Otkvači karticu", "Prikvači karticu", "Automatsko osvježavanje: isključi", "Osvježavaj svakih…", "15 sekundi", "30 sekundi", "1 minuta", "5 minuta", "15 minuta", "Zatvori kartice desno", "Zatvori ostale kartice", "Zatvori duplikate", "Nedavno zatvorene…", "Nedavno zatvorene", "Još nema zatvorenih kartica", "Pretraži zatvorene kartice"
 ]);

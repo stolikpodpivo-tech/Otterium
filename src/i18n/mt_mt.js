@@ -32,5 +32,6 @@ OT_I18N.lang('mt_mt', [
 "Bħal fuq il-mowbajl", "Bħal fuq il-mowbajl: mixgħul", "Volum", "Plejer", "Iftaħ fil-pannell", "Aqbeż", "Agħlaq il-plejer", "Daqs tal-interfaċċja", "Daqs tat-tabs, pannelli, menus u twieqi tal-browser. Is-siti ma jinbidlux", "Agħfas buttuna, kombinazzjoni jew buttuna tal-maws…",
 "Żum tal-paġna. Ikklikkja biex terġa' lura għal 100%", "Żum tal-paġna", "Mini plejer fuq it-twieqi kollha",
 "Estensjonijiet imwaħħla", "Waħħal estensjoni bil-buttuna tal-labra u l-ikona tagħha tidher ħdejn il-bar tal-indirizz. Xi estensjonijiet ma jaħdmux għal kollox f'Otterium.", "Din l-estensjoni m'għandhiex tieqa tagħha", "Neħħi mill-bar tal-għodda", "Waħħal mal-bar tal-għodda",
-"Appoġġ", "Bot tal-appoġġ fuq Telegram", "@Otterium_Help_bot · ikteb jekk xi ħaġa nkissret jew għandek idea", "Ikteb"
+"Appoġġ", "Bot tal-appoġġ fuq Telegram", "@Otterium_Help_bot · ikteb jekk xi ħaġa nkissret jew għandek idea", "Ikteb",
+"Tab ġdida fuq il-lemin", "Duplika", "Neħħi t-tab imwaħħla", "Waħħal it-tab", "Aġġornament awtomatiku: itfi", "Aġġorna kull…", "15-il sekonda", "30 sekonda", "Minuta", "5 minuti", "15-il minuta", "Agħlaq it-tabs fuq il-lemin", "Agħlaq it-tabs l-oħra", "Agħlaq id-duplikati", "Magħluqa reċentement…", "Magħluqa reċentement", "Għad m'hemmx tabs magħluqa", "Fittex fit-tabs magħluqa"
 ]);

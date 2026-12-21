@@ -30,5 +30,6 @@ OT_I18N.lang('pl_pl', [
 "Jak na telefonie", "Jak na telefonie: włączone", "Głośność", "Odtwarzacz", "Otwórz w panelu", "Przewijanie", "Zamknij odtwarzacz", "Rozmiar interfejsu", "Rozmiar kart, paneli, menu i okien przeglądarki. Strony się nie zmieniają", "Naciśnij klawisz, kombinację lub przycisk myszy…",
 "Powiększenie strony. Kliknij, aby wrócić do 100%", "Powiększenie strony", "Miniodtwarzacz nad wszystkimi oknami",
 "Przypięte rozszerzenia", "Przypnij rozszerzenie przyciskiem pinezki, a jego ikona pojawi się obok paska adresu. Niektóre rozszerzenia nie działają w pełni w Otterium.", "To rozszerzenie nie ma własnego okna", "Odepnij od paska", "Przypnij do paska",
-"Pomoc", "Bot pomocy technicznej w Telegramie", "@Otterium_Help_bot · napisz, jeśli coś się zepsuło albo masz pomysł", "Napisz"
+"Pomoc", "Bot pomocy technicznej w Telegramie", "@Otterium_Help_bot · napisz, jeśli coś się zepsuło albo masz pomysł", "Napisz",
+"Nowa karta po prawej", "Duplikuj", "Odepnij kartę", "Przypnij kartę", "Autoodświeżanie: wyłącz", "Odświeżaj co…", "15 sekund", "30 sekund", "1 minuta", "5 minut", "15 minut", "Zamknij karty po prawej", "Zamknij inne karty", "Zamknij duplikaty", "Ostatnio zamknięte…", "Ostatnio zamknięte", "Brak zamkniętych kart", "Szukaj w zamkniętych kartach"
 ]);

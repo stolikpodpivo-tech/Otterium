@@ -30,5 +30,6 @@ OT_I18N.lang('et_ee', [
 "Nagu telefonis", "Nagu telefonis: sees", "Helitugevus", "Mängija", "Ava külgpaneelil", "Kerimine", "Sulge mängija", "Liidese suurus", "Vahelehtede, paneelide, menüüde ja brauseriakende suurus. Veebilehed ei muutu", "Vajutage klahvi, kombinatsiooni või hiirenuppu…",
 "Lehe suum. Klõpsake, et minna tagasi 100%", "Lehe suum", "Minimängija kõigi akende peal",
 "Kinnitatud laiendused", "Kinnita laiendus nõelanupuga ja selle ikoon ilmub aadressiriba kõrvale. Mõni laiendus ei tööta Otteriumis täielikult.", "Sellel laiendusel pole oma akent", "Eemalda ribalt", "Kinnita ribale",
-"Tugi", "Tehnilise toe bot Telegramis", "@Otterium_Help_bot · kirjuta, kui midagi läks katki või sul on idee", "Kirjuta"
+"Tugi", "Tehnilise toe bot Telegramis", "@Otterium_Help_bot · kirjuta, kui midagi läks katki või sul on idee", "Kirjuta",
+"Uus vaheleht paremale", "Dubleeri", "Vabasta vaheleht", "Kinnita vaheleht", "Automaatne värskendus: väljas", "Värskenda iga…", "15 sekundit", "30 sekundit", "1 minut", "5 minutit", "15 minutit", "Sulge paremal olevad vahelehed", "Sulge teised vahelehed", "Sulge duplikaadid", "Hiljuti suletud…", "Hiljuti suletud", "Suletud vahelehti veel pole", "Otsi suletud vahelehtedest"
 ]);

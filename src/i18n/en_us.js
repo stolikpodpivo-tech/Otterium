@@ -30,5 +30,6 @@ OT_I18N.lang('en_us', [
 "Phone view", "Phone view: on", "Volume", "Player", "Open in the side panel", "Seek", "Close player", "Interface size", "Size of tabs, panels, menus and browser windows. Websites stay the same", "Press a key, a combination or a mouse button…",
 "Page zoom. Click to go back to 100%", "Page zoom", "Mini player on top of all windows",
 "Pinned extensions", "Pin an extension with the pin button and its icon appears next to the address bar. Some extensions don't fully work in Otterium.", "This extension has no window of its own", "Unpin from toolbar", "Pin to toolbar",
-"Support", "Tech support bot on Telegram", "@Otterium_Help_bot · write if something broke or you have an idea", "Message"
+"Support", "Tech support bot on Telegram", "@Otterium_Help_bot · write if something broke or you have an idea", "Message",
+"New tab to the right", "Duplicate", "Unpin tab", "Pin tab", "Auto-reload: off", "Reload every…", "15 seconds", "30 seconds", "1 minute", "5 minutes", "15 minutes", "Close tabs to the right", "Close other tabs", "Close duplicates", "Recently closed…", "Recently closed", "No closed tabs yet", "Search closed tabs"
 ]);

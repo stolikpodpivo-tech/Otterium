@@ -30,5 +30,6 @@ OT_I18N.lang('sv_se', [
 "Som på mobilen", "Som på mobilen: på", "Volym", "Spelare", "Öppna i sidopanelen", "Spola", "Stäng spelaren", "Gränssnittets storlek", "Storlek på flikar, paneler, menyer och webbläsarfönster. Webbplatser ändras inte", "Tryck på en tangent, kombination eller musknapp…",
 "Sidzoom. Klicka för att återgå till 100 %", "Sidzoom", "Minispelare ovanför alla fönster",
 "Fästa tillägg", "Fäst ett tillägg med nålknappen så visas dess ikon bredvid adressfältet. Vissa tillägg fungerar inte helt i Otterium.", "Det här tillägget har inget eget fönster", "Lossa från verktygsfältet", "Fäst i verktygsfältet",
-"Support", "Supportbot på Telegram", "@Otterium_Help_bot · skriv om något har gått sönder eller om du har en idé", "Skriv"
+"Support", "Supportbot på Telegram", "@Otterium_Help_bot · skriv om något har gått sönder eller om du har en idé", "Skriv",
+"Ny flik till höger", "Duplicera", "Lossa flik", "Fäst flik", "Automatisk uppdatering: av", "Uppdatera var…", "15 sekunder", "30 sekunder", "1 minut", "5 minuter", "15 minuter", "Stäng flikar till höger", "Stäng andra flikar", "Stäng dubbletter", "Nyligen stängda…", "Nyligen stängda", "Inga stängda flikar än", "Sök bland stängda flikar"
 ]);

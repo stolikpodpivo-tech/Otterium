@@ -101,6 +101,7 @@ pub struct TabView {
     pub audible: bool,
     pub muted: bool,
     pub favicon: Option<String>,
+    pub pinned: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

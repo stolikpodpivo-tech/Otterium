@@ -113,6 +113,7 @@ fn tab_view(t: &Tab) -> TabView {
         audible: t.audible,
         muted: t.muted,
         favicon: if t.internal.is_none() { t.favicon.clone() } else { None },
+        pinned: t.pinned,
     }
 }
 
@@ -189,7 +190,7 @@ fn update_tab(app: &AppHandle, id: &str, f: impl FnOnce(&mut Tab) -> bool) {
 // Geometry
 // ---------------------------------------------------------------------------
 
-fn window_size(app: &AppHandle) -> Option<(f64, f64)> {
+pub(crate) fn window_size(app: &AppHandle) -> Option<(f64, f64)> {
     let window = app.get_window("main")?;
     let size = window.inner_size().ok()?;
     let scale = window.scale_factor().unwrap_or(1.0);
@@ -407,6 +408,12 @@ fn attach_password_messages(app: &AppHandle, webview: &Webview, id: &str) {
                     return Ok(());
                 }
                 let msg = take_pwstr(raw);
+                if msg == "otbg:" {
+                    if let Ok(mut bg) = BG_CLICK.lock() {
+                        *bg = Some((i.clone(), Instant::now()));
+                    }
+                    return Ok(());
+                }
                 if let Some(state) = msg.strip_prefix("otmedia:") {
                     if let Ok(state) = serde_json::from_str::<serde_json::Value>(state) {
                         let payload = serde_json::json!({ "id": i, "label": label, "state": state });
@@ -700,6 +707,7 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
     let label = format!("tab-{}", LABELS.fetch_add(1, Ordering::Relaxed));
     let (load_app, title_app, popup_app) = (app.clone(), app.clone(), app.clone());
     let (load_id, title_id) = (id.to_string(), id.to_string());
+    let opener_id = id.to_string();
 
     let builder = WebviewBuilder::<tauri::Wry>::new(label, WebviewUrl::External(parsed))
         .zoom_hotkeys_enabled(true)
@@ -719,8 +727,14 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
             }
             let app = popup_app.clone();
             let target = url.to_string();
+            let background = BG_CLICK
+                .lock()
+                .ok()
+                .and_then(|mut bg| bg.take())
+                .is_some_and(|(tab, at)| tab == opener_id && at.elapsed() < Duration::from_millis(1500));
+            let opener = opener_id.clone();
             tauri::async_runtime::spawn_blocking(move || {
-                let _ = open_tab(&app, Some(target), true);
+                let _ = if background { open_background_tab(&app, target, &opener) } else { open_tab(&app, Some(target), true) };
             });
             NewWindowResponse::Deny
         })
@@ -939,6 +953,7 @@ struct SessionTab {
     url: Option<String>,
     title: String,
     favicon: Option<String>,
+    pinned: bool,
 }
 
 pub fn persist_session(app: &AppHandle) {
@@ -967,6 +982,7 @@ pub fn persist_session(app: &AppHandle) {
                     url: t.url.clone(),
                     title: if t.url.is_some() { t.title.clone() } else { String::new() },
                     favicon: t.favicon.clone().filter(|f| f.len() < 2048),
+                    pinned: t.pinned,
                 })
                 .collect(),
         }
@@ -1007,6 +1023,7 @@ fn restore_into(ui: &mut Ui, session: SessionFile) {
         }
         if tab.url.is_some() {
             tab.favicon = item.favicon.filter(|f| f.starts_with("https://") || f.starts_with("http://"));
+            tab.pinned = item.pinned;
         }
         ui.tabs.push(tab);
     }
@@ -1104,6 +1121,8 @@ pub(crate) fn open_tab(app: &AppHandle, url: Option<String>, next_to_active: boo
         } else {
             ui.tabs.len()
         };
+        // New tabs never go in between the pinned ones.
+        let index = index.max(pinned_count(&ui));
         if let Some(prev) = ui.active_tab_mut() {
             prev.last_active = Instant::now();
         }
@@ -1146,6 +1165,10 @@ pub fn select_tab(app: AppHandle, id: String) -> Result<(), String> {
         if let Some(prev) = ui.active_tab_mut() {
             prev.last_active = Instant::now();
         }
+        // Switching tabs ends the row of links opened from one page.
+        for t in ui.tabs.iter_mut() {
+            t.opener = None;
+        }
         ui.active = Some(id);
         ui.overlay = false;
         (blank, ui.fullscreen)
@@ -1164,8 +1187,13 @@ pub fn select_tab(app: AppHandle, id: String) -> Result<(), String> {
 }
 
 #[tauri::command(async)]
-pub fn close_tab(app: AppHandle, id: String) -> Result<(), String> {
+pub fn close_tab(app: AppHandle, id: String, force: Option<bool>) -> Result<(), String> {
     let state = app.state::<AppState>();
+    // A pinned tab is closed only on purpose (its menu), not by Ctrl+W or
+    // a middle click.
+    if !force.unwrap_or(false) && state.ui.lock().map_err(err_state)?.tab(&id).is_some_and(|t| t.pinned) {
+        return Ok(());
+    }
     let (removed_view, fullscreen, now_blank) = {
         let mut ui = state.ui.lock().map_err(err_state)?;
         let index = ui
@@ -1176,8 +1204,8 @@ pub fn close_tab(app: AppHandle, id: String) -> Result<(), String> {
         let was_active = ui.is_active(&id);
         let mut removed = ui.tabs.remove(index);
         if let Some(url) = removed.url.clone() {
-            ui.closed.retain(|u| u != &url);
-            ui.closed.push(url);
+            ui.closed.retain(|c| c.url != url);
+            ui.closed.push(crate::state::ClosedTab { url, title: removed.title.clone(), favicon: removed.favicon.clone() });
             if ui.closed.len() > MAX_CLOSED {
                 ui.closed.remove(0);
             }
@@ -1349,9 +1377,158 @@ pub fn reopen_tab(app: AppHandle) -> Result<(), String> {
         ui.closed.pop()
     };
     match closed {
-        Some(url) => open_tab(&app, Some(url), false),
+        Some(c) => open_tab(&app, Some(c.url), false),
         None => Ok(()),
     }
+}
+
+/// The last wheel/Ctrl+click on a link: (tab id, when).
+static BG_CLICK: std::sync::Mutex<Option<(String, Instant)>> = std::sync::Mutex::new(None);
+
+/// A link opened in the background (wheel click, Ctrl+click): the tab goes
+/// after the opener and after the tabs already opened from it, and stays
+/// asleep until it is selected, so a row of opened links costs no memory.
+pub(crate) fn open_background_tab(app: &AppHandle, url: String, opener: &str) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let target = {
+        let config = state.config.lock().map_err(err_state)?.clone();
+        resolve_input(&url, &config)?
+    };
+    if !is_web(&target) {
+        return open_tab(app, Some(target), true);
+    }
+    {
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        if ui.tabs.len() >= MAX_TABS {
+            return Err("Достигнут лимит вкладок".into());
+        }
+        let Some(mut at) = ui.tabs.iter().position(|t| t.id == opener) else {
+            drop(ui);
+            return open_tab(app, Some(target), true);
+        };
+        at += 1;
+        while at < ui.tabs.len() && ui.tabs[at].opener.as_deref() == Some(opener) {
+            at += 1;
+        }
+        let at = at.max(pinned_count(&ui));
+        let mut tab = Tab::open(new_id(), target);
+        tab.loading = false;
+        tab.opener = Some(opener.to_string());
+        ui.tabs.insert(at, tab);
+    }
+    emit_state(app);
+    persist_session(app);
+    Ok(())
+}
+
+fn pinned_count(ui: &Ui) -> usize {
+    ui.tabs.iter().take_while(|t| t.pinned).count()
+}
+
+/// Recently closed tabs, newest first.
+#[tauri::command(async)]
+pub fn closed_tabs(app: AppHandle) -> Vec<crate::state::ClosedTab> {
+    let state = app.state::<AppState>();
+    state.ui.lock().map(|ui| ui.closed.iter().rev().cloned().collect()).unwrap_or_default()
+}
+
+/// Reopens one tab from the list (`index` in `closed_tabs` order).
+#[tauri::command(async)]
+pub fn reopen_closed(app: AppHandle, index: usize) -> Result<(), String> {
+    let c = {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let n = ui.closed.len();
+        if index >= n {
+            return Ok(());
+        }
+        ui.closed.remove(n - 1 - index)
+    };
+    open_tab(&app, Some(c.url), false)
+}
+
+/// A new empty tab right after tab `id`.
+#[tauri::command(async)]
+pub fn new_tab_after(app: AppHandle, id: String) -> Result<(), String> {
+    {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        if ui.tab(&id).is_some() {
+            ui.active = Some(id);
+        }
+    }
+    open_tab(&app, None, true)
+}
+
+/// Reloads one tab (its menu, the auto-reload timer), selected or not.
+#[tauri::command(async)]
+pub fn reload_tab(app: AppHandle, id: String) -> Result<(), String> {
+    let view = app.state::<AppState>().ui.lock().map_err(err_state)?.tab(&id).and_then(|t| t.webview.clone());
+    if let Some(w) = view {
+        w.reload().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// A copy of the tab right next to it.
+#[tauri::command(async)]
+pub fn duplicate_tab(app: AppHandle, id: String) -> Result<(), String> {
+    let url = {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let url = ui.tab(&id).and_then(|t| t.url.clone()).ok_or("Нечего дублировать")?;
+        ui.active = Some(id);
+        url
+    };
+    open_tab(&app, Some(url), true)
+}
+
+/// Closes several tabs at once (close others, to the right, duplicates).
+/// Pinned tabs are left alone.
+#[tauri::command(async)]
+pub fn close_tabs(app: AppHandle, ids: Vec<String>) -> Result<(), String> {
+    for id in ids {
+        let _ = close_tab(app.clone(), id, None);
+    }
+    Ok(())
+}
+
+/// Pins or unpins a tab: pinned tabs stand first.
+#[tauri::command(async)]
+pub fn pin_tab(app: AppHandle, id: String, on: bool) -> Result<(), String> {
+    {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let i = ui.tabs.iter().position(|t| t.id == id).ok_or("Вкладка не найдена")?;
+        if ui.tabs[i].pinned == on || ui.tabs[i].url.is_none() && on {
+            return Ok(());
+        }
+        let mut tab = ui.tabs.remove(i);
+        tab.pinned = on;
+        let at = pinned_count(&ui);
+        ui.tabs.insert(at, tab);
+    }
+    emit_state(&app);
+    persist_session(&app);
+    Ok(())
+}
+
+/// Moves a tab to `index` (dragging in the tab strip). Pinned tabs stay
+/// among the pinned ones, others after them.
+#[tauri::command(async)]
+pub fn move_tab(app: AppHandle, id: String, index: usize) -> Result<(), String> {
+    {
+        let state = app.state::<AppState>();
+        let mut ui = state.ui.lock().map_err(err_state)?;
+        let i = ui.tabs.iter().position(|t| t.id == id).ok_or("Вкладка не найдена")?;
+        let tab = ui.tabs.remove(i);
+        let pinned = pinned_count(&ui);
+        let index = if tab.pinned { index.min(pinned) } else { index.clamp(pinned, ui.tabs.len()) };
+        ui.tabs.insert(index, tab);
+    }
+    emit_state(&app);
+    persist_session(&app);
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -2058,7 +2235,7 @@ const MENU_RADIUS: f64 = 12.0;
 /// Clips a child webview to a rounded rectangle. Child windows get no
 /// rounded corners from Windows, so the webview's host window gets a
 /// window region instead (`width`/`height`/`radius` in physical pixels).
-fn round_corners(webview: &Webview, width: i32, height: i32, radius: i32) {
+pub(crate) fn round_corners(webview: &Webview, width: i32, height: i32, radius: i32) {
     let _ = webview.with_webview(move |pw| unsafe {
         use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
         let mut host = windows::Win32::Foundation::HWND::default();

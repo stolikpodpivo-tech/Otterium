@@ -32,5 +32,6 @@ OT_I18N.lang('az_az', [
 "Telefondakı kimi", "Telefondakı kimi: açıq", "Səs", "Pleyer", "Paneldə aç", "Sarıma", "Pleyeri bağla", "İnterfeys ölçüsü", "Vərəqlərin, panellərin, menyuların və brauzer pəncərələrinin ölçüsü. Saytlar dəyişmir", "Düymə, kombinasiya və ya siçan düyməsini basın…",
 "Səhifə miqyası. 100%-ə qaytarmaq üçün basın", "Səhifə miqyası", "Bütün pəncərələrin üstündə mini pleyer",
 "Bərkidilmiş genişləndirmələr", "Genişləndirməni sancaq düyməsi ilə bərkidin, onun nişanı ünvan sətrinin yanında görünəcək. Bəzi genişləndirmələr Otterium-da tam işləmir.", "Bu genişləndirmənin öz pəncərəsi yoxdur", "Paneldən ayır", "Panelə bərkit",
-"Dəstək", "Telegram-da texniki dəstək botu", "@Otterium_Help_bot · nəsə xarab olubsa və ya ideyanız varsa yazın", "Yaz"
+"Dəstək", "Telegram-da texniki dəstək botu", "@Otterium_Help_bot · nəsə xarab olubsa və ya ideyanız varsa yazın", "Yaz",
+"Sağda yeni tab", "Dublikat et", "Tabı ayır", "Tabı bərkit", "Avtomatik yeniləmə: söndür", "Hər … yenilə", "15 saniyə", "30 saniyə", "1 dəqiqə", "5 dəqiqə", "15 dəqiqə", "Sağdakı tabları bağla", "Digər tabları bağla", "Dublikatları bağla", "Son bağlananlar…", "Son bağlananlar", "Hələ bağlanmış tab yoxdur", "Bağlanmış tablarda axtar"
 ]);

@@ -30,5 +30,6 @@ OT_I18N.lang('sk_sk', [
 "Ako na telefóne", "Ako na telefóne: zapnuté", "Hlasitosť", "Prehrávač", "Otvoriť na paneli", "Pretáčanie", "Zavrieť prehrávač", "Veľkosť rozhrania", "Veľkosť kariet, panelov, ponúk a okien prehliadača. Weby sa nemenia", "Stlačte kláves, kombináciu alebo tlačidlo myši…",
 "Priblíženie stránky. Kliknutím vrátite 100 %", "Priblíženie stránky", "Miniprehrávač nad všetkými oknami",
 "Pripnuté rozšírenia", "Pripnite rozšírenie tlačidlom so špendlíkom a jeho ikona sa objaví vedľa panela s adresou. Niektoré rozšírenia v Otterium nefungujú úplne.", "Toto rozšírenie nemá vlastné okno", "Odopnúť z lišty", "Pripnúť na lištu",
-"Podpora", "Bot technickej podpory v Telegrame", "@Otterium_Help_bot · napíšte, ak sa niečo pokazilo alebo máte nápad", "Napísať"
+"Podpora", "Bot technickej podpory v Telegrame", "@Otterium_Help_bot · napíšte, ak sa niečo pokazilo alebo máte nápad", "Napísať",
+"Nová karta vpravo", "Duplikovať", "Odopnúť kartu", "Pripnúť kartu", "Automatické obnovenie: vypnúť", "Obnovovať každých…", "15 sekúnd", "30 sekúnd", "1 minúta", "5 minút", "15 minút", "Zavrieť karty vpravo", "Zavrieť ostatné karty", "Zavrieť duplikáty", "Nedávno zatvorené…", "Nedávno zatvorené", "Zatiaľ žiadne zatvorené karty", "Hľadať v zatvorených kartách"
 ]);

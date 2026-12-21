@@ -30,5 +30,6 @@ OT_I18N.lang('it_it', [
 "Come sul telefono", "Come sul telefono: attivo", "Volume", "Lettore", "Apri nel pannello", "Avanza", "Chiudi lettore", "Dimensione dell’interfaccia", "Dimensione di schede, pannelli, menu e finestre del browser. I siti restano uguali", "Premi un tasto, una combinazione o un pulsante del mouse…",
 "Zoom della pagina. Clicca per tornare al 100%", "Zoom della pagina", "Mini lettore sopra tutte le finestre",
 "Estensioni fissate", "Fissa un'estensione con il pulsante puntina e la sua icona apparirà accanto alla barra degli indirizzi. Alcune estensioni non funzionano del tutto in Otterium.", "Questa estensione non ha una finestra propria", "Rimuovi dalla barra", "Fissa sulla barra",
-"Supporto", "Bot di supporto su Telegram", "@Otterium_Help_bot · scrivi se qualcosa non funziona o hai un'idea", "Scrivi"
+"Supporto", "Bot di supporto su Telegram", "@Otterium_Help_bot · scrivi se qualcosa non funziona o hai un'idea", "Scrivi",
+"Nuova scheda a destra", "Duplica", "Sblocca scheda", "Fissa scheda", "Ricarica automatica: disattiva", "Ricarica ogni…", "15 secondi", "30 secondi", "1 minuto", "5 minuti", "15 minuti", "Chiudi schede a destra", "Chiudi altre schede", "Chiudi duplicati", "Chiuse di recente…", "Chiuse di recente", "Nessuna scheda chiusa", "Cerca nelle schede chiuse"
 ]);

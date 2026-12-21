@@ -30,5 +30,6 @@ OT_I18N.lang('sl_si', [
 "Kot na telefonu", "Kot na telefonu: vklopljeno", "Glasnost", "Predvajalnik", "Odpri na plošči", "Previjanje", "Zapri predvajalnik", "Velikost vmesnika", "Velikost zavihkov, plošč, menijev in oken brskalnika. Spletne strani ostanejo enake", "Pritisnite tipko, kombinacijo ali gumb miške…",
 "Povečava strani. Kliknite za 100 %", "Povečava strani", "Mini predvajalnik nad vsemi okni",
 "Pripete razširitve", "Pripnite razširitev z gumbom z bucko in njena ikona se prikaže ob naslovni vrstici. Nekatere razširitve v Otteriumu ne delujejo povsem.", "Ta razširitev nima svojega okna", "Odpni z vrstice", "Pripni v vrstico",
-"Podpora", "Bot tehnične podpore v Telegramu", "@Otterium_Help_bot · pišite, če se je kaj pokvarilo ali imate idejo", "Piši"
+"Podpora", "Bot tehnične podpore v Telegramu", "@Otterium_Help_bot · pišite, če se je kaj pokvarilo ali imate idejo", "Piši",
+"Nov zavihek desno", "Podvoji", "Odpni zavihek", "Pripni zavihek", "Samodejno osveževanje: izklopi", "Osveži vsakih…", "15 sekund", "30 sekund", "1 minuta", "5 minut", "15 minut", "Zapri zavihke desno", "Zapri druge zavihke", "Zapri dvojnike", "Nedavno zaprti…", "Nedavno zaprti", "Ni še zaprtih zavihkov", "Iskanje po zaprtih zavihkih"
 ]);

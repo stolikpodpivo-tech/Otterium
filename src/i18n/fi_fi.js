@@ -30,5 +30,6 @@ OT_I18N.lang('fi_fi', [
 "Kuten puhelimessa", "Kuten puhelimessa: päällä", "Äänenvoimakkuus", "Soitin", "Avaa sivupaneelissa", "Kelaus", "Sulje soitin", "Käyttöliittymän koko", "Välilehtien, paneelien, valikoiden ja selainikkunoiden koko. Sivustot eivät muutu", "Paina näppäintä, yhdistelmää tai hiiren painiketta…",
 "Sivun zoomaus. Palauta 100 % napsauttamalla", "Sivun zoomaus", "Minisoitin kaikkien ikkunoiden päällä",
 "Kiinnitetyt laajennukset", "Kiinnitä laajennus nastapainikkeella, niin sen kuvake näkyy osoiterivin vieressä. Jotkin laajennukset eivät toimi Otteriumissa täysin.", "Tällä laajennuksella ei ole omaa ikkunaa", "Irrota työkalurivistä", "Kiinnitä työkaluriviin",
-"Tuki", "Tukibotti Telegramissa", "@Otterium_Help_bot · kirjoita, jos jokin hajosi tai sinulla on idea", "Kirjoita"
+"Tuki", "Tukibotti Telegramissa", "@Otterium_Help_bot · kirjoita, jos jokin hajosi tai sinulla on idea", "Kirjoita",
+"Uusi välilehti oikealle", "Monista", "Irrota välilehti", "Kiinnitä välilehti", "Automaattinen päivitys: pois", "Päivitä joka…", "15 sekuntia", "30 sekuntia", "1 minuutti", "5 minuuttia", "15 minuuttia", "Sulje oikealla olevat välilehdet", "Sulje muut välilehdet", "Sulje kaksoiskappaleet", "Äskettäin suljetut…", "Äskettäin suljetut", "Ei vielä suljettuja välilehtiä", "Hae suljetuista välilehdistä"
 ]);

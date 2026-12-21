@@ -30,5 +30,6 @@ OT_I18N.lang('de_de', [
 "Wie auf dem Handy", "Wie auf dem Handy: an", "Lautstärke", "Player", "In der Seitenleiste öffnen", "Spulen", "Player schließen", "Größe der Oberfläche", "Größe von Tabs, Leisten, Menüs und Browserfenstern. Websites bleiben gleich", "Drücken Sie eine Taste, Kombination oder Maustaste…",
 "Seitenzoom. Klicken für 100%", "Seitenzoom", "Miniplayer über allen Fenstern",
 "Angeheftete Erweiterungen", "Hefte eine Erweiterung mit der Pinnadel an, dann erscheint ihr Symbol neben der Adressleiste. Manche Erweiterungen funktionieren in Otterium nicht vollständig.", "Diese Erweiterung hat kein eigenes Fenster", "Von der Leiste lösen", "An die Leiste anheften",
-"Support", "Support-Bot in Telegram", "@Otterium_Help_bot · schreib uns, wenn etwas kaputt ist oder du eine Idee hast", "Schreiben"
+"Support", "Support-Bot in Telegram", "@Otterium_Help_bot · schreib uns, wenn etwas kaputt ist oder du eine Idee hast", "Schreiben",
+"Neuer Tab rechts", "Duplizieren", "Tab lösen", "Tab anheften", "Automatisch neu laden: aus", "Neu laden alle…", "15 Sekunden", "30 Sekunden", "1 Minute", "5 Minuten", "15 Minuten", "Tabs rechts schließen", "Andere Tabs schließen", "Duplikate schließen", "Kürzlich geschlossen…", "Kürzlich geschlossen", "Noch keine geschlossenen Tabs", "Geschlossene Tabs durchsuchen"
 ]);

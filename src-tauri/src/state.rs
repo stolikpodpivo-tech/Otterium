@@ -34,6 +34,21 @@ pub struct Tab {
     pub suspended: bool,
     /// The webview is currently shown.
     pub visible: bool,
+    /// Pinned: a small icon at the start of the tab strip that is not
+    /// closed by accident.
+    pub pinned: bool,
+    /// The tab a link in which opened this one in the background: tabs
+    /// opened from one page line up after it in the order they were opened.
+    pub opener: Option<String>,
+}
+
+/// A tab that was closed, for "Reopen closed tab" and the list of them.
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClosedTab {
+    pub url: String,
+    pub title: String,
+    pub favicon: Option<String>,
 }
 
 impl Tab {
@@ -53,6 +68,8 @@ impl Tab {
             last_active: Instant::now(),
             suspended: false,
             visible: false,
+            pinned: false,
+            opener: None,
         }
     }
 
@@ -88,7 +105,7 @@ pub struct Ui {
     /// Panel sites that have hotkeys stay loaded (hidden) when the panel
     /// switches to another site, so their hotkeys keep working: (url, view).
     pub dock_kept: Vec<(String, Webview)>,
-    pub closed: Vec<String>,
+    pub closed: Vec<ClosedTab>,
     /// The active page requested HTML fullscreen (YouTube, video players).
     pub fullscreen: bool,
     /// A panel site that kept playing after the panel was closed (the

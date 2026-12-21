@@ -155,6 +155,17 @@
     };
   };
 
+  // A link opened with the wheel or Ctrl+click goes to a background tab
+  // next to this one (the browser is told just before it asks for it).
+  const bgClick = (e) => {
+    if (!(e.button === 1 || (e.button === 0 && (e.ctrlKey || e.metaKey)))) return;
+    const a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    try { window.chrome.webview.postMessage('otbg:'); } catch {}
+  };
+  window.addEventListener('mousedown', bgClick, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && document.activeElement && document.activeElement.closest && document.activeElement.closest('a[href]')) { try { window.chrome.webview.postMessage('otbg:'); } catch {} } }, true);
+
   let last = '', timer = 0;
   const post = () => {
     timer = 0;

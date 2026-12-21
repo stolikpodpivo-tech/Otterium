@@ -30,5 +30,6 @@ OT_I18N.lang('nl_nl', [
 "Zoals op een telefoon", "Zoals op een telefoon: aan", "Volume", "Speler", "Openen in het zijpaneel", "Spoelen", "Speler sluiten", "Grootte van de interface", "Grootte van tabbladen, panelen, menu’s en browservensters. Websites blijven hetzelfde", "Druk op een toets, combinatie of muisknop…",
 "Paginazoom. Klik om terug te gaan naar 100%", "Paginazoom", "Minispeler boven alle vensters",
 "Vastgezette extensies", "Zet een extensie vast met de punaise-knop en het pictogram verschijnt naast de adresbalk. Sommige extensies werken niet volledig in Otterium.", "Deze extensie heeft geen eigen venster", "Losmaken van werkbalk", "Vastzetten op werkbalk",
-"Ondersteuning", "Supportbot op Telegram", "@Otterium_Help_bot · schrijf als er iets kapot is of als je een idee hebt", "Schrijven"
+"Ondersteuning", "Supportbot op Telegram", "@Otterium_Help_bot · schrijf als er iets kapot is of als je een idee hebt", "Schrijven",
+"Nieuw tabblad rechts", "Dupliceren", "Tabblad losmaken", "Tabblad vastzetten", "Automatisch vernieuwen: uit", "Vernieuwen elke…", "15 seconden", "30 seconden", "1 minuut", "5 minuten", "15 minuten", "Tabbladen rechts sluiten", "Andere tabbladen sluiten", "Duplicaten sluiten", "Recent gesloten…", "Recent gesloten", "Nog geen gesloten tabbladen", "Gesloten tabbladen doorzoeken"
 ]);

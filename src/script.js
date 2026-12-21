@@ -392,7 +392,15 @@
     $('#dock-mini').onclick = () => call('mini_open', { target: 'dock' });
   }
 
+  /* Closing with the mouse: the other tabs keep their width while the
+     mouse stays on the strip, so the next close button lands under it. */
+  let lockedTabW = 0;
+  function lockTabWidths() {
+    const t = dom.tabs.querySelector('.tab:not(.pinned)');
+    if (t && !lockedTabW) lockedTabW = Math.round(t.getBoundingClientRect().width);
+  }
   function closeTabAnimated(id) {
+    lockTabWidths();
     const reduce = document.documentElement.dataset.motion === 'off';
     if (reduce || !dom.tabs.querySelector(`.tab[data-id="${CSS.escape(id)}"]`)) { call('close_tab', { id }); return; }
     if (closingTabs.has(id)) return;
@@ -421,7 +429,8 @@
     for (const tab of state.tabs) {
       // Tabs restored at start-up appear at once; later ones grow in.
       if (!seenTabs.has(tab.id)) seenTabs.set(tab.id, first ? 0 : performance.now());
-      const node = el('div', 'tab' + (tab.id === state.activeId ? ' active' : '') + (tab.audible ? ' audible' : '') + (tab.muted ? ' muted' : ''));
+      const node = el('div', 'tab' + (tab.id === state.activeId ? ' active' : '') + (tab.audible ? ' audible' : '') + (tab.muted ? ' muted' : '') + (tab.pinned ? ' pinned' : '') + (tabTimers[tab.id] ? ' timed' : ''));
+      if (lockedTabW && !tab.pinned) node.style.width = node.style.maxWidth = node.style.flexBasis = lockedTabW + 'px';
       tabMotion(node, tab.id);
       node.dataset.id = tab.id;
       node.setAttribute('role', 'tab');
@@ -451,9 +460,11 @@
       close.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
       close.onclick = (e) => { e.stopPropagation(); closeTabAnimated(tab.id); };
 
-      node.append(fav, title, audio, close);
-      node.onclick = () => { if (tab.id !== state.activeId) call('select_tab', { id: tab.id }); };
-      node.onauxclick = (e) => { if (e.button === 1) { e.preventDefault(); closeTabAnimated(tab.id); } };
+      if (tab.pinned) node.append(fav, audio); else node.append(fav, title, audio, close);
+      node.onclick = () => { if (dragMoved) return; if (tab.id !== state.activeId) call('select_tab', { id: tab.id }); };
+      node.onauxclick = (e) => { if (e.button === 1) { e.preventDefault(); if (!tab.pinned) closeTabAnimated(tab.id); } };
+      node.oncontextmenu = (e) => { e.preventDefault(); tabMenu(tab, e.clientX, e.clientY); };
+      node.addEventListener('pointerdown', (e) => startTabDrag(e, tab, node));
       node.onkeydown = (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (tab.id !== state.activeId) call('select_tab', { id: tab.id }); }
         if (e.key === 'Delete') { e.preventDefault(); closeTabAnimated(tab.id); }
@@ -467,6 +478,140 @@
       for (const id of seenTabs.keys()) if (!live.has(id)) seenTabs.delete(id);
     }
   }
+  /* Menu of a tab (right click) and of the strip itself. Menus are drawn
+     in their own view above the page (ctx_menu.rs). */
+  const CTX = {};
+  const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const IC = {
+    newtab: SV('<path d="M12 5v14M5 12h14"/>'),
+    reload: SV('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
+    dup: SV('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
+    pin: SV('<path d="M14.5 3.5 20.5 9.5"/><path d="M16.5 5.5 11 11l-4-1-2 2 7 7 2-2-1-4 5.5-5.5"/><path d="M8.5 15.5 4 20"/>'),
+    mute: SV('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'),
+    sound: SV('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/>'),
+    timer: SV('<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M9.5 2.5h5"/>'),
+    right: SV('<path d="M5 12h12M13 7l5 5-5 5"/><path d="M20 5v14"/>'),
+    others: SV('<rect x="3.5" y="5" width="7" height="14" rx="1.5"/><path d="M14 9l6 6M20 9l-6 6"/>'),
+    dupes: SV('<rect x="4" y="4" width="10" height="10" rx="2"/><path d="M14 10h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-4"/><path d="M7 7l4 4M11 7l-4 4"/>'),
+    undo: SV('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
+    list: SV('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
+    close: SV('<path d="M6 6l12 12M18 6 6 18"/>'),
+  };
+  function showCtx(items, x, y, handlers, opts = {}) {
+    for (const k of Object.keys(CTX)) delete CTX[k];
+    Object.assign(CTX, handlers);
+    call('show_ctx', { items, x, y, search: !!opts.search, title: opts.title || null, placeholder: opts.placeholder || null }, { silent: true });
+  }
+  const tabTimers = {};
+  function setTabTimer(id, sec) {
+    clearInterval(tabTimers[id]); delete tabTimers[id];
+    if (sec) tabTimers[id] = setInterval(() => { if (state.tabs.some(t => t.id === id)) call('reload_tab', { id }, { silent: true }); else setTabTimer(id, 0); }, sec * 1000);
+    renderTabs();
+  }
+  function tabMenu(tab, x, y) {
+    const i = state.tabs.findIndex(t => t.id === tab.id);
+    const right = state.tabs.slice(i + 1).filter(t => !t.pinned).map(t => t.id);
+    const others = state.tabs.filter(t => t.id !== tab.id && !t.pinned).map(t => t.id);
+    const seen = new Set(), dupes = [];
+    for (const t of state.tabs) { if (!t.url) continue; if (seen.has(t.url) && !t.pinned) dupes.push(t.id); else seen.add(t.url); }
+    const web = !!tab.url && /^https?:/.test(tab.url);
+    const items = [
+      { id: 'new', label: t('Новая вкладка справа'), svg: IC.newtab },
+      { id: 'reload', label: t('Обновить'), svg: IC.reload, disabled: !web },
+      { id: 'dup', label: t('Дублировать'), svg: IC.dup, disabled: !web },
+      { id: 'pin', label: tab.pinned ? t('Открепить вкладку') : t('Закрепить вкладку'), svg: IC.pin, disabled: !web && !tab.pinned },
+      { id: 'mute', label: tab.muted ? t('Включить звук') : t('Выключить звук'), svg: tab.muted ? IC.sound : IC.mute },
+      { id: 'timer', label: tabTimers[tab.id] ? t('Автообновление: выключить') : t('Обновлять каждые…'), svg: IC.timer, disabled: !web },
+      { sep: true },
+      { id: 'right', label: t('Закрыть вкладки справа'), svg: IC.right, disabled: !right.length },
+      { id: 'others', label: t('Закрыть другие вкладки'), svg: IC.others, disabled: !others.length },
+      { id: 'dupes', label: t('Закрыть дубликаты'), svg: IC.dupes, disabled: !dupes.length },
+      { sep: true },
+      { id: 'reopen', label: t('Открыть закрытую вкладку'), hint: 'Ctrl+Shift+T', svg: IC.undo },
+      { id: 'closed', label: t('Недавно закрытые…'), svg: IC.list },
+      { sep: true },
+      { id: 'close', label: t('Закрыть вкладку'), hint: tab.pinned ? '' : 'Ctrl+W', svg: IC.close, danger: true },
+    ];
+    showCtx(items, x, y, {
+      new: () => call('new_tab_after', { id: tab.id }),
+      reload: () => call('reload_tab', { id: tab.id }),
+      dup: () => call('duplicate_tab', { id: tab.id }),
+      pin: () => call('pin_tab', { id: tab.id, on: !tab.pinned }),
+      mute: () => call('toggle_tab_mute', { id: tab.id }),
+      timer: () => {
+        if (tabTimers[tab.id]) return setTabTimer(tab.id, 0);
+        const opts = [[15, t('15 секунд')], [30, t('30 секунд')], [60, t('1 минута')], [300, t('5 минут')], [900, t('15 минут')]];
+        showCtx(opts.map(([s, l]) => ({ id: 't' + s, label: l, svg: IC.timer })), x, y,
+          Object.fromEntries(opts.map(([s]) => ['t' + s, () => setTabTimer(tab.id, s)])), { title: t('Обновлять каждые…') });
+      },
+      right: () => { lockTabWidths(); call('close_tabs', { ids: right }); },
+      others: () => call('close_tabs', { ids: others }),
+      dupes: () => call('close_tabs', { ids: dupes }),
+      reopen: () => call('reopen_tab'),
+      closed: () => closedTabsMenu(x, y),
+      close: () => call('close_tab', { id: tab.id, force: true }),
+    });
+  }
+  async function closedTabsMenu(x, y) {
+    const list = (await call('closed_tabs', {}, { silent: true })) || [];
+    const items = list.map((c, i) => ({ id: 'c' + i, label: c.title || c.url, hint: hostLabel(c.url), img: serviceIcon(c.url) }));
+    if (!items.length) items.push({ id: 'none', label: t('Закрытых вкладок пока нет'), disabled: true });
+    showCtx(items, x, y, Object.fromEntries(list.map((_, i) => ['c' + i, () => call('reopen_closed', { index: i })])),
+      { search: list.length > 5, title: t('Недавно закрытые'), placeholder: t('Поиск по закрытым вкладкам') });
+  }
+
+  /* Dragging tabs to change their order: the tab follows the mouse and
+     the others slide aside; pinned tabs move only among the pinned. */
+  let dragMoved = false;
+  function startTabDrag(e, tab, node) {
+    if (e.button !== 0 || e.target.closest('button')) return;
+    const sx = e.clientX;
+    const nodes = [...dom.tabs.querySelectorAll('.tab')];
+    const from = nodes.indexOf(node);
+    let drag = null;
+    const move = (ev) => {
+      const dx = ev.clientX - sx;
+      if (!drag) {
+        if (Math.abs(dx) < 6) return;
+        dragMoved = true;
+        const rects = nodes.map(n => n.getBoundingClientRect());
+        drag = { rects, w: rects[from].width + 3, to: from };
+        node.classList.add('dragging');
+        try { node.setPointerCapture(ev.pointerId); } catch {}
+      }
+      const lo = tab.pinned ? 0 : state.tabs.filter(t => t.pinned).length;
+      const hi = tab.pinned ? state.tabs.filter(t => t.pinned).length - 1 : nodes.length - 1;
+      const r0 = drag.rects[from];
+      const minX = drag.rects[lo].left - r0.left, maxX = drag.rects[hi].left - r0.left;
+      const x = Math.max(minX, Math.min(maxX, dx));
+      node.style.transform = `translateX(${x}px)`;
+      const center = r0.left + r0.width / 2 + x;
+      let to = from;
+      for (let i = lo; i <= hi; i++) {
+        const r = drag.rects[i];
+        if (i < from && center < r.left + r.width / 2) { to = i; break; }
+        if (i > from && center > r.left + r.width / 2) to = i;
+      }
+      drag.to = to;
+      nodes.forEach((n, i) => {
+        if (n === node) return;
+        const shift = (from < to && i > from && i <= to) ? -drag.w : (from > to && i >= to && i < from) ? drag.w : 0;
+        n.style.transform = shift ? `translateX(${shift}px)` : '';
+      });
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      if (!drag) return;
+      const to = drag.to;
+      nodes.forEach(n => { n.style.transform = ''; n.classList.remove('dragging'); });
+      setTimeout(() => { dragMoved = false; }, 0);
+      if (to !== from) call('move_tab', { id: tab.id, index: to });
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+
   function applyTabs(payload) {
     state.tabs = Array.isArray(payload?.tabs) ? payload.tabs : [];
     state.activeId = payload?.activeId || null;
@@ -2464,6 +2609,7 @@
     });
     await listen('player-changed', () => refreshPlayer());
     await listen('page-zoom', (e) => onPageZoom(e.payload));
+    await listen('ctx-action', (e) => { const f = CTX[e.payload]; if (f) f(); });
     await listen('ext-popup-closed', (e) => {
       extClosedAt[e.payload] = Date.now();
       document.querySelectorAll('.ext-btn.active').forEach(b => b.classList.remove('active'));
@@ -2509,6 +2655,11 @@
     bindSupport();
     bindPlayer();
     $('#btn-ext').onclick = () => openExtensions();
+    // Widths of tabs come back to normal when the mouse leaves the strip.
+    dom.tabs.addEventListener('pointerleave', () => { if (lockedTabW) { lockedTabW = 0; renderTabs(); } });
+    // Right click on the empty strip or "+": recently closed tabs.
+    dom.tabs.addEventListener('contextmenu', (e) => { if (!e.target.closest('.tab')) { e.preventDefault(); closedTabsMenu(e.clientX, e.clientY); } });
+    $('#btn-new-tab') && ($('#btn-new-tab').oncontextmenu = (e) => { e.preventDefault(); closedTabsMenu(e.clientX, e.clientY); });
     loadExtBar();
     $('#btn-zoom').onclick = () => { if (state.activeId) call('set_page_zoom', { id: state.activeId, zoom: 1 }, { silent: true }); };
     bindWindow(); bindMenu(); bindNav(); bindRail(); bindSettings(); bindPasswords(); bindFind(); bindKeyboard(); bindDockResizer(); bindWallpaper();

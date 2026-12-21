@@ -32,5 +32,6 @@ OT_I18N.lang('lv_lv', [
 "Kā telefonā", "Kā telefonā: ieslēgts", "Skaļums", "Atskaņotājs", "Atvērt panelī", "Pārtīšana", "Aizvērt atskaņotāju", "Saskarnes izmērs", "Cilņu, paneļu, izvēlņu un pārlūka logu izmērs. Vietnes nemainās", "Nospiediet taustiņu, kombināciju vai peles pogu…",
 "Lapas tālummaiņa. Noklikšķiniet, lai atgrieztu 100%", "Lapas tālummaiņa", "Miniatskaņotājs virs visiem logiem",
 "Piespraustie paplašinājumi", "Piespraudiet paplašinājumu ar spraudītes pogu, un tā ikona parādīsies blakus adreses joslai. Daži paplašinājumi Otterium darbojas ne pilnībā.", "Šim paplašinājumam nav sava loga", "Atspraust no joslas", "Piespraust joslai",
-"Atbalsts", "Tehniskā atbalsta bots Telegram", "@Otterium_Help_bot · rakstiet, ja kaut kas salūzis vai jums ir ideja", "Rakstīt"
+"Atbalsts", "Tehniskā atbalsta bots Telegram", "@Otterium_Help_bot · rakstiet, ja kaut kas salūzis vai jums ir ideja", "Rakstīt",
+"Jauna cilne pa labi", "Dublēt", "Atspraust cilni", "Piespraust cilni", "Automātiska atsvaidzināšana: izslēgt", "Atsvaidzināt ik pēc…", "15 sekundēm", "30 sekundēm", "1 minūtes", "5 minūtēm", "15 minūtēm", "Aizvērt cilnes pa labi", "Aizvērt citas cilnes", "Aizvērt dublikātus", "Nesen aizvērtās…", "Nesen aizvērtās", "Vēl nav aizvērtu cilņu", "Meklēt aizvērtajās cilnēs"
 ]);

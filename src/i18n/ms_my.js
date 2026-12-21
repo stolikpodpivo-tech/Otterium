@@ -32,5 +32,6 @@ OT_I18N.lang('ms_my', [
 "Seperti di telefon", "Seperti di telefon: hidup", "Kelantangan", "Pemain", "Buka di panel sisi", "Anjak", "Tutup pemain", "Saiz antara muka", "Saiz tab, panel, menu dan tetingkap pelayar. Laman web tidak berubah", "Tekan kekunci, gabungan atau butang tetikus…",
 "Zum halaman. Klik untuk kembali ke 100%", "Zum halaman", "Pemain mini di atas semua tetingkap",
 "Sambungan yang disemat", "Semat sambungan dengan butang pin, ikonnya akan muncul di sebelah bar alamat. Sesetengah sambungan tidak berfungsi sepenuhnya dalam Otterium.", "Sambungan ini tiada tetingkap sendiri", "Nyahsemat daripada bar", "Semat pada bar",
-"Sokongan", "Bot sokongan teknikal di Telegram", "@Otterium_Help_bot · tulis jika ada yang rosak atau anda ada idea", "Tulis"
+"Sokongan", "Bot sokongan teknikal di Telegram", "@Otterium_Help_bot · tulis jika ada yang rosak atau anda ada idea", "Tulis",
+"Tab baharu di kanan", "Pendua", "Nyahsemat tab", "Semat tab", "Muat semula automatik: matikan", "Muat semula setiap…", "15 saat", "30 saat", "1 minit", "5 minit", "15 minit", "Tutup tab di kanan", "Tutup tab lain", "Tutup pendua", "Ditutup baru-baru ini…", "Ditutup baru-baru ini", "Belum ada tab ditutup", "Cari tab yang ditutup"
 ]);

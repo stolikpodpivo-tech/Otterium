@@ -30,5 +30,6 @@ OT_I18N.lang('da_dk', [
 "Som på telefonen", "Som på telefonen: til", "Lydstyrke", "Afspiller", "Åbn i sidepanelet", "Spol", "Luk afspiller", "Grænsefladens størrelse", "Størrelse på faner, paneler, menuer og browservinduer. Websteder ændres ikke", "Tryk på en tast, en kombination eller en museknap…",
 "Sidezoom. Klik for at gå tilbage til 100 %", "Sidezoom", "Miniafspiller over alle vinduer",
 "Fastgjorte udvidelser", "Fastgør en udvidelse med nåleknappen, så vises dens ikon ved siden af adresselinjen. Nogle udvidelser virker ikke helt i Otterium.", "Denne udvidelse har intet eget vindue", "Frigør fra værktøjslinjen", "Fastgør til værktøjslinjen",
-"Support", "Supportbot på Telegram", "@Otterium_Help_bot · skriv, hvis noget er gået i stykker, eller du har en idé", "Skriv"
+"Support", "Supportbot på Telegram", "@Otterium_Help_bot · skriv, hvis noget er gået i stykker, eller du har en idé", "Skriv",
+"Ny fane til højre", "Dupliker", "Frigør fane", "Fastgør fane", "Automatisk genindlæsning: fra", "Genindlæs hver…", "15 sekunder", "30 sekunder", "1 minut", "5 minutter", "15 minutter", "Luk faner til højre", "Luk andre faner", "Luk dubletter", "Nyligt lukkede…", "Nyligt lukkede", "Ingen lukkede faner endnu", "Søg i lukkede faner"
 ]);

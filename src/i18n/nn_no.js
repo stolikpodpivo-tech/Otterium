@@ -30,5 +30,6 @@ OT_I18N.lang('nn_no', [
 "Som på mobilen", "Som på mobilen: på", "Volum", "Spelar", "Opne i sidepanelet", "Spol", "Lukk spelaren", "Storleik på grensesnittet", "Storleik på faner, panel, menyar og nettlesarvindauge. Nettstader vert ikkje endra", "Trykk på ein tast, ein kombinasjon eller ein museknapp…",
 "Sidezoom. Klikk for å gå tilbake til 100 %", "Sidezoom", "Minispelar over alle vindauge",
 "Festa utvidingar", "Fest ei utviding med nålknappen, så kjem ikonet ved sida av adressefeltet. Nokre utvidingar fungerer ikkje heilt i Otterium.", "Denne utvidinga har ikkje eige vindauge", "Løys frå verktøylinja", "Fest til verktøylinja",
-"Støtte", "Støttebot på Telegram", "@Otterium_Help_bot · skriv om noko er øydelagt eller du har ein idé", "Skriv"
+"Støtte", "Støttebot på Telegram", "@Otterium_Help_bot · skriv om noko er øydelagt eller du har ein idé", "Skriv",
+"Ny fane til høgre", "Dupliser", "Løys fane", "Fest fane", "Automatisk oppdatering: av", "Oppdater kvart…", "15 sekund", "30 sekund", "1 minutt", "5 minutt", "15 minutt", "Lukk faner til høgre", "Lukk andre faner", "Lukk duplikat", "Nyleg lukka…", "Nyleg lukka", "Ingen lukka faner enno", "Søk i lukka faner"
 ]);

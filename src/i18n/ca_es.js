@@ -32,5 +32,6 @@ OT_I18N.lang('ca_es', [
 "Com al mòbil", "Com al mòbil: activat", "Volum", "Reproductor", "Obre al tauler", "Avançar", "Tanca el reproductor", "Mida de la interfície", "Mida de pestanyes, taulers, menús i finestres del navegador. Els llocs no canvien", "Premeu una tecla, una combinació o un botó del ratolí…",
 "Zoom de la pàgina. Feu clic per tornar al 100%", "Zoom de la pàgina", "Minireproductor sobre totes les finestres",
 "Extensions fixades", "Fixeu una extensió amb el botó de xinxeta i la seva icona apareixerà al costat de la barra d'adreces. Algunes extensions no funcionen del tot a Otterium.", "Aquesta extensió no té finestra pròpia", "Deixa de fixar a la barra", "Fixa a la barra",
-"Suport", "Bot de suport a Telegram", "@Otterium_Help_bot · escriviu si alguna cosa s'ha espatllat o teniu una idea", "Escriu"
+"Suport", "Bot de suport a Telegram", "@Otterium_Help_bot · escriviu si alguna cosa s'ha espatllat o teniu una idea", "Escriu",
+"Pestanya nova a la dreta", "Duplica", "Deixa de fixar la pestanya", "Fixa la pestanya", "Recàrrega automàtica: desactiva", "Recarrega cada…", "15 segons", "30 segons", "1 minut", "5 minuts", "15 minuts", "Tanca les pestanyes de la dreta", "Tanca les altres pestanyes", "Tanca els duplicats", "Tancades recentment…", "Tancades recentment", "Encara no hi ha pestanyes tancades", "Cerca a les pestanyes tancades"
 ]);

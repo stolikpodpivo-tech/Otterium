@@ -32,5 +32,6 @@ OT_I18N.lang('lt_lt', [
 "Kaip telefone", "Kaip telefone: įjungta", "Garsumas", "Grotuvas", "Atidaryti skydelyje", "Prasukimas", "Uždaryti grotuvą", "Sąsajos dydis", "Skirtukų, skydelių, meniu ir naršyklės langų dydis. Svetainės nesikeičia", "Paspauskite klavišą, derinį arba pelės mygtuką…",
 "Puslapio mastelis. Spustelėkite, kad grąžintumėte 100 %", "Puslapio mastelis", "Minigrotuvas virš visų langų",
 "Prisegti plėtiniai", "Prisekite plėtinį smeigtuko mygtuku ir jo piktograma atsiras šalia adreso juostos. Kai kurie plėtiniai Otterium veikia ne visiškai.", "Šis plėtinys neturi savo lango", "Atsegti nuo juostos", "Prisegti prie juostos",
-"Pagalba", "Techninės pagalbos robotas Telegram", "@Otterium_Help_bot · rašykite, jei kas nors sugedo ar turite idėją", "Rašyti"
+"Pagalba", "Techninės pagalbos robotas Telegram", "@Otterium_Help_bot · rašykite, jei kas nors sugedo ar turite idėją", "Rašyti",
+"Naujas skirtukas dešinėje", "Dubliuoti", "Atsegti skirtuką", "Prisegti skirtuką", "Automatinis atnaujinimas: išjungti", "Atnaujinti kas…", "15 sekundžių", "30 sekundžių", "1 minutę", "5 minutes", "15 minučių", "Uždaryti skirtukus dešinėje", "Uždaryti kitus skirtukus", "Uždaryti dublikatus", "Neseniai uždaryti…", "Neseniai uždaryti", "Uždarytų skirtukų dar nėra", "Ieškoti uždarytuose skirtukuose"
 ]);

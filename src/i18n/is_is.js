@@ -32,5 +32,6 @@ OT_I18N.lang('is_is', [
 "Eins og í síma", "Eins og í síma: kveikt", "Hljóðstyrkur", "Spilari", "Opna í hliðarspjaldi", "Spóla", "Loka spilara", "Stærð viðmóts", "Stærð flipa, spjalda, valmynda og glugga vafrans. Vefsíður breytast ekki", "Ýttu á lykil, samsetningu eða músarhnapp…",
 "Aðdráttur síðu. Smelltu til að fara aftur í 100%", "Aðdráttur síðu", "Smáspilari ofan á öllum gluggum",
 "Festar viðbætur", "Festu viðbót með pinnahnappinum og táknið birtist við hliðina á veffangastikunni. Sumar viðbætur virka ekki að fullu í Otterium.", "Þessi viðbót hefur engan eigin glugga", "Losa af tækjastiku", "Festa á tækjastiku",
-"Aðstoð", "Aðstoðarvélmenni á Telegram", "@Otterium_Help_bot · skrifaðu ef eitthvað bilaði eða þú ert með hugmynd", "Skrifa"
+"Aðstoð", "Aðstoðarvélmenni á Telegram", "@Otterium_Help_bot · skrifaðu ef eitthvað bilaði eða þú ert með hugmynd", "Skrifa",
+"Nýr flipi til hægri", "Tvítaka", "Losa flipa", "Festa flipa", "Sjálfvirk endurhleðsla: af", "Endurhlaða á…", "15 sekúndur", "30 sekúndur", "1 mínúta", "5 mínútur", "15 mínútur", "Loka flipum til hægri", "Loka öðrum flipum", "Loka tvítekningum", "Nýlega lokað…", "Nýlega lokað", "Engum flipum lokað enn", "Leita í lokuðum flipum"
 ]);

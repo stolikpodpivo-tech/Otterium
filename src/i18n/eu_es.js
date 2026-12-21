@@ -32,5 +32,6 @@ OT_I18N.lang('eu_es', [
 "Mugikorrean bezala", "Mugikorrean bezala: aktibatuta", "Bolumena", "Erreproduzitzailea", "Ireki panelean", "Aurreratu", "Itxi erreproduzitzailea", "Interfazearen tamaina", "Fitxen, panelen, menuen eta leihoen tamaina. Webguneak ez dira aldatzen", "Sakatu tekla bat, konbinazio bat edo saguaren botoi bat…",
 "Orriaren zooma. Egin klik % 100era itzultzeko", "Orriaren zooma", "Mini erreproduzitzailea leiho guztien gainean",
 "Ainguratutako gehigarriak", "Ainguratu gehigarri bat orratz-botoiarekin eta haren ikonoa helbide-barraren ondoan agertuko da. Gehigarri batzuek ez dute guztiz funtzionatzen Otterium-en.", "Gehigarri honek ez du leiho propiorik", "Askatu tresna-barratik", "Ainguratu tresna-barran",
-"Laguntza", "Laguntza teknikoko bota Telegramen", "@Otterium_Help_bot · idatzi zerbait hautsi bada edo ideiaren bat baduzu", "Idatzi"
+"Laguntza", "Laguntza teknikoko bota Telegramen", "@Otterium_Help_bot · idatzi zerbait hautsi bada edo ideiaren bat baduzu", "Idatzi",
+"Fitxa berria eskuinean", "Bikoiztu", "Askatu fitxa", "Ainguratu fitxa", "Freskatze automatikoa: desaktibatu", "Freskatu …ro", "15 segundo", "30 segundo", "Minutu 1", "5 minutu", "15 minutu", "Itxi eskuineko fitxak", "Itxi beste fitxak", "Itxi bikoiztuak", "Duela gutxi itxitakoak…", "Duela gutxi itxitakoak", "Oraindik ez dago itxitako fitxarik", "Bilatu itxitako fitxetan"
 ]);

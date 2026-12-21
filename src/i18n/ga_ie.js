@@ -32,5 +32,6 @@ OT_I18N.lang('ga_ie', [
 "Mar a bheadh ar fhón", "Mar a bheadh ar fhón: ar siúl", "Airde fuaime", "Seinnteoir", "Oscail sa phainéal", "Scrollaigh", "Dún an seinnteoir", "Méid na comhéadain", "Méid na gcluaisíní, na bpainéal, na mbiachlár agus na bhfuinneog. Ní athraíonn na suíomhanna", "Brúigh eochair, teaglaim nó cnaipe luiche…",
 "Zúmáil leathanaigh. Cliceáil le filleadh ar 100%", "Zúmáil leathanaigh", "Mion-seinnteoir os cionn gach fuinneoige",
 "Breiseáin phionáilte", "Pionnáil breiseán leis an gcnaipe biorán agus beidh a dheilbhín le feiceáil in aice leis an mbarra seoltaí. Ní oibríonn roinnt breiseán go hiomlán in Otterium.", "Níl fuinneog dá chuid féin ag an mbreiseán seo", "Díphionnáil ón mbarra uirlisí", "Pionnáil chuig an mbarra uirlisí",
-"Tacaíocht", "Bota tacaíochta ar Telegram", "@Otterium_Help_bot · scríobh má bhris rud éigin nó má tá smaoineamh agat", "Scríobh"
+"Tacaíocht", "Bota tacaíochta ar Telegram", "@Otterium_Help_bot · scríobh má bhris rud éigin nó má tá smaoineamh agat", "Scríobh",
+"Cluaisín nua ar dheis", "Dúblaigh", "Díphionnáil cluaisín", "Pionnáil cluaisín", "Athlódáil uathoibríoch: múch", "Athlódáil gach…", "15 soicind", "30 soicind", "1 nóiméad", "5 nóiméad", "15 nóiméad", "Dún cluaisíní ar dheis", "Dún cluaisíní eile", "Dún dúblaigh", "Dúnta le déanaí…", "Dúnta le déanaí", "Níl cluaisíní dúnta fós", "Cuardaigh cluaisíní dúnta"
 ]);

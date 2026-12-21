@@ -32,5 +32,6 @@ OT_I18N.lang('id_id', [
 "Seperti di ponsel", "Seperti di ponsel: aktif", "Volume", "Pemutar", "Buka di panel samping", "Geser", "Tutup pemutar", "Ukuran antarmuka", "Ukuran tab, panel, menu, dan jendela browser. Situs tidak berubah", "Tekan tombol, kombinasi, atau tombol mouse…",
 "Zoom halaman. Klik untuk kembali ke 100%", "Zoom halaman", "Pemutar mini di atas semua jendela",
 "Ekstensi yang disematkan", "Sematkan ekstensi dengan tombol pin, ikonnya akan muncul di samping bilah alamat. Beberapa ekstensi tidak berfungsi penuh di Otterium.", "Ekstensi ini tidak punya jendela sendiri", "Lepas sematan dari bilah", "Sematkan ke bilah",
-"Dukungan", "Bot dukungan teknis di Telegram", "@Otterium_Help_bot · tulis jika ada yang rusak atau punya ide", "Tulis"
+"Dukungan", "Bot dukungan teknis di Telegram", "@Otterium_Help_bot · tulis jika ada yang rusak atau punya ide", "Tulis",
+"Tab baru di kanan", "Duplikat", "Lepas sematan tab", "Sematkan tab", "Muat ulang otomatis: matikan", "Muat ulang setiap…", "15 detik", "30 detik", "1 menit", "5 menit", "15 menit", "Tutup tab di kanan", "Tutup tab lain", "Tutup duplikat", "Baru ditutup…", "Baru ditutup", "Belum ada tab yang ditutup", "Cari tab yang ditutup"
 ]);

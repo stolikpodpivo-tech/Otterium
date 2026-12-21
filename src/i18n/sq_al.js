@@ -32,5 +32,6 @@ OT_I18N.lang('sq_al', [
 "Si në telefon", "Si në telefon: aktiv", "Volumi", "Luajtësi", "Hap në panel", "Kalim", "Mbyll luajtësin", "Madhësia e ndërfaqes", "Madhësia e skedave, paneleve, menyve dhe dritareve të shfletuesit. Faqet nuk ndryshojnë", "Shtypni një tast, kombinim ose buton të miut…",
 "Zmadhimi i faqes. Klikoni për t'u kthyer në 100%", "Zmadhimi i faqes", "Mini luajtës mbi të gjitha dritaret",
 "Shtesat e fiksuara", "Fiksoni një shtesë me butonin e gjilpërës dhe ikona e saj do të shfaqet pranë shiritit të adresës. Disa shtesa nuk funksionojnë plotësisht në Otterium.", "Kjo shtesë nuk ka dritare të vetën", "Hiqe nga shiriti", "Fikso në shirit",
-"Mbështetje", "Bot mbështetjeje teknike në Telegram", "@Otterium_Help_bot · shkruani nëse diçka u prish ose keni një ide", "Shkruaj"
+"Mbështetje", "Bot mbështetjeje teknike në Telegram", "@Otterium_Help_bot · shkruani nëse diçka u prish ose keni një ide", "Shkruaj",
+"Skedë e re djathtas", "Dyfisho", "Hiqe fiksimin e skedës", "Fikso skedën", "Rifreskim automatik: fike", "Rifresko çdo…", "15 sekonda", "30 sekonda", "1 minutë", "5 minuta", "15 minuta", "Mbyll skedat djathtas", "Mbyll skedat e tjera", "Mbyll dublikatat", "Mbyllur së fundmi…", "Mbyllur së fundmi", "Ende nuk ka skeda të mbyllura", "Kërko në skedat e mbyllura"
 ]);

@@ -32,6 +32,8 @@ mod cleanup;
 mod mini;
 #[cfg(desktop)]
 mod ext_popup;
+#[cfg(desktop)]
+mod ctx_menu;
 
 #[cfg(desktop)]
 use model::Config;
@@ -191,11 +193,24 @@ pub fn run() {
             browser::set_bottom_inset,
             browser::set_dock_mobile,
             browser::set_page_zoom,
+            browser::closed_tabs,
+            browser::reopen_closed,
+            browser::duplicate_tab,
+            browser::close_tabs,
+            browser::pin_tab,
+            browser::move_tab,
+            browser::reload_tab,
+            browser::new_tab_after,
             mini::mini_open,
             mini::mini_close,
             mini::mini_source,
             ext_popup::ext_popup_open,
             ext_popup::ext_popup_close,
+            ctx_menu::show_ctx,
+            ctx_menu::ctx_payload,
+            ctx_menu::set_ctx_size,
+            ctx_menu::hide_ctx,
+            ctx_menu::ctx_choose,
             extensions::ext_list,
             extensions::ext_install,
             extensions::ext_remove,

@@ -30,5 +30,6 @@ OT_I18N.lang('hu_hu', [
 "Mint telefonon", "Mint telefonon: be", "Hangerő", "Lejátszó", "Megnyitás az oldalsávon", "Tekerés", "Lejátszó bezárása", "Felület mérete", "A lapok, panelek, menük és böngészőablakok mérete. A weboldalak nem változnak", "Nyomjon meg egy billentyűt, kombinációt vagy egérgombot…",
 "Oldalnagyítás. Kattintson a 100%-hoz", "Oldalnagyítás", "Minilejátszó minden ablak felett",
 "Rögzített bővítmények", "Rögzítsen egy bővítményt a gombostű gombbal, és ikonja megjelenik a címsor mellett. Egyes bővítmények nem működnek teljesen az Otteriumban.", "Ennek a bővítménynek nincs saját ablaka", "Leválasztás az eszköztárról", "Rögzítés az eszköztáron",
-"Támogatás", "Ügyfélszolgálati bot a Telegramon", "@Otterium_Help_bot · írj, ha valami elromlott, vagy ötleted van", "Írás"
+"Támogatás", "Ügyfélszolgálati bot a Telegramon", "@Otterium_Help_bot · írj, ha valami elromlott, vagy ötleted van", "Írás",
+"Új lap jobbra", "Másolat", "Lap rögzítésének feloldása", "Lap rögzítése", "Automatikus frissítés: ki", "Frissítés minden…", "15 másodperc", "30 másodperc", "1 perc", "5 perc", "15 perc", "Jobbra lévő lapok bezárása", "Többi lap bezárása", "Ismétlődők bezárása", "Nemrég bezárt…", "Nemrég bezárt", "Még nincs bezárt lap", "Keresés a bezárt lapok között"
 ]);
