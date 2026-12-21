@@ -29,5 +29,6 @@ OT_I18N.lang('es_es', [
 "Buscar por país", "País desconocido", "Buscando el país…",
 "Como en el móvil", "Como en el móvil: activado", "Volumen", "Reproductor", "Abrir en el panel", "Avanzar", "Cerrar reproductor", "Tamaño de la interfaz", "Tamaño de pestañas, paneles, menús y ventanas del navegador. Los sitios no cambian", "Pulsa una tecla, una combinación o un botón del ratón…",
 "Zoom de la página. Haz clic para volver al 100 %", "Zoom de la página", "Minirreproductor encima de todas las ventanas",
-"Extensiones fijadas", "Fija una extensión con el botón de chincheta y su icono aparecerá junto a la barra de direcciones. Algunas extensiones no funcionan del todo en Otterium.", "Esta extensión no tiene ventana propia", "Quitar de la barra", "Fijar en la barra"
+"Extensiones fijadas", "Fija una extensión con el botón de chincheta y su icono aparecerá junto a la barra de direcciones. Algunas extensiones no funcionan del todo en Otterium.", "Esta extensión no tiene ventana propia", "Quitar de la barra", "Fijar en la barra",
+"Soporte", "Bot de soporte en Telegram", "@Otterium_Help_bot · escribe si algo falla o tienes una idea", "Escribir"
 ]);

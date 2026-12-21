@@ -29,5 +29,6 @@ OT_I18N.lang('pt_br', [
 "Buscar por país", "País desconhecido", "Identificando o país…",
 "Como no celular", "Como no celular: ativado", "Volume", "Player", "Abrir no painel", "Avançar", "Fechar player", "Tamanho da interface", "Tamanho de abas, painéis, menus e janelas do navegador. Os sites não mudam", "Pressione uma tecla, uma combinação ou um botão do mouse…",
 "Zoom da página. Clique para voltar a 100%", "Zoom da página", "Miniplayer acima de todas as janelas",
-"Extensões fixadas", "Fixe uma extensão com o botão de alfinete e o ícone aparecerá ao lado da barra de endereço. Algumas extensões não funcionam totalmente no Otterium.", "Esta extensão não tem janela própria", "Desafixar da barra", "Fixar na barra"
+"Extensões fixadas", "Fixe uma extensão com o botão de alfinete e o ícone aparecerá ao lado da barra de endereço. Algumas extensões não funcionam totalmente no Otterium.", "Esta extensão não tem janela própria", "Desafixar da barra", "Fixar na barra",
+"Suporte", "Bot de suporte no Telegram", "@Otterium_Help_bot · escreva se algo quebrou ou se tiver uma ideia", "Escrever"
 ]);

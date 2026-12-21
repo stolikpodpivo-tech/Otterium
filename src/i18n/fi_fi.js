@@ -29,5 +29,6 @@ OT_I18N.lang('fi_fi', [
 "Hae maan mukaan", "Tuntematon maa", "Selvitetään maata…",
 "Kuten puhelimessa", "Kuten puhelimessa: päällä", "Äänenvoimakkuus", "Soitin", "Avaa sivupaneelissa", "Kelaus", "Sulje soitin", "Käyttöliittymän koko", "Välilehtien, paneelien, valikoiden ja selainikkunoiden koko. Sivustot eivät muutu", "Paina näppäintä, yhdistelmää tai hiiren painiketta…",
 "Sivun zoomaus. Palauta 100 % napsauttamalla", "Sivun zoomaus", "Minisoitin kaikkien ikkunoiden päällä",
-"Kiinnitetyt laajennukset", "Kiinnitä laajennus nastapainikkeella, niin sen kuvake näkyy osoiterivin vieressä. Jotkin laajennukset eivät toimi Otteriumissa täysin.", "Tällä laajennuksella ei ole omaa ikkunaa", "Irrota työkalurivistä", "Kiinnitä työkaluriviin"
+"Kiinnitetyt laajennukset", "Kiinnitä laajennus nastapainikkeella, niin sen kuvake näkyy osoiterivin vieressä. Jotkin laajennukset eivät toimi Otteriumissa täysin.", "Tällä laajennuksella ei ole omaa ikkunaa", "Irrota työkalurivistä", "Kiinnitä työkaluriviin",
+"Tuki", "Tukibotti Telegramissa", "@Otterium_Help_bot · kirjoita, jos jokin hajosi tai sinulla on idea", "Kirjoita"
 ]);

@@ -29,5 +29,6 @@ OT_I18N.lang('fr_fr', [
 "Rechercher par pays", "Pays inconnu", "Recherche du pays…",
 "Comme sur un téléphone", "Comme sur un téléphone : activé", "Volume", "Lecteur", "Ouvrir dans le panneau", "Avancer", "Fermer le lecteur", "Taille de l’interface", "Taille des onglets, panneaux, menus et fenêtres du navigateur. Les sites ne changent pas", "Appuyez sur une touche, une combinaison ou un bouton de souris…",
 "Zoom de la page. Cliquez pour revenir à 100 %", "Zoom de la page", "Mini-lecteur au-dessus de toutes les fenêtres",
-"Extensions épinglées", "Épinglez une extension avec le bouton punaise : son icône apparaît à côté de la barre d'adresse. Certaines extensions ne fonctionnent pas entièrement dans Otterium.", "Cette extension n'a pas de fenêtre", "Détacher de la barre", "Épingler à la barre"
+"Extensions épinglées", "Épinglez une extension avec le bouton punaise : son icône apparaît à côté de la barre d'adresse. Certaines extensions ne fonctionnent pas entièrement dans Otterium.", "Cette extension n'a pas de fenêtre", "Détacher de la barre", "Épingler à la barre",
+"Assistance", "Bot d'assistance sur Telegram", "@Otterium_Help_bot · écrivez si quelque chose ne marche pas ou si vous avez une idée", "Écrire"
 ]);

@@ -31,5 +31,6 @@ OT_I18N.lang('is_is', [
 "Leita eftir landi", "Óþekkt land", "Finn landið…",
 "Eins og í síma", "Eins og í síma: kveikt", "Hljóðstyrkur", "Spilari", "Opna í hliðarspjaldi", "Spóla", "Loka spilara", "Stærð viðmóts", "Stærð flipa, spjalda, valmynda og glugga vafrans. Vefsíður breytast ekki", "Ýttu á lykil, samsetningu eða músarhnapp…",
 "Aðdráttur síðu. Smelltu til að fara aftur í 100%", "Aðdráttur síðu", "Smáspilari ofan á öllum gluggum",
-"Festar viðbætur", "Festu viðbót með pinnahnappinum og táknið birtist við hliðina á veffangastikunni. Sumar viðbætur virka ekki að fullu í Otterium.", "Þessi viðbót hefur engan eigin glugga", "Losa af tækjastiku", "Festa á tækjastiku"
+"Festar viðbætur", "Festu viðbót með pinnahnappinum og táknið birtist við hliðina á veffangastikunni. Sumar viðbætur virka ekki að fullu í Otterium.", "Þessi viðbót hefur engan eigin glugga", "Losa af tækjastiku", "Festa á tækjastiku",
+"Aðstoð", "Aðstoðarvélmenni á Telegram", "@Otterium_Help_bot · skrifaðu ef eitthvað bilaði eða þú ert með hugmynd", "Skrifa"
 ]);

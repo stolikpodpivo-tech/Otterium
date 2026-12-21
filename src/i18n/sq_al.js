@@ -31,5 +31,6 @@ OT_I18N.lang('sq_al', [
 "Kërko sipas shtetit", "Shtet i panjohur", "Po përcaktoj shtetin…",
 "Si në telefon", "Si në telefon: aktiv", "Volumi", "Luajtësi", "Hap në panel", "Kalim", "Mbyll luajtësin", "Madhësia e ndërfaqes", "Madhësia e skedave, paneleve, menyve dhe dritareve të shfletuesit. Faqet nuk ndryshojnë", "Shtypni një tast, kombinim ose buton të miut…",
 "Zmadhimi i faqes. Klikoni për t'u kthyer në 100%", "Zmadhimi i faqes", "Mini luajtës mbi të gjitha dritaret",
-"Shtesat e fiksuara", "Fiksoni një shtesë me butonin e gjilpërës dhe ikona e saj do të shfaqet pranë shiritit të adresës. Disa shtesa nuk funksionojnë plotësisht në Otterium.", "Kjo shtesë nuk ka dritare të vetën", "Hiqe nga shiriti", "Fikso në shirit"
+"Shtesat e fiksuara", "Fiksoni një shtesë me butonin e gjilpërës dhe ikona e saj do të shfaqet pranë shiritit të adresës. Disa shtesa nuk funksionojnë plotësisht në Otterium.", "Kjo shtesë nuk ka dritare të vetën", "Hiqe nga shiriti", "Fikso në shirit",
+"Mbështetje", "Bot mbështetjeje teknike në Telegram", "@Otterium_Help_bot · shkruani nëse diçka u prish ose keni një ide", "Shkruaj"
 ]);

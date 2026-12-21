@@ -31,5 +31,6 @@ OT_I18N.lang('id_id', [
 "Cari menurut negara", "Negara tidak diketahui", "Menentukan negara…",
 "Seperti di ponsel", "Seperti di ponsel: aktif", "Volume", "Pemutar", "Buka di panel samping", "Geser", "Tutup pemutar", "Ukuran antarmuka", "Ukuran tab, panel, menu, dan jendela browser. Situs tidak berubah", "Tekan tombol, kombinasi, atau tombol mouse…",
 "Zoom halaman. Klik untuk kembali ke 100%", "Zoom halaman", "Pemutar mini di atas semua jendela",
-"Ekstensi yang disematkan", "Sematkan ekstensi dengan tombol pin, ikonnya akan muncul di samping bilah alamat. Beberapa ekstensi tidak berfungsi penuh di Otterium.", "Ekstensi ini tidak punya jendela sendiri", "Lepas sematan dari bilah", "Sematkan ke bilah"
+"Ekstensi yang disematkan", "Sematkan ekstensi dengan tombol pin, ikonnya akan muncul di samping bilah alamat. Beberapa ekstensi tidak berfungsi penuh di Otterium.", "Ekstensi ini tidak punya jendela sendiri", "Lepas sematan dari bilah", "Sematkan ke bilah",
+"Dukungan", "Bot dukungan teknis di Telegram", "@Otterium_Help_bot · tulis jika ada yang rusak atau punya ide", "Tulis"
 ]);

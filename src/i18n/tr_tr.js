@@ -29,5 +29,6 @@ OT_I18N.lang('tr_tr', [
 "Ülkeye göre ara", "Bilinmeyen ülke", "Ülke belirleniyor…",
 "Telefondaki gibi", "Telefondaki gibi: açık", "Ses düzeyi", "Oynatıcı", "Yan panelde aç", "İleri sar", "Oynatıcıyı kapat", "Arayüz boyutu", "Sekme, panel, menü ve tarayıcı pencerelerinin boyutu. Siteler değişmez", "Bir tuşa, kombinasyona veya fare düğmesine basın…",
 "Sayfa yakınlaştırma. %100'e dönmek için tıklayın", "Sayfa yakınlaştırma", "Tüm pencerelerin üstünde mini oynatıcı",
-"Sabitlenmiş uzantılar", "Bir uzantıyı raptiye düğmesiyle sabitleyin, simgesi adres çubuğunun yanında görünür. Bazı uzantılar Otterium'da tam çalışmaz.", "Bu uzantının kendi penceresi yok", "Araç çubuğundan kaldır", "Araç çubuğuna sabitle"
+"Sabitlenmiş uzantılar", "Bir uzantıyı raptiye düğmesiyle sabitleyin, simgesi adres çubuğunun yanında görünür. Bazı uzantılar Otterium'da tam çalışmaz.", "Bu uzantının kendi penceresi yok", "Araç çubuğundan kaldır", "Araç çubuğuna sabitle",
+"Destek", "Telegram'da destek botu", "@Otterium_Help_bot · bir şey bozulduysa ya da bir fikrin varsa yaz", "Yaz"
 ]);

@@ -29,5 +29,6 @@ OT_I18N.lang('da_dk', [
 "Søg efter land", "Ukendt land", "Finder landet…",
 "Som på telefonen", "Som på telefonen: til", "Lydstyrke", "Afspiller", "Åbn i sidepanelet", "Spol", "Luk afspiller", "Grænsefladens størrelse", "Størrelse på faner, paneler, menuer og browservinduer. Websteder ændres ikke", "Tryk på en tast, en kombination eller en museknap…",
 "Sidezoom. Klik for at gå tilbage til 100 %", "Sidezoom", "Miniafspiller over alle vinduer",
-"Fastgjorte udvidelser", "Fastgør en udvidelse med nåleknappen, så vises dens ikon ved siden af adresselinjen. Nogle udvidelser virker ikke helt i Otterium.", "Denne udvidelse har intet eget vindue", "Frigør fra værktøjslinjen", "Fastgør til værktøjslinjen"
+"Fastgjorte udvidelser", "Fastgør en udvidelse med nåleknappen, så vises dens ikon ved siden af adresselinjen. Nogle udvidelser virker ikke helt i Otterium.", "Denne udvidelse har intet eget vindue", "Frigør fra værktøjslinjen", "Fastgør til værktøjslinjen",
+"Support", "Supportbot på Telegram", "@Otterium_Help_bot · skriv, hvis noget er gået i stykker, eller du har en idé", "Skriv"
 ]);

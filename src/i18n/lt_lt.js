@@ -31,5 +31,6 @@ OT_I18N.lang('lt_lt', [
 "Ieškoti pagal šalį", "Nežinoma šalis", "Nustatau šalį…",
 "Kaip telefone", "Kaip telefone: įjungta", "Garsumas", "Grotuvas", "Atidaryti skydelyje", "Prasukimas", "Uždaryti grotuvą", "Sąsajos dydis", "Skirtukų, skydelių, meniu ir naršyklės langų dydis. Svetainės nesikeičia", "Paspauskite klavišą, derinį arba pelės mygtuką…",
 "Puslapio mastelis. Spustelėkite, kad grąžintumėte 100 %", "Puslapio mastelis", "Minigrotuvas virš visų langų",
-"Prisegti plėtiniai", "Prisekite plėtinį smeigtuko mygtuku ir jo piktograma atsiras šalia adreso juostos. Kai kurie plėtiniai Otterium veikia ne visiškai.", "Šis plėtinys neturi savo lango", "Atsegti nuo juostos", "Prisegti prie juostos"
+"Prisegti plėtiniai", "Prisekite plėtinį smeigtuko mygtuku ir jo piktograma atsiras šalia adreso juostos. Kai kurie plėtiniai Otterium veikia ne visiškai.", "Šis plėtinys neturi savo lango", "Atsegti nuo juostos", "Prisegti prie juostos",
+"Pagalba", "Techninės pagalbos robotas Telegram", "@Otterium_Help_bot · rašykite, jei kas nors sugedo ar turite idėją", "Rašyti"
 ]);

@@ -31,5 +31,6 @@ OT_I18N.lang('vi_vn', [
 "Tìm theo quốc gia", "Quốc gia không rõ", "Đang xác định quốc gia…",
 "Như trên điện thoại", "Như trên điện thoại: bật", "Âm lượng", "Trình phát", "Mở trong bảng bên", "Tua", "Đóng trình phát", "Kích thước giao diện", "Kích thước thẻ, bảng, menu và cửa sổ trình duyệt. Trang web không đổi", "Nhấn một phím, tổ hợp hoặc nút chuột…",
 "Thu phóng trang. Nhấn để về 100%", "Thu phóng trang", "Trình phát mini trên mọi cửa sổ",
-"Tiện ích đã ghim", "Ghim tiện ích bằng nút ghim, biểu tượng sẽ xuất hiện cạnh thanh địa chỉ. Một số tiện ích không hoạt động đầy đủ trong Otterium.", "Tiện ích này không có cửa sổ riêng", "Bỏ ghim khỏi thanh công cụ", "Ghim vào thanh công cụ"
+"Tiện ích đã ghim", "Ghim tiện ích bằng nút ghim, biểu tượng sẽ xuất hiện cạnh thanh địa chỉ. Một số tiện ích không hoạt động đầy đủ trong Otterium.", "Tiện ích này không có cửa sổ riêng", "Bỏ ghim khỏi thanh công cụ", "Ghim vào thanh công cụ",
+"Hỗ trợ", "Bot hỗ trợ kỹ thuật trên Telegram", "@Otterium_Help_bot · hãy viết nếu có gì hỏng hoặc bạn có ý tưởng", "Nhắn tin"
 ]);

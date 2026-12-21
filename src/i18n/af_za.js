@@ -31,5 +31,6 @@ OT_I18N.lang('af_za', [
 "Soek volgens land", "Onbekende land", "Bepaal die land…",
 "Soos op ’n foon", "Soos op ’n foon: aan", "Volume", "Speler", "Maak oop in die sypaneel", "Spoel", "Maak speler toe", "Grootte van die koppelvlak", "Grootte van oortjies, panele, kieslyste en blaaiervensters. Webwerwe bly dieselfde", "Druk ’n sleutel, kombinasie of muisknoppie…",
 "Bladsyzoem. Klik om terug te gaan na 100%", "Bladsyzoem", "Minispeler bo-op alle vensters",
-"Vasgespelde uitbreidings", "Speld 'n uitbreiding vas met die speldknoppie en die ikoon verskyn langs die adresbalk. Sommige uitbreidings werk nie ten volle in Otterium nie.", "Hierdie uitbreiding het nie 'n eie venster nie", "Maak los van nutsbalk", "Speld aan nutsbalk vas"
+"Vasgespelde uitbreidings", "Speld 'n uitbreiding vas met die speldknoppie en die ikoon verskyn langs die adresbalk. Sommige uitbreidings werk nie ten volle in Otterium nie.", "Hierdie uitbreiding het nie 'n eie venster nie", "Maak los van nutsbalk", "Speld aan nutsbalk vas",
+"Ondersteuning", "Tegniese ondersteuningsbot op Telegram", "@Otterium_Help_bot · skryf as iets stukkend is of jy 'n idee het", "Skryf"
 ]);

@@ -31,5 +31,6 @@ OT_I18N.lang('cy_gb', [
 "Chwilio yn ôl gwlad", "Gwlad anhysbys", "Yn canfod y wlad…",
 "Fel ar ffôn", "Fel ar ffôn: ymlaen", "Sain", "Chwaraewr", "Agor yn y panel", "Symud", "Cau’r chwaraewr", "Maint y rhyngwyneb", "Maint tabiau, paneli, dewislenni a ffenestri’r porwr. Nid yw gwefannau’n newid", "Pwyswch fysell, cyfuniad neu fotwm llygoden…",
 "Chwyddo’r dudalen. Cliciwch i fynd yn ôl i 100%", "Chwyddo’r dudalen", "Chwaraewr bach uwchben pob ffenestr",
-"Estyniadau wedi'u pinio", "Piniwch estyniad gyda'r botwm pin a bydd ei eicon yn ymddangos wrth ymyl y bar cyfeiriad. Nid yw rhai estyniadau'n gweithio'n llawn yn Otterium.", "Nid oes gan yr estyniad hwn ei ffenestr ei hun", "Dadbinio o'r bar offer", "Pinio i'r bar offer"
+"Estyniadau wedi'u pinio", "Piniwch estyniad gyda'r botwm pin a bydd ei eicon yn ymddangos wrth ymyl y bar cyfeiriad. Nid yw rhai estyniadau'n gweithio'n llawn yn Otterium.", "Nid oes gan yr estyniad hwn ei ffenestr ei hun", "Dadbinio o'r bar offer", "Pinio i'r bar offer",
+"Cymorth", "Bot cymorth technegol ar Telegram", "@Otterium_Help_bot · ysgrifennwch os oes rhywbeth wedi torri neu os oes gennych syniad", "Ysgrifennu"
 ]);

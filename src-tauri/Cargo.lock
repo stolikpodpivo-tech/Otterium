@@ -2484,7 +2484,7 @@ dependencies = [
 
 [[package]]
 name = "otterium"
-version = "0.1.20"
+version = "0.1.21"
 dependencies = [
  "chrono",
  "open",

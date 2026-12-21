@@ -29,5 +29,6 @@ OT_I18N.lang('ro_ro', [
 "Caută după țară", "Țară necunoscută", "Se determină țara…",
 "Ca pe telefon", "Ca pe telefon: activat", "Volum", "Player", "Deschide în panou", "Derulare", "Închide playerul", "Dimensiunea interfeței", "Dimensiunea filelor, panourilor, meniurilor și ferestrelor browserului. Site-urile nu se schimbă", "Apăsați o tastă, o combinație sau un buton al mouse-ului…",
 "Zoom pagină. Faceți clic pentru 100%", "Zoom pagină", "Miniplayer deasupra tuturor ferestrelor",
-"Extensii fixate", "Fixați o extensie cu butonul pioneză și pictograma ei va apărea lângă bara de adrese. Unele extensii nu funcționează complet în Otterium.", "Această extensie nu are fereastră proprie", "Anulează fixarea din bară", "Fixează în bară"
+"Extensii fixate", "Fixați o extensie cu butonul pioneză și pictograma ei va apărea lângă bara de adrese. Unele extensii nu funcționează complet în Otterium.", "Această extensie nu are fereastră proprie", "Anulează fixarea din bară", "Fixează în bară",
+"Asistență", "Bot de asistență pe Telegram", "@Otterium_Help_bot · scrieți dacă s-a stricat ceva sau aveți o idee", "Scrie"
 ]);

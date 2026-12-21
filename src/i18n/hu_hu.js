@@ -29,5 +29,6 @@ OT_I18N.lang('hu_hu', [
 "Keresés ország szerint", "Ismeretlen ország", "Ország meghatározása…",
 "Mint telefonon", "Mint telefonon: be", "Hangerő", "Lejátszó", "Megnyitás az oldalsávon", "Tekerés", "Lejátszó bezárása", "Felület mérete", "A lapok, panelek, menük és böngészőablakok mérete. A weboldalak nem változnak", "Nyomjon meg egy billentyűt, kombinációt vagy egérgombot…",
 "Oldalnagyítás. Kattintson a 100%-hoz", "Oldalnagyítás", "Minilejátszó minden ablak felett",
-"Rögzített bővítmények", "Rögzítsen egy bővítményt a gombostű gombbal, és ikonja megjelenik a címsor mellett. Egyes bővítmények nem működnek teljesen az Otteriumban.", "Ennek a bővítménynek nincs saját ablaka", "Leválasztás az eszköztárról", "Rögzítés az eszköztáron"
+"Rögzített bővítmények", "Rögzítsen egy bővítményt a gombostű gombbal, és ikonja megjelenik a címsor mellett. Egyes bővítmények nem működnek teljesen az Otteriumban.", "Ennek a bővítménynek nincs saját ablaka", "Leválasztás az eszköztárról", "Rögzítés az eszköztáron",
+"Támogatás", "Ügyfélszolgálati bot a Telegramon", "@Otterium_Help_bot · írj, ha valami elromlott, vagy ötleted van", "Írás"
 ]);

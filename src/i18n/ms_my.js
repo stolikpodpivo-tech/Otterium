@@ -31,5 +31,6 @@ OT_I18N.lang('ms_my', [
 "Cari mengikut negara", "Negara tidak diketahui", "Menentukan negara…",
 "Seperti di telefon", "Seperti di telefon: hidup", "Kelantangan", "Pemain", "Buka di panel sisi", "Anjak", "Tutup pemain", "Saiz antara muka", "Saiz tab, panel, menu dan tetingkap pelayar. Laman web tidak berubah", "Tekan kekunci, gabungan atau butang tetikus…",
 "Zum halaman. Klik untuk kembali ke 100%", "Zum halaman", "Pemain mini di atas semua tetingkap",
-"Sambungan yang disemat", "Semat sambungan dengan butang pin, ikonnya akan muncul di sebelah bar alamat. Sesetengah sambungan tidak berfungsi sepenuhnya dalam Otterium.", "Sambungan ini tiada tetingkap sendiri", "Nyahsemat daripada bar", "Semat pada bar"
+"Sambungan yang disemat", "Semat sambungan dengan butang pin, ikonnya akan muncul di sebelah bar alamat. Sesetengah sambungan tidak berfungsi sepenuhnya dalam Otterium.", "Sambungan ini tiada tetingkap sendiri", "Nyahsemat daripada bar", "Semat pada bar",
+"Sokongan", "Bot sokongan teknikal di Telegram", "@Otterium_Help_bot · tulis jika ada yang rosak atau anda ada idea", "Tulis"
 ]);

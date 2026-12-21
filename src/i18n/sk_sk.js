@@ -29,5 +29,6 @@ OT_I18N.lang('sk_sk', [
 "Hľadať podľa krajiny", "Neznáma krajina", "Zisťujem krajinu…",
 "Ako na telefóne", "Ako na telefóne: zapnuté", "Hlasitosť", "Prehrávač", "Otvoriť na paneli", "Pretáčanie", "Zavrieť prehrávač", "Veľkosť rozhrania", "Veľkosť kariet, panelov, ponúk a okien prehliadača. Weby sa nemenia", "Stlačte kláves, kombináciu alebo tlačidlo myši…",
 "Priblíženie stránky. Kliknutím vrátite 100 %", "Priblíženie stránky", "Miniprehrávač nad všetkými oknami",
-"Pripnuté rozšírenia", "Pripnite rozšírenie tlačidlom so špendlíkom a jeho ikona sa objaví vedľa panela s adresou. Niektoré rozšírenia v Otterium nefungujú úplne.", "Toto rozšírenie nemá vlastné okno", "Odopnúť z lišty", "Pripnúť na lištu"
+"Pripnuté rozšírenia", "Pripnite rozšírenie tlačidlom so špendlíkom a jeho ikona sa objaví vedľa panela s adresou. Niektoré rozšírenia v Otterium nefungujú úplne.", "Toto rozšírenie nemá vlastné okno", "Odopnúť z lišty", "Pripnúť na lištu",
+"Podpora", "Bot technickej podpory v Telegrame", "@Otterium_Help_bot · napíšte, ak sa niečo pokazilo alebo máte nápad", "Napísať"
 ]);

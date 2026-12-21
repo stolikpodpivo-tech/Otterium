@@ -1200,6 +1200,12 @@
     document.addEventListener('mousedown', (e) => { if (!$('#lang-picker').contains(e.target)) open(false); });
   }
 
+  /* Support bot in Telegram (settings, About). */
+  function bindSupport() {
+    const a = $('#support-bot');
+    if (a) a.onclick = (e) => { e.preventDefault(); call('new_tab', { url: a.href }); };
+  }
+
   /* "Support us" button: only on the new tab page (the page views cover it everywhere else). */
   function bindDonate() {
     const a = $('#donate-btn');
@@ -2500,6 +2506,7 @@
 
   async function main() {
     bindSelectionDrop();
+    bindSupport();
     bindPlayer();
     $('#btn-ext').onclick = () => openExtensions();
     loadExtBar();

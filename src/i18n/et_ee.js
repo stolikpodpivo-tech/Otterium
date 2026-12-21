@@ -29,5 +29,6 @@ OT_I18N.lang('et_ee', [
 "Otsi riigi järgi", "Tundmatu riik", "Tuvastan riiki…",
 "Nagu telefonis", "Nagu telefonis: sees", "Helitugevus", "Mängija", "Ava külgpaneelil", "Kerimine", "Sulge mängija", "Liidese suurus", "Vahelehtede, paneelide, menüüde ja brauseriakende suurus. Veebilehed ei muutu", "Vajutage klahvi, kombinatsiooni või hiirenuppu…",
 "Lehe suum. Klõpsake, et minna tagasi 100%", "Lehe suum", "Minimängija kõigi akende peal",
-"Kinnitatud laiendused", "Kinnita laiendus nõelanupuga ja selle ikoon ilmub aadressiriba kõrvale. Mõni laiendus ei tööta Otteriumis täielikult.", "Sellel laiendusel pole oma akent", "Eemalda ribalt", "Kinnita ribale"
+"Kinnitatud laiendused", "Kinnita laiendus nõelanupuga ja selle ikoon ilmub aadressiriba kõrvale. Mõni laiendus ei tööta Otteriumis täielikult.", "Sellel laiendusel pole oma akent", "Eemalda ribalt", "Kinnita ribale",
+"Tugi", "Tehnilise toe bot Telegramis", "@Otterium_Help_bot · kirjuta, kui midagi läks katki või sul on idee", "Kirjuta"
 ]);

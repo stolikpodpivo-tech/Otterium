@@ -29,5 +29,6 @@ OT_I18N.lang('de_de', [
 "Nach Land suchen", "Land unbekannt", "Land wird ermittelt…",
 "Wie auf dem Handy", "Wie auf dem Handy: an", "Lautstärke", "Player", "In der Seitenleiste öffnen", "Spulen", "Player schließen", "Größe der Oberfläche", "Größe von Tabs, Leisten, Menüs und Browserfenstern. Websites bleiben gleich", "Drücken Sie eine Taste, Kombination oder Maustaste…",
 "Seitenzoom. Klicken für 100%", "Seitenzoom", "Miniplayer über allen Fenstern",
-"Angeheftete Erweiterungen", "Hefte eine Erweiterung mit der Pinnadel an, dann erscheint ihr Symbol neben der Adressleiste. Manche Erweiterungen funktionieren in Otterium nicht vollständig.", "Diese Erweiterung hat kein eigenes Fenster", "Von der Leiste lösen", "An die Leiste anheften"
+"Angeheftete Erweiterungen", "Hefte eine Erweiterung mit der Pinnadel an, dann erscheint ihr Symbol neben der Adressleiste. Manche Erweiterungen funktionieren in Otterium nicht vollständig.", "Diese Erweiterung hat kein eigenes Fenster", "Von der Leiste lösen", "An die Leiste anheften",
+"Support", "Support-Bot in Telegram", "@Otterium_Help_bot · schreib uns, wenn etwas kaputt ist oder du eine Idee hast", "Schreiben"
 ]);
