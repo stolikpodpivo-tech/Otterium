@@ -174,7 +174,7 @@
     queued = true;
     Promise.resolve().then(() => { queued = false; post(); });
   }
-  setInterval(() => { const m = current(); if ((m && !m.paused) || (ms && ms.playbackState === 'playing')) post(); }, 1000);
+  if (isTop) setInterval(() => { const m = current(); if ((m && !m.paused) || (ms && ms.playbackState === 'playing')) post(); }, 1000);
 
   window.__otMedia = {
     setVolume(v) {

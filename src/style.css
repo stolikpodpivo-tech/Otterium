@@ -371,7 +371,7 @@ body.fullscreen .content { top: 0 !important; left: 0 !important; }
   margin-top: -30px;
 }
 .start-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.start-logo-wrap { position: relative; width: 104px; height: 104px; border-radius: 50%; animation: float 6s ease-in-out infinite; }
+.start-logo-wrap { position: relative; width: 104px; height: 104px; border-radius: 50%; animation: float 1.6s ease-in-out 1; }
 .start-logo-wrap::after {
   content: ""; position: absolute; inset: -10px; border-radius: 50%;
   background: radial-gradient(circle, rgba(139, 92, 246, 0.5), transparent 70%);

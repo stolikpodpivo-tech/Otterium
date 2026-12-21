@@ -60,6 +60,9 @@ pub fn mini_open(app: AppHandle, target: String) -> Result<(), String> {
         .and_then(|t| serde_json::from_str(&t).ok());
     let window = WebviewWindowBuilder::new(&app, MINI_LABEL, WebviewUrl::App("mini.html".into()))
         .title("Otterium")
+        // Same engine settings as every other view, or WebView2 refuses
+        // to make a second engine for the same profile (0x8007139F).
+        .additional_browser_args(crate::browser::BROWSER_ARGS)
         .inner_size(WIDTH, HEIGHT)
         .resizable(false)
         .maximizable(false)
