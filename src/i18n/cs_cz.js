@@ -28,5 +28,6 @@ OT_I18N.lang('cs_cz', [
 "Nabídka rozšíření se otevře na kartě. Některá rozšíření fungují v Otterium jen částečně.", "Najděte rozšíření v obchodě a nahoře stiskněte „Nainstalovat do Otterium“", "Otevřít Chrome Web Store", "Rozšíření", "Rozšíření z Chrome Web Store", "Odkaz na rozšíření", "Odkaz na rozšíření z Chrome Web Store", "Nainstalovat do Otterium", "Nainstalovat rozšíření do Otterium", "Verze {v}", "Načítám…", "Zatím žádná rozšíření", "Odebrat rozšíření „{name}“?", "Instaluji rozšíření…", "Nainstalováno: {name}",
 "Hledat podle země", "Neznámá země", "Zjišťuji zemi…",
 "Jako na telefonu", "Jako na telefonu: zapnuto", "Hlasitost", "Přehrávač", "Otevřít na panelu", "Přetáčení", "Zavřít přehrávač", "Velikost rozhraní", "Velikost karet, panelů, nabídek a oken prohlížeče. Weby se nemění", "Stiskněte klávesu, kombinaci nebo tlačítko myši…",
-"Přiblížení stránky. Kliknutím vrátíte 100 %", "Přiblížení stránky", "Minipřehrávač nad všemi okny"
+"Přiblížení stránky. Kliknutím vrátíte 100 %", "Přiblížení stránky", "Minipřehrávač nad všemi okny",
+"Připnutá rozšíření", "Připněte rozšíření tlačítkem se špendlíkem a jeho ikona se objeví vedle adresního řádku. Některá rozšíření v Otterium nefungují úplně.", "Toto rozšíření nemá vlastní okno", "Odepnout z lišty", "Připnout na lištu"
 ]);

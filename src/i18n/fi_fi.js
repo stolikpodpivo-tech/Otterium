@@ -28,5 +28,6 @@ OT_I18N.lang('fi_fi', [
 "Laajennuksen valikko avautuu välilehdelle. Jotkin laajennukset toimivat Otteriumissa vain osittain.", "Etsi laajennus kaupasta ja paina ylhäältä ”Asenna Otteriumiin”", "Avaa Chrome Web Store", "Laajennukset", "Laajennukset Chrome Web Storesta", "Laajennuksen linkki", "Chrome Web Storen laajennuksen linkki", "Asenna Otteriumiin", "Asenna laajennus Otteriumiin", "Versio {v}", "Ladataan…", "Ei vielä laajennuksia", "Poistetaanko laajennus ”{name}”?", "Asennetaan laajennusta…", "Asennettu: {name}",
 "Hae maan mukaan", "Tuntematon maa", "Selvitetään maata…",
 "Kuten puhelimessa", "Kuten puhelimessa: päällä", "Äänenvoimakkuus", "Soitin", "Avaa sivupaneelissa", "Kelaus", "Sulje soitin", "Käyttöliittymän koko", "Välilehtien, paneelien, valikoiden ja selainikkunoiden koko. Sivustot eivät muutu", "Paina näppäintä, yhdistelmää tai hiiren painiketta…",
-"Sivun zoomaus. Palauta 100 % napsauttamalla", "Sivun zoomaus", "Minisoitin kaikkien ikkunoiden päällä"
+"Sivun zoomaus. Palauta 100 % napsauttamalla", "Sivun zoomaus", "Minisoitin kaikkien ikkunoiden päällä",
+"Kiinnitetyt laajennukset", "Kiinnitä laajennus nastapainikkeella, niin sen kuvake näkyy osoiterivin vieressä. Jotkin laajennukset eivät toimi Otteriumissa täysin.", "Tällä laajennuksella ei ole omaa ikkunaa", "Irrota työkalurivistä", "Kiinnitä työkaluriviin"
 ]);

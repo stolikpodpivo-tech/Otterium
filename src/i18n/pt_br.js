@@ -28,5 +28,6 @@ OT_I18N.lang('pt_br', [
 "O menu de uma extensão abre numa aba. Algumas extensões funcionam só em parte no Otterium.", "Encontre uma extensão na loja e toque em “Instalar no Otterium” no topo", "Abrir Chrome Web Store", "Extensões", "Extensões da Chrome Web Store", "Link da extensão", "Link da extensão da Chrome Web Store", "Instalar no Otterium", "Instalar a extensão no Otterium", "Versão {v}", "Carregando…", "Nenhuma extensão ainda", "Remover a extensão “{name}”?", "Instalando a extensão…", "Instalada: {name}",
 "Buscar por país", "País desconhecido", "Identificando o país…",
 "Como no celular", "Como no celular: ativado", "Volume", "Player", "Abrir no painel", "Avançar", "Fechar player", "Tamanho da interface", "Tamanho de abas, painéis, menus e janelas do navegador. Os sites não mudam", "Pressione uma tecla, uma combinação ou um botão do mouse…",
-"Zoom da página. Clique para voltar a 100%", "Zoom da página", "Miniplayer acima de todas as janelas"
+"Zoom da página. Clique para voltar a 100%", "Zoom da página", "Miniplayer acima de todas as janelas",
+"Extensões fixadas", "Fixe uma extensão com o botão de alfinete e o ícone aparecerá ao lado da barra de endereço. Algumas extensões não funcionam totalmente no Otterium.", "Esta extensão não tem janela própria", "Desafixar da barra", "Fixar na barra"
 ]);

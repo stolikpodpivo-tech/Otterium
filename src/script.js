@@ -2227,12 +2227,63 @@
     toast(t('Устанавливаю расширение…'));
     const name = await call('ext_install', { input: link }, { rethrow: true }).catch(() => null);
     if (btn) btn.disabled = false;
-    if (name) toast(t('Установлено: {name}', { name }));
+    if (name) {
+      toast(t('Установлено: {name}', { name }));
+      // A new extension gets its button on the toolbar at once.
+      await loadExtBar();
+      const x = extCache.find(e => e.name === name);
+      if (x && !extPinned().has(x.id)) toggleExtPin(x.id);
+    }
     return name;
   }
   function syncStorePill(url) {
     const pill = $('#btn-store-install');
     if (pill) pill.classList.toggle('hidden', !STORE_RE.test(url || ''));
+  }
+
+  /* Toolbar of extensions: pinned ones get a button next to the address
+     bar; the puzzle button opens the list. Their popup opens right under
+     the button, like in other browsers. */
+  let extCache = [];
+  const extPinned = () => new Set(store.get('ot.extPinned', []) || []);
+  const extClosedAt = {};
+  function openExtPopup(x, btn) {
+    if (Date.now() - (extClosedAt[x.id] || 0) < 350) return; // that click closed it
+    if (!x.popup) {
+      if (x.page) call('new_tab', { url: `chrome-extension://${x.id}/${x.page}` });
+      else toast(t('У этого расширения нет своего окна'));
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    btn.classList.add('active');
+    call('ext_popup_open', { id: x.id, page: x.popup, right: r.right, top: r.bottom });
+  }
+  function drawExtBar() {
+    const bar = $('#ext-bar');
+    if (!bar) return;
+    const pinned = extPinned();
+    bar.replaceChildren();
+    for (const x of extCache) {
+      if (!x.enabled || !pinned.has(x.id)) continue;
+      const b = el('button', 'icon-btn ext-btn');
+      b.type = 'button'; b.title = x.name; b.setAttribute('aria-label', x.name);
+      b.dataset.id = x.id;
+      if (x.icon) { const img = document.createElement('img'); img.src = x.icon; img.alt = ''; img.draggable = false; b.appendChild(img); }
+      else b.textContent = (x.name || '?').slice(0, 1).toUpperCase();
+      b.onclick = () => openExtPopup(x, b);
+      bar.appendChild(b);
+    }
+    $('#btn-ext').classList.toggle('hidden', !extCache.length);
+  }
+  async function loadExtBar() {
+    extCache = (await call('ext_list', {}, { silent: true })) || [];
+    drawExtBar();
+  }
+  function toggleExtPin(id) {
+    const p = extPinned();
+    if (p.has(id)) p.delete(id); else p.add(id);
+    store.set('ot.extPinned', [...p]);
+    drawExtBar();
   }
 
   function openExtensions() {
@@ -2266,6 +2317,14 @@
           open.onclick = () => { close(); call('new_tab', { url: `chrome-extension://${x.id}/${x.page}` }); };
           row.appendChild(open);
         }
+        const pinned = extPinned().has(x.id);
+        const pin = el('button', 'icon-btn ext-pin' + (pinned ? ' on' : ''));
+        pin.type = 'button';
+        pin.title = pinned ? t('Открепить от панели') : t('Закрепить на панели');
+        pin.setAttribute('aria-label', pin.title);
+        pin.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5 20.5 9.5"/><path d="M16.5 5.5 11 11l-4-1-2 2 7 7 2-2-1-4 5.5-5.5"/><path d="M8.5 15.5 4 20"/></svg>';
+        pin.onclick = () => { toggleExtPin(x.id); draw(extCache); };
+        row.appendChild(pin);
         const tg = el('button', 'toggle' + (x.enabled ? ' on' : ''));
         tg.type = 'button'; tg.setAttribute('role', 'switch'); tg.setAttribute('aria-label', x.name);
         tg.onclick = async () => { await call('ext_enable', { id: x.id, on: !x.enabled }); reload(); };
@@ -2281,7 +2340,11 @@
         box.appendChild(row);
       }
     };
-    const reload = async () => draw(await call('ext_list', {}, { silent: true }));
+    const reload = async () => {
+      const list = await call('ext_list', {}, { silent: true });
+      extCache = list || []; drawExtBar();
+      draw(list);
+    };
     $n('#ext-add').onsubmit = async (e) => {
       e.preventDefault();
       const input = $n('#ext-input');
@@ -2395,6 +2458,10 @@
     });
     await listen('player-changed', () => refreshPlayer());
     await listen('page-zoom', (e) => onPageZoom(e.payload));
+    await listen('ext-popup-closed', (e) => {
+      extClosedAt[e.payload] = Date.now();
+      document.querySelectorAll('.ext-btn.active').forEach(b => b.classList.remove('active'));
+    });
     await listen('vpn-changed', () => {
       refreshVpnBadge();
       const back = [...document.querySelectorAll('.modal-backdrop')].find(b => b.__vpnReload);
@@ -2434,6 +2501,8 @@
   async function main() {
     bindSelectionDrop();
     bindPlayer();
+    $('#btn-ext').onclick = () => openExtensions();
+    loadExtBar();
     $('#btn-zoom').onclick = () => { if (state.activeId) call('set_page_zoom', { id: state.activeId, zoom: 1 }, { silent: true }); };
     bindWindow(); bindMenu(); bindNav(); bindRail(); bindSettings(); bindPasswords(); bindFind(); bindKeyboard(); bindDockResizer(); bindWallpaper();
     applyWallpaper(); renderSpeedDial(); renderRailSites(); applyLayoutClasses(); updateStartPlaceholder();

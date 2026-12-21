@@ -30,6 +30,8 @@ mod suggest;
 mod cleanup;
 #[cfg(desktop)]
 mod mini;
+#[cfg(desktop)]
+mod ext_popup;
 
 #[cfg(desktop)]
 use model::Config;
@@ -192,6 +194,8 @@ pub fn run() {
             mini::mini_open,
             mini::mini_close,
             mini::mini_source,
+            ext_popup::ext_popup_open,
+            ext_popup::ext_popup_close,
             extensions::ext_list,
             extensions::ext_install,
             extensions::ext_remove,

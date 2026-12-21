@@ -30,5 +30,6 @@ OT_I18N.lang('lt_lt', [
 "Plėtinio meniu atsidaro kortelėje. Kai kurie plėtiniai Otterium veikia tik iš dalies.", "Raskite plėtinį parduotuvėje ir viršuje paspauskite „Įdiegti į Otterium“", "Atidaryti Chrome Web Store", "Plėtiniai", "Plėtiniai iš Chrome Web Store", "Plėtinio nuoroda", "Chrome Web Store plėtinio nuoroda", "Įdiegti į Otterium", "Įdiegti plėtinį į Otterium", "Versija {v}", "Įkeliama…", "Plėtinių dar nėra", "Pašalinti plėtinį „{name}“?", "Diegiu plėtinį…", "Įdiegta: {name}",
 "Ieškoti pagal šalį", "Nežinoma šalis", "Nustatau šalį…",
 "Kaip telefone", "Kaip telefone: įjungta", "Garsumas", "Grotuvas", "Atidaryti skydelyje", "Prasukimas", "Uždaryti grotuvą", "Sąsajos dydis", "Skirtukų, skydelių, meniu ir naršyklės langų dydis. Svetainės nesikeičia", "Paspauskite klavišą, derinį arba pelės mygtuką…",
-"Puslapio mastelis. Spustelėkite, kad grąžintumėte 100 %", "Puslapio mastelis", "Minigrotuvas virš visų langų"
+"Puslapio mastelis. Spustelėkite, kad grąžintumėte 100 %", "Puslapio mastelis", "Minigrotuvas virš visų langų",
+"Prisegti plėtiniai", "Prisekite plėtinį smeigtuko mygtuku ir jo piktograma atsiras šalia adreso juostos. Kai kurie plėtiniai Otterium veikia ne visiškai.", "Šis plėtinys neturi savo lango", "Atsegti nuo juostos", "Prisegti prie juostos"
 ]);

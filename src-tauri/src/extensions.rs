@@ -5,9 +5,10 @@
 //! from Google's update service, unpacks it into the local app data folder
 //! and adds it to the browser profile, where it stays installed.
 //!
-//! WebView2 has no toolbar for extensions, so an extension's popup or
-//! settings page is opened in a tab instead. Content scripts (ad blockers,
-//! dark mode, translators and the like) work on pages as usual.
+//! WebView2 has no toolbar for extensions, so Otterium draws its own:
+//! pinned extensions get a button next to the address bar, and their popup
+//! opens right under it (`ext_popup`). Content scripts (ad blockers, dark
+//! mode, translators and the like) work on pages as usual.
 
 use serde::Serialize;
 use std::path::PathBuf;
@@ -88,6 +89,8 @@ pub struct ExtInfo {
     icon: Option<String>,
     /// Page to open from the browser: its popup or its settings.
     page: Option<String>,
+    /// Its popup (the window under its toolbar button), if it has one.
+    popup: Option<String>,
 }
 
 unsafe fn ext_info(ext: &ICoreWebView2BrowserExtension) -> (String, String, bool) {
@@ -167,6 +170,12 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
+fn popup_of(m: &serde_json::Value) -> Option<String> {
+    [&m["action"]["default_popup"], &m["browser_action"]["default_popup"], &m["page_action"]["default_popup"]]
+        .into_iter()
+        .find_map(|v| v.as_str().filter(|s| !s.is_empty()).map(|s| s.trim_start_matches('/').to_string()))
+}
+
 fn page_of(m: &serde_json::Value) -> Option<String> {
     [
         &m["action"]["default_popup"],
@@ -212,6 +221,7 @@ pub fn ext_list(app: AppHandle) -> Result<Vec<ExtInfo>, String> {
                 version: found.and_then(|(_, m)| m["version"].as_str().map(String::from)).unwrap_or_default(),
                 icon: found.and_then(|(d, m)| icon_data(d, m)),
                 page: found.and_then(|(_, m)| page_of(m)),
+                popup: found.and_then(|(_, m)| popup_of(m)),
             }
         })
         .collect())

@@ -30,5 +30,6 @@ OT_I18N.lang('is_is', [
 "Valmynd viðbótar opnast í flipa. Sumar viðbætur virka aðeins að hluta í Otterium.", "Finndu viðbót í versluninni og ýttu efst á „Setja upp í Otterium“", "Opna Chrome Web Store", "Viðbætur", "Viðbætur úr Chrome Web Store", "Tengill á viðbót", "Tengill á viðbót í Chrome Web Store", "Setja upp í Otterium", "Setja viðbótina upp í Otterium", "Útgáfa {v}", "Hleð…", "Engar viðbætur enn", "Fjarlægja viðbótina „{name}“?", "Set upp viðbót…", "Uppsett: {name}",
 "Leita eftir landi", "Óþekkt land", "Finn landið…",
 "Eins og í síma", "Eins og í síma: kveikt", "Hljóðstyrkur", "Spilari", "Opna í hliðarspjaldi", "Spóla", "Loka spilara", "Stærð viðmóts", "Stærð flipa, spjalda, valmynda og glugga vafrans. Vefsíður breytast ekki", "Ýttu á lykil, samsetningu eða músarhnapp…",
-"Aðdráttur síðu. Smelltu til að fara aftur í 100%", "Aðdráttur síðu", "Smáspilari ofan á öllum gluggum"
+"Aðdráttur síðu. Smelltu til að fara aftur í 100%", "Aðdráttur síðu", "Smáspilari ofan á öllum gluggum",
+"Festar viðbætur", "Festu viðbót með pinnahnappinum og táknið birtist við hliðina á veffangastikunni. Sumar viðbætur virka ekki að fullu í Otterium.", "Þessi viðbót hefur engan eigin glugga", "Losa af tækjastiku", "Festa á tækjastiku"
 ]);

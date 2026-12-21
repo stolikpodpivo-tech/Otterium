@@ -28,5 +28,6 @@ OT_I18N.lang('en_us', [
 "An extension’s menu opens in a tab. Some extensions work only partly in Otterium.", "Find an extension in the store and press “Install in Otterium” at the top", "Open Chrome Web Store", "Extensions", "Extensions from the Chrome Web Store", "Extension link", "Chrome Web Store extension link", "Install in Otterium", "Install the extension in Otterium", "Version {v}", "Loading…", "No extensions yet", "Remove extension “{name}”?", "Installing extension…", "Installed: {name}",
 "Search by country", "Unknown country", "Finding the country…",
 "Phone view", "Phone view: on", "Volume", "Player", "Open in the side panel", "Seek", "Close player", "Interface size", "Size of tabs, panels, menus and browser windows. Websites stay the same", "Press a key, a combination or a mouse button…",
-"Page zoom. Click to go back to 100%", "Page zoom", "Mini player on top of all windows"
+"Page zoom. Click to go back to 100%", "Page zoom", "Mini player on top of all windows",
+"Pinned extensions", "Pin an extension with the pin button and its icon appears next to the address bar. Some extensions don't fully work in Otterium.", "This extension has no window of its own", "Unpin from toolbar", "Pin to toolbar"
 ]);

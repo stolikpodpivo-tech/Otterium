@@ -28,5 +28,6 @@ OT_I18N.lang('hr_hr', [
 "Izbornik proširenja otvara se u kartici. Neka proširenja u Otteriumu rade samo djelomično.", "Pronađite proširenje u trgovini i pritisnite „Instaliraj u Otterium” gore", "Otvori Chrome Web Store", "Proširenja", "Proširenja iz Chrome Web Storea", "Poveznica proširenja", "Poveznica proširenja iz Chrome Web Storea", "Instaliraj u Otterium", "Instaliraj proširenje u Otterium", "Verzija {v}", "Učitavam…", "Još nema proširenja", "Ukloniti proširenje „{name}”?", "Instaliram proširenje…", "Instalirano: {name}",
 "Traži po državi", "Nepoznata država", "Utvrđujem državu…",
 "Kao na mobitelu", "Kao na mobitelu: uključeno", "Glasnoća", "Reproduktor", "Otvori na ploči", "Premotavanje", "Zatvori reproduktor", "Veličina sučelja", "Veličina kartica, ploča, izbornika i prozora preglednika. Stranice se ne mijenjaju", "Pritisnite tipku, kombinaciju ili tipku miša…",
-"Povećanje stranice. Kliknite za 100%", "Povećanje stranice", "Mini reproduktor iznad svih prozora"
+"Povećanje stranice. Kliknite za 100%", "Povećanje stranice", "Mini reproduktor iznad svih prozora",
+"Prikvačena proširenja", "Prikvačite proširenje gumbom s pribadačom i njegova će se ikona pojaviti pokraj adresne trake. Neka proširenja ne rade u potpunosti u Otteriumu.", "Ovo proširenje nema vlastiti prozor", "Otkvači s trake", "Prikvači na traku"
 ]);

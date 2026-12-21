@@ -140,6 +140,8 @@
             <button class="store-pill hidden" id="btn-store-install" type="button" title="Установить расширение в Otterium">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5a2 2 0 0 1 4 0V5h3a1 1 0 0 1 1 1v3h1.5a2 2 0 0 1 0 4H18v4a1 1 0 0 1-1 1h-3.5v-1.5a2 2 0 0 0-4 0V18H6a1 1 0 0 1-1-1v-3.5h1.5a2 2 0 0 0 0-4H5V6a1 1 0 0 1 1-1h4z"/></svg><span>Установить в Otterium</span>
             </button>
+            <div class="ext-bar" id="ext-bar" aria-label="Закреплённые расширения"></div>
+            <button class="icon-btn hidden" id="btn-ext" type="button" title="Расширения" aria-label="Расширения"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5a2 2 0 0 1 4 0V5h3a1 1 0 0 1 1 1v3h1.5a2 2 0 0 1 0 4H18v4a1 1 0 0 1-1 1h-3.5v-1.5a2 2 0 0 0-4 0V18H6a1 1 0 0 1-1-1v-3.5h1.5a2 2 0 0 0 0-4H5V6a1 1 0 0 1 1-1h4z"/></svg></button>
             <button class="zoom-pill hidden" id="btn-zoom" type="button" title="Масштаб страницы. Нажмите, чтобы вернуть 100%" aria-label="Масштаб страницы">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span id="btn-zoom-val">100%</span>
             </button>
@@ -490,7 +492,7 @@
           <button class="btn btn-sm" id="ext-store" type="button">Открыть Chrome Web Store</button>
         </div>
         <div class="vpn-list" id="ext-list"></div>
-        <div class="pw-foot"><p class="setting-desc">Меню расширения открывается во вкладке. Некоторые расширения в Otterium работают не полностью.</p></div>
+        <div class="pw-foot"><p class="setting-desc">Закрепите расширение кнопкой со скрепкой, и его значок появится рядом с адресной строкой. Некоторые расширения в Otterium работают не полностью.</p></div>
       </div>
     </div>
   </template>

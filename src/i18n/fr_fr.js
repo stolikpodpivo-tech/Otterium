@@ -28,5 +28,6 @@ OT_I18N.lang('fr_fr', [
 "Le menu d’une extension s’ouvre dans un onglet. Certaines extensions ne fonctionnent qu’en partie dans Otterium.", "Trouvez une extension dans la boutique et appuyez sur « Installer dans Otterium » en haut", "Ouvrir le Chrome Web Store", "Extensions", "Extensions du Chrome Web Store", "Lien de l’extension", "Lien de l’extension du Chrome Web Store", "Installer dans Otterium", "Installer l’extension dans Otterium", "Version {v}", "Chargement…", "Aucune extension pour l’instant", "Supprimer l’extension « {name} » ?", "Installation de l’extension…", "Installée : {name}",
 "Rechercher par pays", "Pays inconnu", "Recherche du pays…",
 "Comme sur un téléphone", "Comme sur un téléphone : activé", "Volume", "Lecteur", "Ouvrir dans le panneau", "Avancer", "Fermer le lecteur", "Taille de l’interface", "Taille des onglets, panneaux, menus et fenêtres du navigateur. Les sites ne changent pas", "Appuyez sur une touche, une combinaison ou un bouton de souris…",
-"Zoom de la page. Cliquez pour revenir à 100 %", "Zoom de la page", "Mini-lecteur au-dessus de toutes les fenêtres"
+"Zoom de la page. Cliquez pour revenir à 100 %", "Zoom de la page", "Mini-lecteur au-dessus de toutes les fenêtres",
+"Extensions épinglées", "Épinglez une extension avec le bouton punaise : son icône apparaît à côté de la barre d'adresse. Certaines extensions ne fonctionnent pas entièrement dans Otterium.", "Cette extension n'a pas de fenêtre", "Détacher de la barre", "Épingler à la barre"
 ]);

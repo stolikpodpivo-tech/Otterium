@@ -30,5 +30,6 @@ OT_I18N.lang('id_id', [
 "Menu ekstensi terbuka di tab. Beberapa ekstensi hanya berjalan sebagian di Otterium.", "Cari ekstensi di toko dan tekan “Pasang di Otterium” di atas", "Buka Chrome Web Store", "Ekstensi", "Ekstensi dari Chrome Web Store", "Tautan ekstensi", "Tautan ekstensi dari Chrome Web Store", "Pasang di Otterium", "Pasang ekstensi di Otterium", "Versi {v}", "Memuat…", "Belum ada ekstensi", "Hapus ekstensi “{name}”?", "Memasang ekstensi…", "Terpasang: {name}",
 "Cari menurut negara", "Negara tidak diketahui", "Menentukan negara…",
 "Seperti di ponsel", "Seperti di ponsel: aktif", "Volume", "Pemutar", "Buka di panel samping", "Geser", "Tutup pemutar", "Ukuran antarmuka", "Ukuran tab, panel, menu, dan jendela browser. Situs tidak berubah", "Tekan tombol, kombinasi, atau tombol mouse…",
-"Zoom halaman. Klik untuk kembali ke 100%", "Zoom halaman", "Pemutar mini di atas semua jendela"
+"Zoom halaman. Klik untuk kembali ke 100%", "Zoom halaman", "Pemutar mini di atas semua jendela",
+"Ekstensi yang disematkan", "Sematkan ekstensi dengan tombol pin, ikonnya akan muncul di samping bilah alamat. Beberapa ekstensi tidak berfungsi penuh di Otterium.", "Ekstensi ini tidak punya jendela sendiri", "Lepas sematan dari bilah", "Sematkan ke bilah"
 ]);

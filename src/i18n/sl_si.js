@@ -28,5 +28,6 @@ OT_I18N.lang('sl_si', [
 "Meni razširitve se odpre v zavihku. Nekatere razširitve v Otteriumu delujejo le delno.", "Poiščite razširitev v trgovini in zgoraj pritisnite »Namesti v Otterium«", "Odpri Chrome Web Store", "Razširitve", "Razširitve iz Chrome Web Store", "Povezava do razširitve", "Povezava do razširitve iz Chrome Web Store", "Namesti v Otterium", "Namesti razširitev v Otterium", "Različica {v}", "Nalagam…", "Še ni razširitev", "Odstranim razširitev »{name}«?", "Nameščam razširitev…", "Nameščeno: {name}",
 "Iskanje po državah", "Neznana država", "Ugotavljam državo…",
 "Kot na telefonu", "Kot na telefonu: vklopljeno", "Glasnost", "Predvajalnik", "Odpri na plošči", "Previjanje", "Zapri predvajalnik", "Velikost vmesnika", "Velikost zavihkov, plošč, menijev in oken brskalnika. Spletne strani ostanejo enake", "Pritisnite tipko, kombinacijo ali gumb miške…",
-"Povečava strani. Kliknite za 100 %", "Povečava strani", "Mini predvajalnik nad vsemi okni"
+"Povečava strani. Kliknite za 100 %", "Povečava strani", "Mini predvajalnik nad vsemi okni",
+"Pripete razširitve", "Pripnite razširitev z gumbom z bucko in njena ikona se prikaže ob naslovni vrstici. Nekatere razširitve v Otteriumu ne delujejo povsem.", "Ta razširitev nima svojega okna", "Odpni z vrstice", "Pripni v vrstico"
 ]);

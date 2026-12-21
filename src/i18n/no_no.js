@@ -28,5 +28,6 @@ OT_I18N.lang('no_no', [
 "Menyen til en utvidelse åpnes i en fane. Noen utvidelser virker bare delvis i Otterium.", "Finn en utvidelse i butikken og trykk «Installer i Otterium» øverst", "Åpne Chrome Web Store", "Utvidelser", "Utvidelser fra Chrome Web Store", "Lenke til utvidelse", "Lenke til utvidelse i Chrome Web Store", "Installer i Otterium", "Installer utvidelsen i Otterium", "Versjon {v}", "Laster…", "Ingen utvidelser ennå", "Fjerne utvidelsen «{name}»?", "Installerer utvidelse…", "Installert: {name}",
 "Søk etter land", "Ukjent land", "Finner landet…",
 "Som på mobilen", "Som på mobilen: på", "Volum", "Spiller", "Åpne i sidepanelet", "Spol", "Lukk spilleren", "Størrelse på grensesnittet", "Størrelse på faner, paneler, menyer og nettleservinduer. Nettsteder endres ikke", "Trykk på en tast, en kombinasjon eller en museknapp…",
-"Sidezoom. Klikk for å gå tilbake til 100 %", "Sidezoom", "Minispiller over alle vinduer"
+"Sidezoom. Klikk for å gå tilbake til 100 %", "Sidezoom", "Minispiller over alle vinduer",
+"Festede utvidelser", "Fest en utvidelse med nålknappen, så vises ikonet ved siden av adressefeltet. Noen utvidelser fungerer ikke helt i Otterium.", "Denne utvidelsen har ikke eget vindu", "Løsne fra verktøylinjen", "Fest til verktøylinjen"
 ]);

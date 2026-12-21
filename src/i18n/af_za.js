@@ -30,5 +30,6 @@ OT_I18N.lang('af_za', [
 "’n Uitbreiding se kieslys maak in ’n oortjie oop. Sommige uitbreidings werk net deels in Otterium.", "Soek ’n uitbreiding in die winkel en druk bo “Installeer in Otterium”", "Maak Chrome Web Store oop", "Uitbreidings", "Uitbreidings uit Chrome Web Store", "Skakel na uitbreiding", "Skakel na uitbreiding in Chrome Web Store", "Installeer in Otterium", "Installeer die uitbreiding in Otterium", "Weergawe {v}", "Laai…", "Nog geen uitbreidings nie", "Verwyder uitbreiding “{name}”?", "Installeer uitbreiding…", "Geïnstalleer: {name}",
 "Soek volgens land", "Onbekende land", "Bepaal die land…",
 "Soos op ’n foon", "Soos op ’n foon: aan", "Volume", "Speler", "Maak oop in die sypaneel", "Spoel", "Maak speler toe", "Grootte van die koppelvlak", "Grootte van oortjies, panele, kieslyste en blaaiervensters. Webwerwe bly dieselfde", "Druk ’n sleutel, kombinasie of muisknoppie…",
-"Bladsyzoem. Klik om terug te gaan na 100%", "Bladsyzoem", "Minispeler bo-op alle vensters"
+"Bladsyzoem. Klik om terug te gaan na 100%", "Bladsyzoem", "Minispeler bo-op alle vensters",
+"Vasgespelde uitbreidings", "Speld 'n uitbreiding vas met die speldknoppie en die ikoon verskyn langs die adresbalk. Sommige uitbreidings werk nie ten volle in Otterium nie.", "Hierdie uitbreiding het nie 'n eie venster nie", "Maak los van nutsbalk", "Speld aan nutsbalk vas"
 ]);

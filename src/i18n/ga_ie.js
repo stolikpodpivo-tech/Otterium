@@ -30,5 +30,6 @@ OT_I18N.lang('ga_ie', [
 "Osclaíonn roghchlár na breiseáin i gcluaisín. Ní oibríonn roinnt breiseán ach go páirteach in Otterium.", "Aimsigh breiseán sa siopa agus brúigh “Suiteáil in Otterium” ag an mbarr", "Oscail Chrome Web Store", "Breiseáin", "Breiseáin ó Chrome Web Store", "Nasc an bhreiseáin", "Nasc breiseáin ó Chrome Web Store", "Suiteáil in Otterium", "Suiteáil an breiseán in Otterium", "Leagan {v}", "Á lódáil…", "Níl aon bhreiseáin fós", "Bain an breiseán “{name}”?", "Breiseán á shuiteáil…", "Suiteáilte: {name}",
 "Cuardaigh de réir tíre", "Tír anaithnid", "Ag aimsiú na tíre…",
 "Mar a bheadh ar fhón", "Mar a bheadh ar fhón: ar siúl", "Airde fuaime", "Seinnteoir", "Oscail sa phainéal", "Scrollaigh", "Dún an seinnteoir", "Méid na comhéadain", "Méid na gcluaisíní, na bpainéal, na mbiachlár agus na bhfuinneog. Ní athraíonn na suíomhanna", "Brúigh eochair, teaglaim nó cnaipe luiche…",
-"Zúmáil leathanaigh. Cliceáil le filleadh ar 100%", "Zúmáil leathanaigh", "Mion-seinnteoir os cionn gach fuinneoige"
+"Zúmáil leathanaigh. Cliceáil le filleadh ar 100%", "Zúmáil leathanaigh", "Mion-seinnteoir os cionn gach fuinneoige",
+"Breiseáin phionáilte", "Pionnáil breiseán leis an gcnaipe biorán agus beidh a dheilbhín le feiceáil in aice leis an mbarra seoltaí. Ní oibríonn roinnt breiseán go hiomlán in Otterium.", "Níl fuinneog dá chuid féin ag an mbreiseán seo", "Díphionnáil ón mbarra uirlisí", "Pionnáil chuig an mbarra uirlisí"
 ]);

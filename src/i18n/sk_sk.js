@@ -28,5 +28,6 @@ OT_I18N.lang('sk_sk', [
 "Ponuka rozšírenia sa otvorí na karte. Niektoré rozšírenia fungujú v Otterium len čiastočne.", "Nájdite rozšírenie v obchode a hore stlačte „Nainštalovať do Otterium“", "Otvoriť Chrome Web Store", "Rozšírenia", "Rozšírenia z Chrome Web Store", "Odkaz na rozšírenie", "Odkaz na rozšírenie z Chrome Web Store", "Nainštalovať do Otterium", "Nainštalovať rozšírenie do Otterium", "Verzia {v}", "Načítavam…", "Zatiaľ žiadne rozšírenia", "Odstrániť rozšírenie „{name}“?", "Inštalujem rozšírenie…", "Nainštalované: {name}",
 "Hľadať podľa krajiny", "Neznáma krajina", "Zisťujem krajinu…",
 "Ako na telefóne", "Ako na telefóne: zapnuté", "Hlasitosť", "Prehrávač", "Otvoriť na paneli", "Pretáčanie", "Zavrieť prehrávač", "Veľkosť rozhrania", "Veľkosť kariet, panelov, ponúk a okien prehliadača. Weby sa nemenia", "Stlačte kláves, kombináciu alebo tlačidlo myši…",
-"Priblíženie stránky. Kliknutím vrátite 100 %", "Priblíženie stránky", "Miniprehrávač nad všetkými oknami"
+"Priblíženie stránky. Kliknutím vrátite 100 %", "Priblíženie stránky", "Miniprehrávač nad všetkými oknami",
+"Pripnuté rozšírenia", "Pripnite rozšírenie tlačidlom so špendlíkom a jeho ikona sa objaví vedľa panela s adresou. Niektoré rozšírenia v Otterium nefungujú úplne.", "Toto rozšírenie nemá vlastné okno", "Odopnúť z lišty", "Pripnúť na lištu"
 ]);

@@ -2026,6 +2026,10 @@ extern "system" {
     fn SetWindowPos(hwnd: isize, after: isize, x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
 }
 
+pub(crate) fn raise_view(webview: &Webview) {
+    raise(webview);
+}
+
 /// Puts a child view above the page views (they are separate child windows).
 fn raise(webview: &Webview) {
     let _ = webview.with_webview(|pw| unsafe {

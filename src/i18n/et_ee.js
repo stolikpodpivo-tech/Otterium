@@ -28,5 +28,6 @@ OT_I18N.lang('et_ee', [
 "Laienduse menüü avaneb vahelehel. Mõned laiendused töötavad Otteriumis vaid osaliselt.", "Leia poest laiendus ja vajuta üleval „Paigalda Otteriumi”", "Ava Chrome Web Store", "Laiendused", "Laiendused Chrome Web Store’ist", "Laienduse link", "Chrome Web Store’i laienduse link", "Paigalda Otteriumi", "Paigalda laiendus Otteriumi", "Versioon {v}", "Laadin…", "Laiendusi veel pole", "Kas eemaldada laiendus „{name}”?", "Paigaldan laiendust…", "Paigaldatud: {name}",
 "Otsi riigi järgi", "Tundmatu riik", "Tuvastan riiki…",
 "Nagu telefonis", "Nagu telefonis: sees", "Helitugevus", "Mängija", "Ava külgpaneelil", "Kerimine", "Sulge mängija", "Liidese suurus", "Vahelehtede, paneelide, menüüde ja brauseriakende suurus. Veebilehed ei muutu", "Vajutage klahvi, kombinatsiooni või hiirenuppu…",
-"Lehe suum. Klõpsake, et minna tagasi 100%", "Lehe suum", "Minimängija kõigi akende peal"
+"Lehe suum. Klõpsake, et minna tagasi 100%", "Lehe suum", "Minimängija kõigi akende peal",
+"Kinnitatud laiendused", "Kinnita laiendus nõelanupuga ja selle ikoon ilmub aadressiriba kõrvale. Mõni laiendus ei tööta Otteriumis täielikult.", "Sellel laiendusel pole oma akent", "Eemalda ribalt", "Kinnita ribale"
 ]);

@@ -28,5 +28,6 @@ OT_I18N.lang('sv_se', [
 "Ett tilläggs meny öppnas i en flik. Vissa tillägg fungerar bara delvis i Otterium.", "Hitta ett tillägg i butiken och tryck på ”Installera i Otterium” högst upp", "Öppna Chrome Web Store", "Tillägg", "Tillägg från Chrome Web Store", "Länk till tillägg", "Länk till tillägg i Chrome Web Store", "Installera i Otterium", "Installera tillägget i Otterium", "Version {v}", "Laddar…", "Inga tillägg ännu", "Ta bort tillägget ”{name}”?", "Installerar tillägg…", "Installerat: {name}",
 "Sök efter land", "Okänt land", "Tar reda på landet…",
 "Som på mobilen", "Som på mobilen: på", "Volym", "Spelare", "Öppna i sidopanelen", "Spola", "Stäng spelaren", "Gränssnittets storlek", "Storlek på flikar, paneler, menyer och webbläsarfönster. Webbplatser ändras inte", "Tryck på en tangent, kombination eller musknapp…",
-"Sidzoom. Klicka för att återgå till 100 %", "Sidzoom", "Minispelare ovanför alla fönster"
+"Sidzoom. Klicka för att återgå till 100 %", "Sidzoom", "Minispelare ovanför alla fönster",
+"Fästa tillägg", "Fäst ett tillägg med nålknappen så visas dess ikon bredvid adressfältet. Vissa tillägg fungerar inte helt i Otterium.", "Det här tillägget har inget eget fönster", "Lossa från verktygsfältet", "Fäst i verktygsfältet"
 ]);

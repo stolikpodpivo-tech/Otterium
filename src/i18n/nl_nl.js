@@ -28,5 +28,6 @@ OT_I18N.lang('nl_nl', [
 "Het menu van een extensie opent in een tabblad. Sommige extensies werken maar deels in Otterium.", "Zoek een extensie in de store en druk bovenaan op ‘Installeren in Otterium’", "Chrome Web Store openen", "Extensies", "Extensies uit de Chrome Web Store", "Link naar extensie", "Link naar extensie in de Chrome Web Store", "Installeren in Otterium", "Extensie installeren in Otterium", "Versie {v}", "Laden…", "Nog geen extensies", "Extensie ‘{name}’ verwijderen?", "Extensie installeren…", "Geïnstalleerd: {name}",
 "Zoeken op land", "Onbekend land", "Land bepalen…",
 "Zoals op een telefoon", "Zoals op een telefoon: aan", "Volume", "Speler", "Openen in het zijpaneel", "Spoelen", "Speler sluiten", "Grootte van de interface", "Grootte van tabbladen, panelen, menu’s en browservensters. Websites blijven hetzelfde", "Druk op een toets, combinatie of muisknop…",
-"Paginazoom. Klik om terug te gaan naar 100%", "Paginazoom", "Minispeler boven alle vensters"
+"Paginazoom. Klik om terug te gaan naar 100%", "Paginazoom", "Minispeler boven alle vensters",
+"Vastgezette extensies", "Zet een extensie vast met de punaise-knop en het pictogram verschijnt naast de adresbalk. Sommige extensies werken niet volledig in Otterium.", "Deze extensie heeft geen eigen venster", "Losmaken van werkbalk", "Vastzetten op werkbalk"
 ]);

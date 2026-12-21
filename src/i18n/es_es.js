@@ -28,5 +28,6 @@ OT_I18N.lang('es_es', [
 "El menú de una extensión se abre en una pestaña. Algunas extensiones funcionan solo en parte en Otterium.", "Busca una extensión en la tienda y pulsa «Instalar en Otterium» arriba", "Abrir Chrome Web Store", "Extensiones", "Extensiones de Chrome Web Store", "Enlace de la extensión", "Enlace de la extensión de Chrome Web Store", "Instalar en Otterium", "Instalar la extensión en Otterium", "Versión {v}", "Cargando…", "Aún no hay extensiones", "¿Eliminar la extensión «{name}»?", "Instalando la extensión…", "Instalada: {name}",
 "Buscar por país", "País desconocido", "Buscando el país…",
 "Como en el móvil", "Como en el móvil: activado", "Volumen", "Reproductor", "Abrir en el panel", "Avanzar", "Cerrar reproductor", "Tamaño de la interfaz", "Tamaño de pestañas, paneles, menús y ventanas del navegador. Los sitios no cambian", "Pulsa una tecla, una combinación o un botón del ratón…",
-"Zoom de la página. Haz clic para volver al 100 %", "Zoom de la página", "Minirreproductor encima de todas las ventanas"
+"Zoom de la página. Haz clic para volver al 100 %", "Zoom de la página", "Minirreproductor encima de todas las ventanas",
+"Extensiones fijadas", "Fija una extensión con el botón de chincheta y su icono aparecerá junto a la barra de direcciones. Algunas extensiones no funcionan del todo en Otterium.", "Esta extensión no tiene ventana propia", "Quitar de la barra", "Fijar en la barra"
 ]);

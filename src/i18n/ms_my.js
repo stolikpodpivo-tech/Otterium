@@ -30,5 +30,6 @@ OT_I18N.lang('ms_my', [
 "Menu sambungan dibuka dalam tab. Sesetengah sambungan hanya berfungsi sebahagian dalam Otterium.", "Cari sambungan di kedai dan tekan “Pasang dalam Otterium” di atas", "Buka Chrome Web Store", "Sambungan", "Sambungan dari Chrome Web Store", "Pautan sambungan", "Pautan sambungan dari Chrome Web Store", "Pasang dalam Otterium", "Pasang sambungan dalam Otterium", "Versi {v}", "Memuatkan…", "Belum ada sambungan", "Alih keluar sambungan “{name}”?", "Memasang sambungan…", "Dipasang: {name}",
 "Cari mengikut negara", "Negara tidak diketahui", "Menentukan negara…",
 "Seperti di telefon", "Seperti di telefon: hidup", "Kelantangan", "Pemain", "Buka di panel sisi", "Anjak", "Tutup pemain", "Saiz antara muka", "Saiz tab, panel, menu dan tetingkap pelayar. Laman web tidak berubah", "Tekan kekunci, gabungan atau butang tetikus…",
-"Zum halaman. Klik untuk kembali ke 100%", "Zum halaman", "Pemain mini di atas semua tetingkap"
+"Zum halaman. Klik untuk kembali ke 100%", "Zum halaman", "Pemain mini di atas semua tetingkap",
+"Sambungan yang disemat", "Semat sambungan dengan butang pin, ikonnya akan muncul di sebelah bar alamat. Sesetengah sambungan tidak berfungsi sepenuhnya dalam Otterium.", "Sambungan ini tiada tetingkap sendiri", "Nyahsemat daripada bar", "Semat pada bar"
 ]);

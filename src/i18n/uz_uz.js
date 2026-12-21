@@ -30,5 +30,6 @@ OT_I18N.lang('uz_uz', [
 "Kengaytma menyusi varaqda ochiladi. Ba’zi kengaytmalar Otterium’da qisman ishlaydi.", "Do‘kondan kengaytmani toping va yuqoridagi “Otterium’ga o‘rnatish” tugmasini bosing", "Chrome Web Store’ni ochish", "Kengaytmalar", "Chrome Web Store kengaytmalari", "Kengaytma havolasi", "Chrome Web Store kengaytma havolasi", "Otterium’ga o‘rnatish", "Kengaytmani Otterium’ga o‘rnatish", "Versiya {v}", "Yuklanmoqda…", "Hozircha kengaytmalar yo‘q", "“{name}” kengaytmasi o‘chirilsinmi?", "Kengaytma o‘rnatilmoqda…", "O‘rnatildi: {name}",
 "Davlat bo‘yicha qidirish", "Noma’lum davlat", "Davlat aniqlanmoqda…",
 "Telefondagidek", "Telefondagidek: yoqilgan", "Ovoz balandligi", "Pleyer", "Panelda ochish", "O‘tkazish", "Pleyerni yopish", "Interfeys o‘lchami", "Varaqlar, panellar, menyular va brauzer oynalari o‘lchami. Saytlar o‘zgarmaydi", "Tugma, birikma yoki sichqoncha tugmasini bosing…",
-"Sahifa masshtabi. 100% ga qaytarish uchun bosing", "Sahifa masshtabi", "Barcha oynalar ustidagi mini pleyer"
+"Sahifa masshtabi. 100% ga qaytarish uchun bosing", "Sahifa masshtabi", "Barcha oynalar ustidagi mini pleyer",
+"Qadalgan kengaytmalar", "Kengaytmani igna tugmasi bilan qadang, uning belgisi manzil satri yonida paydo bo'ladi. Ba'zi kengaytmalar Otterium'da to'liq ishlamaydi.", "Bu kengaytmaning o'z oynasi yo'q", "Paneldan ajratish", "Panelga qadash"
 ]);

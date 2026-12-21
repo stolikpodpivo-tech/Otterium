@@ -28,5 +28,6 @@ OT_I18N.lang('tr_tr', [
 "Uzantının menüsü bir sekmede açılır. Bazı uzantılar Otterium’da yalnızca kısmen çalışır.", "Mağazada bir uzantı bulun ve üstteki “Otterium’a yükle” düğmesine basın", "Chrome Web Store’u aç", "Uzantılar", "Chrome Web Store uzantıları", "Uzantı bağlantısı", "Chrome Web Store uzantı bağlantısı", "Otterium’a yükle", "Uzantıyı Otterium’a yükle", "Sürüm {v}", "Yükleniyor…", "Henüz uzantı yok", "“{name}” uzantısı kaldırılsın mı?", "Uzantı yükleniyor…", "Yüklendi: {name}",
 "Ülkeye göre ara", "Bilinmeyen ülke", "Ülke belirleniyor…",
 "Telefondaki gibi", "Telefondaki gibi: açık", "Ses düzeyi", "Oynatıcı", "Yan panelde aç", "İleri sar", "Oynatıcıyı kapat", "Arayüz boyutu", "Sekme, panel, menü ve tarayıcı pencerelerinin boyutu. Siteler değişmez", "Bir tuşa, kombinasyona veya fare düğmesine basın…",
-"Sayfa yakınlaştırma. %100'e dönmek için tıklayın", "Sayfa yakınlaştırma", "Tüm pencerelerin üstünde mini oynatıcı"
+"Sayfa yakınlaştırma. %100'e dönmek için tıklayın", "Sayfa yakınlaştırma", "Tüm pencerelerin üstünde mini oynatıcı",
+"Sabitlenmiş uzantılar", "Bir uzantıyı raptiye düğmesiyle sabitleyin, simgesi adres çubuğunun yanında görünür. Bazı uzantılar Otterium'da tam çalışmaz.", "Bu uzantının kendi penceresi yok", "Araç çubuğundan kaldır", "Araç çubuğuna sabitle"
 ]);
