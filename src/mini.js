@@ -37,7 +37,13 @@
         const dur = (st && st.duration) || 0;
         let pos = st ? st.position + (st.playing ? (Date.now() - at) / 1000 : 0) : 0;
         if (dur) pos = Math.min(dur, pos);
-        $('#bar').style.width = dur ? (pos / dur * 100) + '%' : '0';
+        if (drag != null) pos = drag * dur;
+        const pct = dur ? (pos / dur * 100) + '%' : '0';
+        $('#bar').style.width = pct;
+        $('#knob').style.left = pct;
+        $('#seek').classList.toggle('off', !(dur && st && st.seek));
+        $('#t-pos').textContent = dur ? clock(pos) : '';
+        $('#t-dur').textContent = dur ? clock(dur) : '';
         clearTimeout(tick);
         if (st && st.playing) tick = setTimeout(draw, 500);
       }
@@ -49,7 +55,36 @@
         draw();
       }
 
-      const act = (action) => src && invoke('media_action', { target: 'label:' + src.label, action, time: null }).catch(() => {});
+      const act = (action, time = null) => src && invoke('media_action', { target: 'label:' + src.label, action, time }).catch(() => {});
+      function clock(s) {
+        s = Math.max(0, Math.floor(s));
+        const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0');
+        return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
+      }
+      // Seek: click or drag along the bar at the bottom.
+      let drag = null;
+      const seek = $('#seek');
+      const frac = (e) => { const r = seek.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+      seek.addEventListener('pointerdown', (e) => {
+        if (seek.classList.contains('off')) return;
+        e.preventDefault(); e.stopPropagation();
+        seek.setPointerCapture(e.pointerId);
+        seek.classList.add('drag');
+        drag = frac(e); draw();
+      });
+      seek.addEventListener('pointermove', (e) => { if (drag != null) { drag = frac(e); draw(); } });
+      const finish = (e) => {
+        if (drag == null) return;
+        const dur = (st && st.duration) || 0;
+        const time = frac(e) * dur;
+        drag = null;
+        seek.classList.remove('drag');
+        if (st && dur) { st.position = time; at = Date.now(); }
+        draw();
+        act('seek', time);
+      };
+      seek.addEventListener('pointerup', finish);
+      seek.addEventListener('pointercancel', () => { drag = null; seek.classList.remove('drag'); draw(); });
       $('#play').onclick = () => {
         if (st) { st.position = st.position + (st.playing ? (Date.now() - at) / 1000 : 0); at = Date.now(); st.playing = !st.playing; draw(); }
         act('toggle');

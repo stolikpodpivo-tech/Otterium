@@ -31,8 +31,15 @@
     .close { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; color: #a89cc4; opacity: 0; transition: opacity .15s, background .15s; }
     body:hover .close { opacity: 1; }
     .close:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-    .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.08); }
-    .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8b5cf6, #ec4899); transition: width .5s linear; }
+    .seek { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; display: flex; align-items: flex-end; cursor: pointer; }
+    .seek.off { cursor: default; }
+    .bar { position: relative; width: 100%; height: 3px; background: rgba(255, 255, 255, 0.08); transition: height .15s; }
+    .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #8b5cf6, #ec4899); }
+    .bar b { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); opacity: 0; transition: opacity .15s; }
+    .seek:not(.off):hover .bar, .seek.drag .bar { height: 5px; }
+    .seek:not(.off):hover .bar b, .seek.drag .bar b { opacity: 1; }
+    .times { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; justify-content: space-between; font-size: 11px; color: #cbbfe6; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity .15s; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+    .seek:not(.off):hover ~ .times, .seek.drag ~ .times { opacity: 1; }
   </style>
 </head>
 <body>
@@ -55,7 +62,8 @@
     <button class="close" id="close" type="button" aria-label="Закрыть">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
-    <div class="bar"><i id="bar"></i></div>
+    <div class="seek off" id="seek" aria-label="Перемотка"><div class="bar"><i id="bar"></i><b id="knob"></b></div></div>
+    <div class="times"><span id="t-pos"></span><span id="t-dur"></span></div>
   </div>
   <script src="./mini.js"></script>
 </body>
