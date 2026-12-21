@@ -63,6 +63,7 @@ pub fn mini_open(app: AppHandle, target: String) -> Result<(), String> {
         // Same engine settings as every other view, or WebView2 refuses
         // to make a second engine for the same profile (0x8007139F).
         .additional_browser_args(crate::browser::BROWSER_ARGS)
+        .browser_extensions_enabled(true)
         .inner_size(WIDTH, HEIGHT)
         .resizable(false)
         .maximizable(false)
