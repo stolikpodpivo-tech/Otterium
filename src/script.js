@@ -500,7 +500,7 @@
   function showCtx(items, x, y, handlers, opts = {}) {
     for (const k of Object.keys(CTX)) delete CTX[k];
     Object.assign(CTX, handlers);
-    call('show_ctx', { items, x, y, search: !!opts.search, title: opts.title || null, placeholder: opts.placeholder || null }, { silent: true });
+    call('show_ctx', { items, x, y, search: !!opts.search, title: opts.title || null, placeholder: opts.placeholder || null, passive: !!opts.passive, width: opts.width || null }, { silent: true });
   }
   const tabTimers = {};
   function setTabTimer(id, sec) {
@@ -1679,7 +1679,9 @@
     dom.reload.onclick = () => state.nav.loading ? call('stop_loading') : reloadPage();
     dom.home.onclick = () => call('go_home');
     dom.bookmarkBtn.onclick = toggleBookmark;
-    dom.omniboxForm.onsubmit = (e) => { e.preventDefault(); navigate(); };
+    dom.omniboxForm.onsubmit = (e) => { e.preventDefault(); const it = omni.pick(); if (it) omni.run(it); else { omni.hide(); navigate(); } };
+    omni.bind();
+    bindOmniboxMenu();
     dom.omnibox.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { dom.omnibox.value = displayUrl(state.nav.url); dom.omnibox.blur(); }
     });
@@ -1799,6 +1801,283 @@
     return { bind, hide, current };
   })();
 
+
+  /* ------------------------------------------------------------------
+     Address bar: suggestions drawn above the page (ctx view, passive),
+     calculator, unit converter, password generator, open tabs.
+     ------------------------------------------------------------------ */
+  function calcValue(src) {
+    const s = src.replace(/\s+/g, '').replace(/,/g, '.').replace(/[×xх]/gi, '*').replace(/[÷:]/g, '/').toLowerCase();
+    if (!/^[-+*/^%().\d a-zπ]+$/.test(s) || !/\d/.test(s) || !/[-+*/^%(]|sqrt|sin|cos|tan|log|ln|pi|π/.test(s.replace(/^-/, ''))) return null;
+    let i = 0;
+    const FN = { sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, log: Math.log10, ln: Math.log, abs: Math.abs };
+    const peek = () => s[i];
+    function prim() {
+      if (peek() === '(') { i++; const v = add(); if (s[i] !== ')') throw 0; i++; return v; }
+      if (peek() === '-') { i++; return -pow(); }
+      if (peek() === '+') { i++; return pow(); }
+      const m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+      if (m) { i += m[0].length; return parseFloat(m[0]); }
+      const w = /^(sqrt|sin|cos|tan|log|ln|abs|pi|π|e)/.exec(s.slice(i));
+      if (!w) throw 0;
+      i += w[0].length;
+      if (w[0] === 'pi' || w[0] === 'π') return Math.PI;
+      if (w[0] === 'e') return Math.E;
+      return FN[w[0]](prim());
+    }
+    function post() { let v = prim(); while (peek() === '%') { i++; v = v / 100; } return v; }
+    function pow() { const b = post(); if (peek() === '^') { i++; return Math.pow(b, pow()); } return b; }
+    function mul() { let v = pow(); while (peek() === '*' || peek() === '/') { const op = s[i++]; const r = pow(); v = op === '*' ? v * r : v / r; } return v; }
+    function add() { let v = mul(); while (peek() === '+' || peek() === '-') { const op = s[i++]; const r = mul(); v = op === '+' ? v + r : v - r; } return v; }
+    try { const v = add(); if (i !== s.length || !isFinite(v)) return null; return v; } catch { return null; }
+  }
+  const fmtNum = (v, p = 12) => { const r = Math.abs(v) >= 1e15 || (Math.abs(v) < 1e-6 && v) ? v.toExponential(6) : String(+v.toPrecision(p)); let dec = ','; try { dec = (1.5).toLocaleString(document.documentElement.lang || 'ru').charAt(1) || ','; } catch {} return r.replace('.', dec); };
+  const UNITS = (() => {
+    const g = (k, f, ...names) => names.forEach(n => (U[n] = { k, f }));
+    const U = {};
+    g('len', 0.001, 'мм', 'mm'); g('len', 0.01, 'см', 'cm'); g('len', 1, 'м', 'm'); g('len', 1000, 'км', 'km');
+    g('len', 0.0254, 'дюйм', 'дюймов', 'дюйма', 'in', 'inch'); g('len', 0.3048, 'фут', 'футов', 'ft'); g('len', 0.9144, 'ярд', 'yd'); g('len', 1609.344, 'миля', 'миль', 'мили', 'mi', 'mile');
+    g('mass', 0.001, 'г', 'g'); g('mass', 1, 'кг', 'kg'); g('mass', 1000, 'т', 't'); g('mass', 0.45359237, 'фунт', 'фунтов', 'lb', 'lbs'); g('mass', 0.0283495, 'унция', 'унций', 'oz');
+    g('data', 1, 'б', 'b'); g('data', 1024, 'кб', 'kb'); g('data', 1048576, 'мб', 'mb'); g('data', 1073741824, 'гб', 'gb'); g('data', 1099511627776, 'тб', 'tb');
+    g('time', 1, 'с', 'сек', 's', 'sec'); g('time', 60, 'мин', 'min'); g('time', 3600, 'ч', 'час', 'часов', 'h'); g('time', 86400, 'д', 'дн', 'дней', 'd', 'day', 'days');
+    g('speed', 1 / 3.6, 'км/ч', 'kmh', 'km/h'); g('speed', 1, 'м/с', 'm/s'); g('speed', 0.44704, 'mph', 'миль/ч');
+    g('vol', 0.001, 'мл', 'ml'); g('vol', 1, 'л', 'l'); g('vol', 3.785411784, 'галлон', 'gal');
+    for (const n of ['c', '°c', 'с°', 'цельсий']) U[n] = { k: 'temp', t: 'c' };
+    for (const n of ['f', '°f', 'фаренгейт']) U[n] = { k: 'temp', t: 'f' };
+    for (const n of ['k', 'кельвин']) U[n] = { k: 'temp', t: 'k' };
+    return U;
+  })();
+  function convertValue(q) {
+    const m = /^(-?[\d.,]+)\s*([a-zа-яё°/]+)\s+(?:в|во|to|in|=|->)\s+([a-zа-яё°/]+)$/i.exec(q.trim());
+    if (!m) return null;
+    const v = parseFloat(m[1].replace(',', '.'));
+    const a = UNITS[m[2].toLowerCase()], b = UNITS[m[3].toLowerCase()];
+    if (!a || !b || a.k !== b.k || isNaN(v)) return null;
+    let r;
+    if (a.k === 'temp') {
+      const c = a.t === 'c' ? v : a.t === 'f' ? (v - 32) * 5 / 9 : v - 273.15;
+      r = b.t === 'c' ? c : b.t === 'f' ? c * 9 / 5 + 32 : c + 273.15;
+    } else r = v * a.f / b.f;
+    return `${fmtNum(r, 6)} ${m[3]}`;
+  }
+  function makePassword(n = 18) {
+    const set = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*-_=+?';
+    const buf = new Uint32Array(n); crypto.getRandomValues(buf);
+    return Array.from(buf, x => set[x % set.length]).join('');
+  }
+  async function copyText(text, msg) {
+    try { await navigator.clipboard.writeText(text); toast(msg || t('Скопировано')); } catch { toast(t('Не удалось скопировать'), true); }
+  }
+  const OMNI_IC = {
+    calc: SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'),
+    conv: SV('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
+    key: SV('<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>'),
+    tab: SV('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M9 5v4"/>'),
+    clock: SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+    search: SV('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
+    globe: SV('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+  };
+  const omni = (() => {
+    let items = [], sel = -1, seq = 0, timer = 0, shown = false;
+    const SEARCH_PARAM = { 'google.': 'q', 'yandex.': 'text', 'duckduckgo.com': 'q', 'bing.com': 'q', 'ya.ru': 'text' };
+    const searchOf = (url) => {
+      try {
+        const u = new URL(url);
+        const key = Object.keys(SEARCH_PARAM).find(k => u.hostname.includes(k));
+        if (!key || (!/search/.test(u.pathname) && key !== 'duckduckgo.com')) return '';
+        return (u.searchParams.get(SEARCH_PARAM[key]) || '').trim();
+      } catch { return ''; }
+    };
+    const hide = () => { if (shown) call('hide_ctx', {}, { silent: true }); shown = false; items = []; sel = -1; };
+    const run = (it) => {
+      hide();
+      if (!it) return;
+      if (it.copy) { copyText(it.copy); dom.omnibox.value = displayUrl(state.nav.url); dom.omnibox.blur(); return; }
+      if (it.tab) { dom.omnibox.value = displayUrl(state.nav.url); call('select_tab', { id: it.tab }); return; }
+      navigate(it.go);
+    };
+    const draw = () => {
+      if (!items.length || document.activeElement !== dom.omnibox) { hide(); return; }
+      const r = dom.omniboxForm.getBoundingClientRect();
+      const view = items.map((it, i) => ({ id: 'o' + i, label: it.label, hint: it.hint || '', svg: it.svg, img: it.img }));
+      const handlers = Object.fromEntries(items.map((it, i) => ['o' + i, () => run(it)]));
+      shown = true;
+      showCtx(view, r.left, r.bottom + 4, handlers, { passive: true, width: Math.round(r.width) });
+      if (sel >= 0) call('ctx_highlight', { index: sel }, { silent: true });
+    };
+    const quick = (q) => {
+      const out = [];
+      const c = calcValue(q);
+      if (c !== null) out.push({ label: '= ' + fmtNum(c), hint: t('Скопировать'), svg: OMNI_IC.calc, copy: fmtNum(c) });
+      const cv = convertValue(q);
+      if (cv) out.push({ label: '= ' + cv, hint: t('Скопировать'), svg: OMNI_IC.conv, copy: cv });
+      if (/^(пароль|password|генератор пароля|сгенерировать пароль|pwd)$/i.test(q.trim())) {
+        const p = makePassword();
+        out.push({ label: p, hint: t('Скопировать надёжный пароль'), svg: OMNI_IC.key, copy: p });
+      }
+      const lq = q.toLowerCase();
+      if (lq.length >= 2) {
+        for (const tb of state.tabs) {
+          if (tb.id === state.activeId || !tb.url) continue;
+          if ((tb.title || '').toLowerCase().includes(lq) || tb.url.toLowerCase().includes(lq)) {
+            out.push({ label: tb.title || tb.url, hint: t('Перейти на вкладку'), img: tb.favicon || serviceIcon(tb.url), svg: (tb.favicon || serviceIcon(tb.url)) ? null : OMNI_IC.tab, tab: tb.id });
+            if (out.length >= 5) break;
+          }
+        }
+      }
+      return out;
+    };
+    const update = async () => {
+      const q = dom.omnibox.value.trim();
+      const my = ++seq;
+      if (!q || q === displayUrl(state.nav.url)) { hide(); return; }
+      const top = quick(q);
+      items = top.slice(); sel = -1; draw();
+      const hist = (await call('history_list', { query: q, limit: 60 }, { silent: true })) || [];
+      if (my !== seq) return;
+      const seen = new Set(top.filter(x => x.tab).map(x => state.tabs.find(tb => tb.id === x.tab)?.url));
+      const past = [], pages = [];
+      for (const h of hist) {
+        const sq = searchOf(h.url);
+        if (sq) {
+          const k = sq.toLowerCase();
+          if (k.includes(q.toLowerCase()) && !seen.has(k)) { seen.add(k); past.push({ label: sq, svg: OMNI_IC.clock, go: sq }); }
+        } else if (/^https?:/.test(h.url) && !seen.has(h.url)) {
+          seen.add(h.url); pages.push({ label: h.title || h.url, hint: hostLabel(h.url), img: serviceIcon(h.url), svg: serviceIcon(h.url) ? null : OMNI_IC.globe, go: h.url });
+        }
+      }
+      items = [...top, ...past.slice(0, 3), ...pages.slice(0, 3)];
+      draw();
+      const online = (await call('search_suggest', { query: q }, { silent: true })) || [];
+      if (my !== seq) return;
+      for (const sug of online) {
+        const k = sug.toLowerCase();
+        if (seen.has(k)) continue;
+        seen.add(k);
+        items.push({ label: sug, svg: OMNI_IC.search, go: sug });
+        if (items.length >= 10) break;
+      }
+      draw();
+    };
+    const move = (d) => {
+      if (!items.length) return false;
+      sel += d;
+      if (sel < -1) sel = items.length - 1;
+      if (sel >= items.length) sel = -1;
+      call('ctx_highlight', { index: sel }, { silent: true });
+      return true;
+    };
+    const pick = () => (sel >= 0 ? items[sel] : null);
+    const bind = () => {
+      dom.omnibox.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 90); });
+      dom.omnibox.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { if (move(1)) e.preventDefault(); }
+        else if (e.key === 'ArrowUp') { if (move(-1)) e.preventDefault(); }
+        else if (e.key === 'Escape') { hide(); }
+        else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          // Ctrl+Enter: "youtube" -> www.youtube.com (Ctrl+Shift+Enter: .ru).
+          const v = dom.omnibox.value.trim();
+          if (/^[\p{L}\d-]+$/u.test(v)) { e.preventDefault(); hide(); navigate(`https://www.${v}.${e.shiftKey ? 'ru' : 'com'}/`); }
+        }
+      });
+      dom.omnibox.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== dom.omnibox) hide(); }, 250));
+    };
+    return { bind, hide, pick, run };
+  })();
+
+  /* Right click in the address bar: our own menu with "Paste and go". */
+  function bindOmniboxMenu() {
+    dom.omnibox.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const inp = dom.omnibox;
+      const a = inp.selectionStart ?? 0, b = inp.selectionEnd ?? 0;
+      const chosen = inp.value.slice(a, b);
+      const put = (text) => { inp.focus(); inp.value = inp.value.slice(0, a) + text + inp.value.slice(b); const p = a + text.length; inp.setSelectionRange(p, p); inp.dispatchEvent(new Event('input')); };
+      const web = /^https?:/.test(state.nav.url || '');
+      const items = [
+        { id: 'cut', label: t('Вырезать'), hint: 'Ctrl+X', disabled: !chosen },
+        { id: 'copy', label: t('Копировать'), hint: 'Ctrl+C', disabled: !chosen },
+        { id: 'paste', label: t('Вставить'), hint: 'Ctrl+V' },
+        { id: 'go', label: t('Вставить и перейти'), svg: SV('<path d="M5 12h14M13 6l6 6-6 6"/>') },
+        { id: 'all', label: t('Выделить всё'), hint: 'Ctrl+A' },
+        { sep: true },
+        { id: 'clean', label: t('Копировать чистую ссылку'), svg: IC.dup, disabled: !web },
+        { id: 'qr', label: t('QR-код страницы'), svg: SV('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>'), disabled: !web },
+      ];
+      showCtx(items, e.clientX, e.clientY, {
+        cut: () => { copyText(chosen, ' '); put(''); },
+        copy: () => copyText(chosen),
+        paste: async () => put((await call('clipboard_text', {}, { silent: true })) || ''),
+        go: async () => { const v = ((await call('clipboard_text', {}, { silent: true })) || '').trim(); if (v) { omni.hide(); navigate(v); } },
+        all: () => { inp.focus(); inp.select(); },
+        clean: () => copyText(cleanUrl(state.nav.url), t('Ссылка без меток скопирована')),
+        qr: () => openQr(state.nav.url),
+      });
+    });
+  }
+  /* A link without tracking tags (utm_*, fbclid, gclid, yclid...). */
+  function cleanUrl(url) {
+    try {
+      const u = new URL(url);
+      for (const k of [...u.searchParams.keys()]) {
+        if (/^(utm_|ga_|mc_|pk_|hsa_)/i.test(k) || /^(fbclid|gclid|yclid|dclid|msclkid|igshid|_openstat|ysclid|si|ref_src|spm|from_source|feature)$/i.test(k)) u.searchParams.delete(k);
+      }
+      return u.toString().replace(/\?$/, '');
+    } catch { return url; }
+  }
+  async function openQr(url) {
+    const svg = await call('qr_svg', { text: url });
+    if (!svg) return;
+    const node = el('div', 'modal-backdrop');
+    node.innerHTML = `<div class="modal modal-sm qr-modal" role="dialog" aria-modal="true"><div class="modal-head"><h3></h3><button class="icon-btn modal-close" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="modal-body"><div class="qr-box"></div><div class="qr-url"></div><div class="qr-hint"></div></div></div>`;
+    node.querySelector('h3').textContent = t('QR-код страницы');
+    node.querySelector('.modal-close').setAttribute('aria-label', t('Закрыть'));
+    node.querySelector('.qr-box').innerHTML = svg; // SVG made by Otterium itself (qr_svg)
+    node.querySelector('.qr-url').textContent = url;
+    node.querySelector('.qr-hint').textContent = t('Наведите камеру телефона, чтобы открыть страницу на нём');
+    document.body.appendChild(node);
+    call('set_overlay', { open: true }, { silent: true });
+    const close = () => { node.remove(); document.removeEventListener('keydown', esc, true); if (!document.querySelector('.modal-backdrop')) call('set_overlay', { open: false }, { silent: true }); };
+    const esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+    document.addEventListener('keydown', esc, true);
+    node.querySelector('.modal-close').onclick = close;
+    node.addEventListener('mousedown', (e) => { if (e.target === node) close(); });
+  }
+
+  /* Ctrl+K: every command of the browser and the open tabs, with search. */
+  function openPalette() {
+    omni.hide();
+    const cmds = [
+      ['new-tab', t('Новая вкладка'), 'Ctrl+T', IC.newtab, () => newTab()],
+      ['reopen', t('Открыть закрытую вкладку'), 'Ctrl+Shift+T', IC.undo, () => call('reopen_tab')],
+      ['closed', t('Недавно закрытые'), '', IC.list, () => closedTabsMenu(innerWidth / 2 - 210, 90)],
+      ['bookmarks', t('Закладки'), 'Ctrl+B', null, () => openPanelDock('bookmarks')],
+      ['history', t('История'), 'Ctrl+H', OMNI_IC.clock, () => openPanelDock('history')],
+      ['bookmark', t('Добавить в закладки'), 'Ctrl+D', null, () => toggleBookmark()],
+      ['find', t('Найти на странице'), 'Ctrl+F', OMNI_IC.search, () => openFind()],
+      ['reload', t('Обновить'), 'F5', IC.reload, () => reloadPage()],
+      ['print', t('Печать'), 'Ctrl+P', null, () => call('print_page')],
+      ['zoom', t('Сбросить масштаб страницы'), 'Ctrl+0', null, () => state.activeId && call('set_page_zoom', { id: state.activeId, zoom: 1 }, { silent: true })],
+      ['pin', t('Закрепить вкладку'), '', IC.pin, () => { const tb = state.tabs.find(x => x.id === state.activeId); if (tb) call('pin_tab', { id: tb.id, on: !tb.pinned }); }],
+      ['dup', t('Дублировать'), '', IC.dup, () => state.activeId && call('duplicate_tab', { id: state.activeId })],
+      ['dupes', t('Закрыть дубликаты'), '', IC.dupes, () => { const seen = new Set(), d = []; for (const x of state.tabs) { if (!x.url) continue; if (seen.has(x.url) && !x.pinned) d.push(x.id); else seen.add(x.url); } call('close_tabs', { ids: d }); }],
+      ['clean', t('Копировать чистую ссылку'), '', IC.dup, () => state.nav.url && copyText(cleanUrl(state.nav.url), t('Ссылка без меток скопирована'))],
+      ['qr', t('QR-код страницы'), '', null, () => state.nav.url && openQr(state.nav.url)],
+      ['password', t('Сгенерировать пароль'), '', OMNI_IC.key, () => copyText(makePassword(), t('Надёжный пароль скопирован'))],
+      ['passwords', t('Пароли'), '', OMNI_IC.key, () => openPasswordManager()],
+      ['extensions', t('Расширения'), '', null, () => openExtensions()],
+      ['vpn', 'Otterium VPN', '', OMNI_IC.globe, () => openVpn()],
+      ['mini', t('Мини-плеер'), '', null, () => call('mini_open', { target: 'player' })],
+      ['settings', t('Настройки'), 'Ctrl+,', null, () => navigate('otterium://settings')],
+    ];
+    const items = cmds.map(([id, label, hint, svg]) => ({ id, label, hint, svg }));
+    const handlers = Object.fromEntries(cmds.map(([id, , , , f]) => [id, f]));
+    const tabs = state.tabs.filter(x => x.url && x.id !== state.activeId);
+    if (tabs.length) items.push({ sep: true });
+    tabs.forEach((x, i) => { items.push({ id: 'tab' + i, label: x.title || x.url, hint: t('Вкладка'), img: x.favicon || serviceIcon(x.url), svg: OMNI_IC.tab }); handlers['tab' + i] = () => call('select_tab', { id: x.id }); });
+    showCtx(items, Math.max(8, innerWidth / 2 - 210), 70, handlers, { search: true, title: t('Команды'), placeholder: t('Что сделать? Например: закладки, пароль, VPN'), width: 420 });
+  }
+
   function bindRail() {
     dom.railToggle.onclick = () => setRailVisible(false);
     dom.railShow.onclick = () => setRailVisible(true);
@@ -1849,6 +2128,7 @@
       case 'bookmark': return toggleBookmark();
       case 'settings': return navigate('otterium://settings');
       case 'home': return call('go_home');
+      case 'palette': return openPalette();
     }
   }
 
@@ -1879,6 +2159,7 @@
       if (code === 'KeyT') { e.preventDefault(); e.shiftKey ? call('reopen_tab') : newTab(); }
       else if (code === 'KeyW' || e.key === 'F4') { e.preventDefault(); closeActiveTab(); }
       else if (code === 'KeyL') { e.preventDefault(); focusOmnibox(); }
+      else if (code === 'KeyK') { e.preventDefault(); openPalette(); }
       else if (code === 'KeyB') { e.preventDefault(); togglePanelDock('bookmarks'); }
       else if (code === 'KeyH') { e.preventDefault(); togglePanelDock('history'); }
       else if (code === 'KeyD') { e.preventDefault(); toggleBookmark(); }

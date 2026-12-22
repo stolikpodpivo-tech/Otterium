@@ -31,5 +31,6 @@ OT_I18N.lang('no_no', [
 "Sidezoom. Klikk for å gå tilbake til 100 %", "Sidezoom", "Minispiller over alle vinduer",
 "Festede utvidelser", "Fest en utvidelse med nålknappen, så vises ikonet ved siden av adressefeltet. Noen utvidelser fungerer ikke helt i Otterium.", "Denne utvidelsen har ikke eget vindu", "Løsne fra verktøylinjen", "Fest til verktøylinjen",
 "Støtte", "Støttebot på Telegram", "@Otterium_Help_bot · skriv hvis noe er ødelagt eller du har en idé", "Skriv",
-"Ny fane til høyre", "Dupliser", "Løsne fane", "Fest fane", "Automatisk oppdatering: av", "Oppdater hvert…", "15 sekunder", "30 sekunder", "1 minutt", "5 minutter", "15 minutter", "Lukk faner til høyre", "Lukk andre faner", "Lukk duplikater", "Nylig lukket…", "Nylig lukket", "Ingen lukkede faner ennå", "Søk i lukkede faner"
+"Ny fane til høyre", "Dupliser", "Løsne fane", "Fest fane", "Automatisk oppdatering: av", "Oppdater hvert…", "15 sekunder", "30 sekunder", "1 minutt", "5 minutter", "15 minutter", "Lukk faner til høyre", "Lukk andre faner", "Lukk duplikater", "Nylig lukket…", "Nylig lukket", "Ingen lukkede faner ennå", "Søk i lukkede faner",
+"Kopiert", "Kunne ikke kopiere", "Kopier", "Kopier sterkt passord", "Bytt til fanen", "Klipp ut", "Kopier", "Lim inn", "Lim inn og gå", "Merk alt", "Kopier ren lenke", "Sidens QR-kode", "Lenke kopiert uten sporingsmerker", "Rett telefonkameraet hit for å åpne siden der", "Tilbakestill sidezoom", "Lag passord", "Sterkt passord kopiert", "Minispiller", "Fane", "Kommandoer", "Hva vil du gjøre? For eksempel: bokmerker, passord, VPN"
 ]);

@@ -31,5 +31,6 @@ OT_I18N.lang('en_us', [
 "Page zoom. Click to go back to 100%", "Page zoom", "Mini player on top of all windows",
 "Pinned extensions", "Pin an extension with the pin button and its icon appears next to the address bar. Some extensions don't fully work in Otterium.", "This extension has no window of its own", "Unpin from toolbar", "Pin to toolbar",
 "Support", "Tech support bot on Telegram", "@Otterium_Help_bot · write if something broke or you have an idea", "Message",
-"New tab to the right", "Duplicate", "Unpin tab", "Pin tab", "Auto-reload: off", "Reload every…", "15 seconds", "30 seconds", "1 minute", "5 minutes", "15 minutes", "Close tabs to the right", "Close other tabs", "Close duplicates", "Recently closed…", "Recently closed", "No closed tabs yet", "Search closed tabs"
+"New tab to the right", "Duplicate", "Unpin tab", "Pin tab", "Auto-reload: off", "Reload every…", "15 seconds", "30 seconds", "1 minute", "5 minutes", "15 minutes", "Close tabs to the right", "Close other tabs", "Close duplicates", "Recently closed…", "Recently closed", "No closed tabs yet", "Search closed tabs",
+"Copied", "Couldn't copy", "Copy", "Copy strong password", "Switch to tab", "Cut", "Copy", "Paste", "Paste and go", "Select all", "Copy clean link", "Page QR code", "Link copied without tracking tags", "Point your phone camera here to open the page on it", "Reset page zoom", "Generate password", "Strong password copied", "Mini player", "Tab", "Commands", "What to do? For example: bookmarks, password, VPN"
 ]);

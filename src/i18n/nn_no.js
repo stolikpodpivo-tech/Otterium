@@ -31,5 +31,6 @@ OT_I18N.lang('nn_no', [
 "Sidezoom. Klikk for å gå tilbake til 100 %", "Sidezoom", "Minispelar over alle vindauge",
 "Festa utvidingar", "Fest ei utviding med nålknappen, så kjem ikonet ved sida av adressefeltet. Nokre utvidingar fungerer ikkje heilt i Otterium.", "Denne utvidinga har ikkje eige vindauge", "Løys frå verktøylinja", "Fest til verktøylinja",
 "Støtte", "Støttebot på Telegram", "@Otterium_Help_bot · skriv om noko er øydelagt eller du har ein idé", "Skriv",
-"Ny fane til høgre", "Dupliser", "Løys fane", "Fest fane", "Automatisk oppdatering: av", "Oppdater kvart…", "15 sekund", "30 sekund", "1 minutt", "5 minutt", "15 minutt", "Lukk faner til høgre", "Lukk andre faner", "Lukk duplikat", "Nyleg lukka…", "Nyleg lukka", "Ingen lukka faner enno", "Søk i lukka faner"
+"Ny fane til høgre", "Dupliser", "Løys fane", "Fest fane", "Automatisk oppdatering: av", "Oppdater kvart…", "15 sekund", "30 sekund", "1 minutt", "5 minutt", "15 minutt", "Lukk faner til høgre", "Lukk andre faner", "Lukk duplikat", "Nyleg lukka…", "Nyleg lukka", "Ingen lukka faner enno", "Søk i lukka faner",
+"Kopiert", "Klarte ikkje å kopiere", "Kopier", "Kopier sterkt passord", "Byt til fana", "Klipp ut", "Kopier", "Lim inn", "Lim inn og gå", "Merk alt", "Kopier rein lenkje", "QR-kode for sida", "Lenkje kopiert utan sporingsmerke", "Rett telefonkameraet hit for å opne sida der", "Tilbakestill sidezoom", "Lag passord", "Sterkt passord kopiert", "Minispelar", "Fane", "Kommandoar", "Kva vil du gjere? Til dømes: bokmerke, passord, VPN"
 ]);

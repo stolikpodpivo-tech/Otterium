@@ -376,6 +376,7 @@ fn shortcut_for(vk: u32) -> Option<String> {
         (false, false, false, 0x72) => "find-next",       // F3
         (false, true, false, 0x72) => "find-prev",        // Shift+F3
         (true, false, false, 0x48) => "history",          // Ctrl+H
+        (true, false, false, 0x4B) => "palette",          // Ctrl+K
         (true, false, false, 0x42) => "bookmarks",        // Ctrl+B
         (true, false, false, 0x44) => "bookmark",         // Ctrl+D
         (true, false, false, 0xBC) => "settings",         // Ctrl+,
@@ -582,7 +583,7 @@ fn attach_native_events(app: &AppHandle, webview: &Webview, id: &str) {
                 args.VirtualKey(&mut vk)?;
                 if let Some(action) = shortcut_for(vk) {
                     args.SetHandled(true)?;
-                    if matches!(action.as_str(), "new-tab" | "focus-omnibox" | "find" | "settings" | "home") {
+                    if matches!(action.as_str(), "new-tab" | "focus-omnibox" | "find" | "settings" | "home" | "palette") {
                         focus_chrome(&a);
                     }
                     let _ = a.emit_to("main", "shortcut", action);

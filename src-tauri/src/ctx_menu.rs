@@ -33,13 +33,14 @@ fn place(app: &AppHandle) {
 /// `[{ id, label, icon?, hint?, disabled?, sep? }]`; `search` adds a filter
 /// field on top (for long lists like recently closed tabs).
 #[tauri::command(async)]
-pub fn show_ctx(app: AppHandle, items: serde_json::Value, x: f64, y: f64, search: Option<bool>, title: Option<String>, placeholder: Option<String>) -> Result<(), String> {
+pub fn show_ctx(app: AppHandle, items: serde_json::Value, x: f64, y: f64, search: Option<bool>, title: Option<String>, placeholder: Option<String>, passive: Option<bool>, width: Option<f64>) -> Result<(), String> {
+    let passive = passive.unwrap_or(false);
     let z = ui_zoom();
     if let Ok(mut g) = GEOMETRY.lock() {
         g.0 = x * z;
         g.1 = y * z;
     }
-    let payload = serde_json::json!({ "items": items, "search": search.unwrap_or(false), "title": title, "searchPlaceholder": placeholder });
+    let payload = serde_json::json!({ "items": items, "search": search.unwrap_or(false), "title": title, "searchPlaceholder": placeholder, "passive": passive, "width": width });
     if let Ok(mut p) = PAYLOAD.lock() {
         *p = Some(payload.clone());
     }
@@ -64,8 +65,60 @@ pub fn show_ctx(app: AppHandle, items: serde_json::Value, x: f64, y: f64, search
     place(&app);
     let _ = view.show();
     raise_view(&view);
-    let _ = view.set_focus();
+    // A passive list (address bar suggestions) leaves the keyboard where
+    // it is: the main window keeps typing and moves the selection.
+    if !passive {
+        let _ = view.set_focus();
+    }
     Ok(())
+}
+
+/// Moves the highlighted row of a passive list.
+#[tauri::command(async)]
+pub fn ctx_highlight(app: AppHandle, index: i64) {
+    let _ = app.emit_to(CTX_LABEL, "ctx-select", index);
+}
+
+/// Text on the clipboard (for "Paste and go").
+#[tauri::command]
+pub fn clipboard_text() -> Result<String, String> {
+    use windows::Win32::Foundation::HGLOBAL;
+    use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
+    use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+    const CF_UNICODETEXT: u32 = 13;
+    unsafe {
+        OpenClipboard(None).map_err(|e| e.to_string())?;
+        let text = (|| {
+            let handle = GetClipboardData(CF_UNICODETEXT).ok()?;
+            let mem = HGLOBAL(handle.0);
+            let ptr = GlobalLock(mem) as *const u16;
+            if ptr.is_null() {
+                return None;
+            }
+            let mut len = 0usize;
+            while *ptr.add(len) != 0 && len < 1 << 20 {
+                len += 1;
+            }
+            let s = String::from_utf16_lossy(std::slice::from_raw_parts(ptr, len));
+            let _ = GlobalUnlock(mem);
+            Some(s)
+        })();
+        let _ = CloseClipboard();
+        Ok(text.unwrap_or_default())
+    }
+}
+
+/// A QR code of `text` (the page address) as SVG.
+#[tauri::command]
+pub fn qr_svg(text: String) -> Result<String, String> {
+    let code = qrcode::QrCode::with_error_correction_level(text.as_bytes(), qrcode::EcLevel::M).map_err(|e| e.to_string())?;
+    Ok(code
+        .render::<qrcode::render::svg::Color>()
+        .min_dimensions(220, 220)
+        .quiet_zone(true)
+        .dark_color(qrcode::render::svg::Color("#14091f"))
+        .light_color(qrcode::render::svg::Color("#ffffff"))
+        .build())
 }
 
 /// The menu page asks for what to show when it has just loaded.

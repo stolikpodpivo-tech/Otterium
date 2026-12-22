@@ -7,7 +7,7 @@
   const list = document.getElementById('list');
   const search = document.getElementById('search');
   const title = document.getElementById('title');
-  let items = [], buttons = [], sel = -1, openedAt = 0;
+  let items = [], buttons = [], sel = -1, openedAt = 0, passive = false;
 
   const close = () => invoke('hide_ctx');
   const choose = (b) => { if (b && !b.disabled) invoke('ctx_choose', { id: b.dataset.id }); };
@@ -40,6 +40,7 @@
       b.onmouseenter = () => { sel = buttons.indexOf(b); buttons.forEach((x, n) => x.classList.toggle('sel', n === sel)); };
       list.appendChild(b); buttons.push(b);
     }
+    if (!buttons.length && passive) { report(); return; }
     if (!buttons.length) list.appendChild(Object.assign(document.createElement('div'), { className: 'empty', textContent: search.dataset.empty || '—' }));
     report();
   }
@@ -53,11 +54,18 @@
     if (!p) return;
     openedAt = Date.now();
     items = Array.isArray(p.items) ? p.items : [];
+    const again = passive && p.passive;
+    passive = !!p.passive;
+    document.body.classList.toggle('passive', passive);
+    document.body.style.width = p.width ? p.width + 'px' : '';
+    document.body.style.maxWidth = p.width ? 'none' : '';
     title.hidden = !p.title; title.textContent = p.title || '';
     search.hidden = !p.search; search.value = '';
     search.placeholder = p.searchPlaceholder || '';
     draw();
+    if (again) return; // the list is updated while typing: no animation
     document.body.classList.remove('anim'); void document.body.offsetWidth; document.body.classList.add('anim');
+    if (passive) return;
     if (p.search) search.focus(); else document.body.focus();
   }
   search.addEventListener('input', draw);
@@ -68,7 +76,13 @@
     else if (e.key === 'Enter') { e.preventDefault(); choose(buttons[sel >= 0 ? sel : 0]); }
   });
   // A click anywhere else closes it (ignore the focus bounce while showing).
-  window.addEventListener('blur', () => { if (Date.now() - openedAt > 300) close(); });
+  window.addEventListener('blur', () => { if (!passive && Date.now() - openedAt > 300) close(); });
+  T.event.listen('ctx-select', (e) => {
+    const i = Number(e.payload);
+    sel = i;
+    buttons.forEach((b, n) => b.classList.toggle('sel', n === i));
+    if (buttons[i]) buttons[i].scrollIntoView({ block: 'nearest' });
+  });
   T.event.listen('ctx-open', (e) => open(e.payload));
   invoke('ctx_payload').then(open);
 })();
