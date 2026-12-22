@@ -377,6 +377,7 @@ fn shortcut_for(vk: u32) -> Option<String> {
         (false, true, false, 0x72) => "find-prev",        // Shift+F3
         (true, false, false, 0x48) => "history",          // Ctrl+H
         (true, false, false, 0x4B) => "palette",          // Ctrl+K
+        (true, false, false, 0x4A) => "downloads",        // Ctrl+J
         (true, false, false, 0x42) => "bookmarks",        // Ctrl+B
         (true, false, false, 0x44) => "bookmark",         // Ctrl+D
         (true, false, false, 0xBC) => "settings",         // Ctrl+,
@@ -445,10 +446,13 @@ fn attach_native_events(app: &AppHandle, webview: &Webview, id: &str) {
     attach_password_messages(app, webview, id);
     let app = app.clone();
     let id = id.to_string();
+    let label = webview.label().to_string();
     let _ = webview.with_webview(move |pw| unsafe {
         let controller = pw.controller();
         let Ok(core) = controller.CoreWebView2() else { return };
         let mut token = 0i64;
+        crate::downloads::attach(&app, &core);
+        crate::page_menu::attach(&app, &core, label.clone());
 
         // Page zoom (Ctrl + mouse wheel, Ctrl + plus/minus/0).
         let (a, i) = (app.clone(), id.clone());
@@ -1530,6 +1534,25 @@ pub fn move_tab(app: AppHandle, id: String, index: usize) -> Result<(), String> 
     emit_state(&app);
     persist_session(&app);
     Ok(())
+}
+
+/// Reader mode of the active page: only the text, in a calm layout.
+#[tauri::command(async)]
+pub fn reader_mode(app: AppHandle) -> Result<(), String> {
+    let webview = active_webview(&app).ok_or("Откройте страницу со статьёй")?;
+    webview.eval(include_str!("reader_page.js")).map_err(|e| e.to_string())
+}
+
+/// Opens `url` in a new tab right after the current one.
+#[tauri::command(async)]
+pub fn open_next(app: AppHandle, url: String, background: Option<bool>) -> Result<(), String> {
+    if background.unwrap_or(false) {
+        let active = app.state::<AppState>().ui.lock().map_err(err_state)?.active.clone();
+        if let Some(id) = active {
+            return open_background_tab(&app, url, &id);
+        }
+    }
+    open_tab(&app, Some(url), true)
 }
 
 #[tauri::command(async)]

@@ -856,6 +856,7 @@
     const panel = state.dock.panel;
     if (panel === 'bookmarks') return renderBookmarksDock();
     if (panel === 'history') return renderHistoryDock();
+    if (panel === 'downloads') return renderDownloadsDock();
     dom.dockBody.replaceChildren();
   }
 
@@ -1802,6 +1803,135 @@
   })();
 
 
+
+  /* ------------------------------------------------------------------
+     Downloads: toolbar button with a progress ring, list in the panel.
+     ------------------------------------------------------------------ */
+  let downloads = [];
+  const fmtBytes = (n) => {
+    if (!(n > 0)) return '0 ' + t('Б');
+    const u = [t('Б'), t('КБ'), t('МБ'), t('ГБ')];
+    let i = 0; while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return `${n >= 100 || i === 0 ? Math.round(n) : n.toFixed(1).replace('.', ',')} ${u[i]}`;
+  };
+  function drawDownloadButton() {
+    const b = $('#btn-dl');
+    if (!b) return;
+    b.classList.toggle('hidden', !downloads.length);
+    const live = downloads.filter(d => d.state === 'progress');
+    const total = live.reduce((s, d) => s + Math.max(0, d.total), 0);
+    const got = live.reduce((s, d) => s + d.received, 0);
+    b.classList.toggle('busy', live.length > 0);
+    b.style.setProperty('--p', live.length ? (total > 0 ? Math.min(1, got / total) : 0.15) : 0);
+    b.title = live.length ? `${t('Загрузки')}: ${live.length} · ${fmtBytes(got)}${total > 0 ? ' / ' + fmtBytes(total) : ''}` : t('Загрузки');
+  }
+  function onDownloads(list) {
+    downloads = Array.isArray(list) ? list : [];
+    drawDownloadButton();
+    if (state.dock.open && state.dock.type === 'panel' && state.dock.panel === 'downloads') renderDownloadsDock();
+  }
+  function renderDownloadsDock() {
+    setDockHeader(t('Загрузки'), '↓', false);
+    dom.dockBody.classList.remove('web');
+    const wrap = el('div', 'dock-list');
+    if (!downloads.length) wrap.appendChild(el('div', 'dock-empty', t('Загрузок пока нет')));
+    const STATE = { done: t('Готово'), failed: t('Ошибка загрузки'), canceled: t('Отменено'), paused: t('Пауза') };
+    for (const d of downloads) {
+      const row = el('div', 'dl-item ' + d.state);
+      const ic = siteIcon('dock-item-icon', d.url, faviconLetter(d.url));
+      const text = el('div', 'dock-item-text');
+      text.appendChild(el('span', 'dock-item-title', d.name || d.url));
+      let sub = STATE[d.state] || '';
+      if (d.state === 'progress' || d.state === 'paused') sub = `${fmtBytes(d.received)}${d.total > 0 ? ' / ' + fmtBytes(d.total) : ''}${d.state === 'paused' ? ' · ' + STATE.paused : ''}`;
+      else if (d.state === 'done') sub = `${fmtBytes(d.total || d.received)} · ${hostLabel(d.url)}`;
+      text.appendChild(el('span', 'dock-item-sub', sub));
+      if (d.state === 'progress' || d.state === 'paused') {
+        const bar = el('div', 'dl-bar'); const fill = el('i');
+        fill.style.width = (d.total > 0 ? Math.round(d.received / d.total * 100) : 8) + '%';
+        bar.appendChild(fill); text.appendChild(bar);
+      }
+      const acts = el('div', 'dl-acts');
+      const act = (label, svg, a) => { const b = el('button', 'icon-btn dl-act'); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = svg; b.onclick = (e) => { e.stopPropagation(); call('download_action', { id: d.id, action: a }); }; acts.appendChild(b); };
+      const PAUSE = SV('<path d="M9 6v12M15 6v12"/>'), PLAY = SV('<path d="M8 5.5v13l10-6.5z"/>'), X = SV('<path d="M6 6l12 12M18 6 6 18"/>'), FOLDER = SV('<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>');
+      if (d.state === 'progress') { act(t('Пауза'), PAUSE, 'pause'); act(t('Отменить'), X, 'cancel'); }
+      else if (d.state === 'paused') { act(t('Продолжить'), PLAY, 'resume'); act(t('Отменить'), X, 'cancel'); }
+      else { if (d.state === 'done') act(t('Показать в папке'), FOLDER, 'folder'); act(t('Убрать из списка'), X, 'remove'); }
+      row.append(ic, text, acts);
+      if (d.state === 'done') { row.classList.add('openable'); row.title = t('Открыть файл'); row.onclick = () => call('download_action', { id: d.id, action: 'open' }); }
+      row.oncontextmenu = (e) => {
+        e.preventDefault();
+        showCtx([
+          { id: 'open', label: t('Открыть файл'), disabled: d.state !== 'done' },
+          { id: 'folder', label: t('Показать в папке'), disabled: d.state !== 'done' },
+          { id: 'copy', label: t('Копировать ссылку на файл'), svg: IC.dup },
+          { id: 'again', label: t('Скачать заново'), svg: IC.reload },
+          { sep: true },
+          { id: 'remove', label: t('Убрать из списка'), disabled: d.state === 'progress' || d.state === 'paused' },
+        ], e.clientX, e.clientY, {
+          open: () => call('download_action', { id: d.id, action: 'open' }),
+          folder: () => call('download_action', { id: d.id, action: 'folder' }),
+          copy: () => copyText(d.url),
+          again: () => call('open_next', { url: d.url, background: true }),
+          remove: () => call('download_action', { id: d.id, action: 'remove' }),
+        });
+      };
+      wrap.appendChild(row);
+    }
+    const body = [el('div', 'dock-section-title', t('Загрузки')), wrap];
+    if (downloads.some(d => d.state !== 'progress' && d.state !== 'paused')) {
+      const clear = el('button', 'btn btn-sm dl-clear', t('Очистить список'));
+      clear.type = 'button';
+      clear.onclick = () => call('download_action', { id: 0, action: 'clear' });
+      body.push(clear);
+    }
+    dom.dockBody.replaceChildren(...body);
+  }
+
+  /* ------------------------------------------------------------------
+     Right-click menu of pages: Otterium's items + the page's own ones.
+     ------------------------------------------------------------------ */
+  let pageMenuReq = 0;
+  const uiLang = () => (document.documentElement.lang || 'ru').split(/[-_]/)[0];
+  function onPageMenu(m) {
+    if (pageMenuReq) call('page_menu_pick', { req: pageMenuReq, command: -1 }, { silent: true });
+    pageMenuReq = m.req;
+    const req = m.req;
+    const done = (cmd) => { if (pageMenuReq === req) pageMenuReq = 0; call('page_menu_pick', { req, command: cmd }, { silent: true }); };
+    const extra = [], handlers = {};
+    const add = (id, label, svg, f, hint) => { extra.push({ id, label, svg, hint }); handlers[id] = () => { done(-1); f(); }; };
+    const short = (s) => { s = s.replace(/\s+/g, ' ').trim(); return s.length > 28 ? s.slice(0, 27) + '…' : s; };
+    if (m.selection && m.selection.trim()) {
+      const q = m.selection.trim();
+      add('x-search', t('Искать «{0}»').replace('{0}', short(q)), OMNI_IC.search, () => call('open_next', { url: q }));
+      add('x-tr', t('Перевести выделенное'), OMNI_IC.globe, () => call('open_next', { url: `https://translate.google.com/?sl=auto&tl=${uiLang()}&text=${encodeURIComponent(q)}&op=translate` }));
+    }
+    if (m.link && /^https?:/.test(m.link)) {
+      add('x-bg', t('Открыть в фоновой вкладке'), IC.newtab, () => call('open_next', { url: m.link, background: true }));
+      add('x-clean', t('Копировать чистую ссылку'), IC.dup, () => copyText(cleanUrl(m.link), t('Ссылка без меток скопирована')));
+    }
+    if (m.kind === 'image' && /^https?:/.test(m.src)) {
+      add('x-lens', t('Найти по картинке в Google'), OMNI_IC.search, () => call('open_next', { url: 'https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(m.src) }));
+      add('x-ya', t('Найти по картинке в Яндексе'), OMNI_IC.search, () => call('open_next', { url: 'https://yandex.ru/images/search?rpt=imageview&url=' + encodeURIComponent(m.src) }));
+    }
+    if (m.kind === 'page' && !m.link && !m.editable && /^https?:/.test(m.page)) {
+      add('x-reader', t('Режим чтения'), SV('<path d="M4 5.5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>'), () => call('reader_mode'));
+      add('x-trpage', t('Перевести страницу'), OMNI_IC.globe, () => navigate(`https://translate.google.com/translate?sl=auto&tl=${uiLang()}&u=${encodeURIComponent(m.page)}`));
+      add('x-qr', t('QR-код страницы'), null, () => openQr(m.page));
+    }
+    const native = [];
+    for (const it of m.items || []) {
+      if (it.sep) { if (native.length && !native[native.length - 1].sep) native.push({ sep: true }); continue; }
+      if (!it.label) continue;
+      const id = 'w' + it.id;
+      native.push({ id, label: it.label, hint: it.hint, disabled: it.disabled });
+      handlers[id] = () => done(it.id);
+    }
+    while (native.length && native[native.length - 1].sep) native.pop();
+    const items = extra.length && native.length ? [...extra, { sep: true }, ...native] : [...extra, ...native];
+    if (!items.length) { done(-1); return; }
+    showCtx(items, m.x, m.y, handlers);
+  }
+
   /* ------------------------------------------------------------------
      Address bar: suggestions drawn above the page (ctx view, passive),
      calculator, unit converter, password generator, open tabs.
@@ -2057,6 +2187,9 @@
       ['find', t('Найти на странице'), 'Ctrl+F', OMNI_IC.search, () => openFind()],
       ['reload', t('Обновить'), 'F5', IC.reload, () => reloadPage()],
       ['print', t('Печать'), 'Ctrl+P', null, () => call('print_page')],
+      ['downloads', t('Загрузки'), 'Ctrl+J', null, () => openPanelDock('downloads')],
+      ['reader', t('Режим чтения'), '', null, () => call('reader_mode')],
+      ['translate', t('Перевести страницу'), '', OMNI_IC.globe, () => state.nav.url && navigate(`https://translate.google.com/translate?sl=auto&tl=${uiLang()}&u=${encodeURIComponent(state.nav.url)}`)],
       ['zoom', t('Сбросить масштаб страницы'), 'Ctrl+0', null, () => state.activeId && call('set_page_zoom', { id: state.activeId, zoom: 1 }, { silent: true })],
       ['pin', t('Закрепить вкладку'), '', IC.pin, () => { const tb = state.tabs.find(x => x.id === state.activeId); if (tb) call('pin_tab', { id: tb.id, on: !tb.pinned }); }],
       ['dup', t('Дублировать'), '', IC.dup, () => state.activeId && call('duplicate_tab', { id: state.activeId })],
@@ -2129,6 +2262,7 @@
       case 'settings': return navigate('otterium://settings');
       case 'home': return call('go_home');
       case 'palette': return openPalette();
+      case 'downloads': return togglePanelDock('downloads');
     }
   }
 
@@ -2160,6 +2294,7 @@
       else if (code === 'KeyW' || e.key === 'F4') { e.preventDefault(); closeActiveTab(); }
       else if (code === 'KeyL') { e.preventDefault(); focusOmnibox(); }
       else if (code === 'KeyK') { e.preventDefault(); openPalette(); }
+      else if (code === 'KeyJ') { e.preventDefault(); togglePanelDock('downloads'); }
       else if (code === 'KeyB') { e.preventDefault(); togglePanelDock('bookmarks'); }
       else if (code === 'KeyH') { e.preventDefault(); togglePanelDock('history'); }
       else if (code === 'KeyD') { e.preventDefault(); toggleBookmark(); }
@@ -2891,6 +3026,12 @@
     await listen('player-changed', () => refreshPlayer());
     await listen('page-zoom', (e) => onPageZoom(e.payload));
     await listen('ctx-action', (e) => { const f = CTX[e.payload]; if (f) f(); });
+    // A page menu closed without a choice gives the page its menu back.
+    await listen('ctx-closed', () => { const r = pageMenuReq; if (r) setTimeout(() => { if (pageMenuReq === r) { pageMenuReq = 0; call('page_menu_pick', { req: r, command: -1 }, { silent: true }); } }, 250); });
+    await listen('page-menu', (e) => onPageMenu(e.payload));
+    await listen('downloads', (e) => onDownloads(e.payload));
+    await listen('download-started', () => { const b = $('#btn-dl'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
+    onDownloads(await call('downloads_list', {}, { silent: true }));
     await listen('ext-popup-closed', (e) => {
       extClosedAt[e.payload] = Date.now();
       document.querySelectorAll('.ext-btn.active').forEach(b => b.classList.remove('active'));
@@ -2936,6 +3077,7 @@
     bindSupport();
     bindPlayer();
     $('#btn-ext').onclick = () => openExtensions();
+    $('#btn-dl').onclick = () => togglePanelDock('downloads');
     // Widths of tabs come back to normal when the mouse leaves the strip.
     dom.tabs.addEventListener('pointerleave', () => { if (lockedTabW) { lockedTabW = 0; renderTabs(); } });
     // Right click on the empty strip or "+": recently closed tabs.

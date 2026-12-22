@@ -34,6 +34,10 @@ mod mini;
 mod ext_popup;
 #[cfg(desktop)]
 mod ctx_menu;
+#[cfg(desktop)]
+mod downloads;
+#[cfg(desktop)]
+mod page_menu;
 
 #[cfg(desktop)]
 use model::Config;
@@ -214,6 +218,11 @@ pub fn run() {
             ctx_menu::ctx_highlight,
             ctx_menu::clipboard_text,
             ctx_menu::qr_svg,
+            downloads::downloads_list,
+            downloads::download_action,
+            page_menu::page_menu_pick,
+            browser::reader_mode,
+            browser::open_next,
             extensions::ext_list,
             extensions::ext_install,
             extensions::ext_remove,
