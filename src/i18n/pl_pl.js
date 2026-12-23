@@ -34,5 +34,6 @@ OT_I18N.lang('pl_pl', [
 "Nowa karta po prawej", "Duplikuj", "Odepnij kartę", "Przypnij kartę", "Autoodświeżanie: wyłącz", "Odświeżaj co…", "15 sekund", "30 sekund", "1 minuta", "5 minut", "15 minut", "Zamknij karty po prawej", "Zamknij inne karty", "Zamknij duplikaty", "Ostatnio zamknięte…", "Ostatnio zamknięte", "Brak zamkniętych kart", "Szukaj w zamkniętych kartach",
 "Skopiowano", "Nie udało się skopiować", "Kopiuj", "Kopiuj silne hasło", "Przejdź do karty", "Wytnij", "Kopiuj", "Wklej", "Wklej i przejdź", "Zaznacz wszystko", "Kopiuj czysty link", "Kod QR strony", "Skopiowano link bez znaczników śledzenia", "Skieruj aparat telefonu, aby otworzyć stronę na nim", "Resetuj powiększenie strony", "Wygeneruj hasło", "Skopiowano silne hasło", "Miniodtwarzacz", "Karta", "Polecenia", "Co zrobić? Na przykład: zakładki, hasło, VPN",
 "KB", "MB", "GB", "Pobrane", "Brak pobranych plików", "Pobieranie nie powiodło się", "Anulowano", "Wstrzymano", "Anuluj", "Wznów", "Pokaż w folderze", "Usuń z listy", "Otwórz plik", "Kopiuj link do pliku", "Pobierz ponownie", "Wyczyść listę", "Szukaj „{0}”", "Przetłumacz zaznaczenie", "Otwórz w karcie w tle", "Szukaj obrazem w Google", "Szukaj obrazem w Yandex", "Tryb czytania", "Przetłumacz stronę",
-"B"
+"B",
+"s", "z", "Ukończono", "Pokaż wszystkie pobrane", "Przypięte do paska", "Kliknij, aby otworzyć", "Więcej", "Rozszerzenie jest wyłączone", "Zarządzaj rozszerzeniami", "Wyłącz", "Włącz", "Ustawienia rozszerzenia"
 ]);

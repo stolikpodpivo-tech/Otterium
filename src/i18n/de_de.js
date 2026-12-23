@@ -34,5 +34,6 @@ OT_I18N.lang('de_de', [
 "Neuer Tab rechts", "Duplizieren", "Tab lösen", "Tab anheften", "Automatisch neu laden: aus", "Neu laden alle…", "15 Sekunden", "30 Sekunden", "1 Minute", "5 Minuten", "15 Minuten", "Tabs rechts schließen", "Andere Tabs schließen", "Duplikate schließen", "Kürzlich geschlossen…", "Kürzlich geschlossen", "Noch keine geschlossenen Tabs", "Geschlossene Tabs durchsuchen",
 "Kopiert", "Kopieren fehlgeschlagen", "Kopieren", "Sicheres Passwort kopieren", "Zum Tab wechseln", "Ausschneiden", "Kopieren", "Einfügen", "Einfügen und öffnen", "Alles auswählen", "Saubere Adresse kopieren", "QR-Code der Seite", "Link ohne Tracking-Parameter kopiert", "Richten Sie die Handykamera darauf, um die Seite dort zu öffnen", "Seitenzoom zurücksetzen", "Passwort erzeugen", "Sicheres Passwort kopiert", "Mini-Player", "Tab", "Befehle", "Was tun? Zum Beispiel: Lesezeichen, Passwort, VPN",
 "KB", "MB", "GB", "Downloads", "Noch keine Downloads", "Download fehlgeschlagen", "Abgebrochen", "Pausiert", "Abbrechen", "Fortsetzen", "Im Ordner anzeigen", "Aus der Liste entfernen", "Datei öffnen", "Download-Link kopieren", "Erneut herunterladen", "Liste leeren", "Nach „{0}“ suchen", "Auswahl übersetzen", "In Hintergrund-Tab öffnen", "Bild mit Google suchen", "Bild mit Yandex suchen", "Leseansicht", "Seite übersetzen",
-"B"
+"B",
+"s", "von", "Abgeschlossen", "Alle Downloads anzeigen", "An Symbolleiste angeheftet", "Zum Öffnen klicken", "Mehr", "Erweiterung ist deaktiviert", "Erweiterungen verwalten", "Deaktivieren", "Aktivieren", "Erweiterungseinstellungen"
 ]);

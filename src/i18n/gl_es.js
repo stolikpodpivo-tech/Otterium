@@ -36,5 +36,6 @@ OT_I18N.lang('gl_es', [
 "Nova lapela á dereita", "Duplicar", "Soltar lapela", "Fixar lapela", "Recarga automática: desactivar", "Recargar cada…", "15 segundos", "30 segundos", "1 minuto", "5 minutos", "15 minutos", "Pechar lapelas á dereita", "Pechar outras lapelas", "Pechar duplicadas", "Pechadas recentemente…", "Pechadas recentemente", "Aínda non hai lapelas pechadas", "Buscar nas lapelas pechadas",
 "Copiado", "Non se puido copiar", "Copiar", "Copiar contrasinal seguro", "Ir á lapela", "Cortar", "Copiar", "Pegar", "Pegar e ir", "Seleccionar todo", "Copiar ligazón limpa", "Código QR da páxina", "Ligazón copiada sen etiquetas de seguimento", "Apunta a cámara do móbil aquí para abrir a páxina nel", "Restablecer o zoom da páxina", "Xerar contrasinal", "Contrasinal seguro copiado", "Minirreprodutor", "Lapela", "Ordes", "Que facer? Por exemplo: marcadores, contrasinal, VPN",
 "kB", "MB", "GB", "Descargas", "Aínda non hai descargas", "Fallou a descarga", "Cancelada", "En pausa", "Cancelar", "Continuar", "Amosar no cartafol", "Quitar da lista", "Abrir ficheiro", "Copiar ligazón do ficheiro", "Descargar de novo", "Baleirar lista", "Buscar «{0}»", "Traducir o seleccionado", "Abrir nunha lapela en segundo plano", "Buscar imaxe en Google", "Buscar imaxe en Yandex", "Modo lectura", "Traducir páxina",
-"B"
+"B",
+"s", "de", "Completada", "Amosar todas as descargas", "Fixada na barra de ferramentas", "Preme para abrir", "Máis", "A extensión está desactivada", "Xestionar extensións", "Desactivar", "Activar", "Configuración da extensión"
 ]);

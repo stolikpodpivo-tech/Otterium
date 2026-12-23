@@ -34,5 +34,6 @@ OT_I18N.lang('nn_no', [
 "Ny fane til høgre", "Dupliser", "Løys fane", "Fest fane", "Automatisk oppdatering: av", "Oppdater kvart…", "15 sekund", "30 sekund", "1 minutt", "5 minutt", "15 minutt", "Lukk faner til høgre", "Lukk andre faner", "Lukk duplikat", "Nyleg lukka…", "Nyleg lukka", "Ingen lukka faner enno", "Søk i lukka faner",
 "Kopiert", "Klarte ikkje å kopiere", "Kopier", "Kopier sterkt passord", "Byt til fana", "Klipp ut", "Kopier", "Lim inn", "Lim inn og gå", "Merk alt", "Kopier rein lenkje", "QR-kode for sida", "Lenkje kopiert utan sporingsmerke", "Rett telefonkameraet hit for å opne sida der", "Tilbakestill sidezoom", "Lag passord", "Sterkt passord kopiert", "Minispelar", "Fane", "Kommandoar", "Kva vil du gjere? Til dømes: bokmerke, passord, VPN",
 "kB", "MB", "GB", "Nedlastingar", "Ingen nedlastingar enno", "Nedlastinga mislukkast", "Avbrote", "Sett på pause", "Avbryt", "Hald fram", "Vis i mappe", "Fjern frå lista", "Opne fil", "Kopier nedlastingslenkje", "Last ned på nytt", "Tøm lista", "Søk etter «{0}»", "Omset markering", "Opne i bakgrunnsfane", "Søk bilete med Google", "Søk bilete med Yandex", "Lesevising", "Omset sida",
-"B"
+"B",
+"s", "av", "Fullført", "Vis alle nedlastingar", "Festa til verktøylinja", "Klikk for å opne", "Meir", "Utvidinga er slått av", "Handter utvidingar", "Slå av", "Slå på", "Innstillingar for utvidinga"
 ]);

@@ -36,5 +36,6 @@ OT_I18N.lang('mt_mt', [
 "Tab ġdida fuq il-lemin", "Duplika", "Neħħi t-tab imwaħħla", "Waħħal it-tab", "Aġġornament awtomatiku: itfi", "Aġġorna kull…", "15-il sekonda", "30 sekonda", "Minuta", "5 minuti", "15-il minuta", "Agħlaq it-tabs fuq il-lemin", "Agħlaq it-tabs l-oħra", "Agħlaq id-duplikati", "Magħluqa reċentement…", "Magħluqa reċentement", "Għad m'hemmx tabs magħluqa", "Fittex fit-tabs magħluqa",
 "Ikkupjat", "Ma setax jiġi kkupjat", "Ikkopja", "Ikkopja password b'saħħitha", "Mur fit-tab", "Aqta'", "Ikkopja", "Waħħal", "Waħħal u mur", "Agħżel kollox", "Ikkopja link nadif", "Kodiċi QR tal-paġna", "Il-link ġiet ikkupjata mingħajr tags ta' traċċar", "Ipponta l-kamera tat-telefon hawn biex tiftaħ il-paġna fuqu", "Irrisettja ż-żum tal-paġna", "Iġġenera password", "Password b'saħħitha kkupjata", "Mini player", "Tab", "Kmandi", "X'għandek tagħmel? Pereżempju: bookmarks, password, VPN",
 "KB", "MB", "GB", "Downloads", "Għad m'hemmx downloads", "Id-download falla", "Ikkanċellat", "Imwaqqaf", "Ikkanċella", "Kompli", "Uri fil-folder", "Neħħi mil-lista", "Iftaħ il-fajl", "Ikkopja l-link tal-fajl", "Erġa' niżżel", "Battal il-lista", "Fittex “{0}”", "Ittraduċi l-għażla", "Iftaħ f'tab fl-isfond", "Fittex l-immaġni fuq Google", "Fittex l-immaġni fuq Yandex", "Mod tal-qari", "Ittraduċi l-paġna",
-"B"
+"B",
+"s", "minn", "Lest", "Uri d-downloads kollha", "Imwaħħla mal-toolbar", "Ikklikkja biex tiftaħ", "Aktar", "L-estensjoni hija mitfija", "Immaniġġja l-estensjonijiet", "Itfi", "Ixgħel", "Settings tal-estensjoni"
 ]);

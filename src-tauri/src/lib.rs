@@ -216,6 +216,8 @@ pub fn run() {
             ctx_menu::hide_ctx,
             ctx_menu::ctx_choose,
             ctx_menu::ctx_highlight,
+            ctx_menu::update_ctx,
+            ctx_menu::ctx_act,
             ctx_menu::clipboard_text,
             ctx_menu::qr_svg,
             downloads::downloads_list,

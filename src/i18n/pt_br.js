@@ -34,5 +34,6 @@ OT_I18N.lang('pt_br', [
 "Nova aba à direita", "Duplicar", "Desafixar aba", "Fixar aba", "Recarregar automático: desligar", "Recarregar a cada…", "15 segundos", "30 segundos", "1 minuto", "5 minutos", "15 minutos", "Fechar abas à direita", "Fechar outras abas", "Fechar duplicadas", "Fechadas recentemente…", "Fechadas recentemente", "Nenhuma aba fechada ainda", "Pesquisar abas fechadas",
 "Copiado", "Não foi possível copiar", "Copiar", "Copiar senha forte", "Ir para a aba", "Recortar", "Copiar", "Colar", "Colar e ir", "Selecionar tudo", "Copiar link limpo", "QR code da página", "Link copiado sem rastreadores", "Aponte a câmera do celular para abrir a página nele", "Redefinir zoom da página", "Gerar senha", "Senha forte copiada", "Miniplayer", "Aba", "Comandos", "O que fazer? Por exemplo: favoritos, senha, VPN",
 "KB", "MB", "GB", "Downloads", "Nenhum download ainda", "Falha no download", "Cancelado", "Pausado", "Cancelar", "Retomar", "Mostrar na pasta", "Remover da lista", "Abrir arquivo", "Copiar link do arquivo", "Baixar novamente", "Limpar lista", "Pesquisar “{0}”", "Traduzir seleção", "Abrir em aba em segundo plano", "Pesquisar imagem no Google", "Pesquisar imagem no Yandex", "Modo de leitura", "Traduzir página",
-"B"
+"B",
+"s", "de", "Concluído", "Mostrar todos os downloads", "Fixada na barra", "Clique para abrir", "Mais", "A extensão está desativada", "Gerenciar extensões", "Desativar", "Ativar", "Configurações da extensão"
 ]);

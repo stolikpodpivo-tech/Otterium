@@ -34,8 +34,27 @@
         const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = it.img; img.onerror = () => img.remove(); ic.appendChild(img);
       }
       const label = document.createElement('span'); label.className = 'label'; label.textContent = it.label || '';
-      b.append(ic, label);
+      if (it.sub !== undefined || it.bar !== undefined) {
+        // Two lines: name, then status (and a progress bar).
+        b.classList.add('two');
+        const col = document.createElement('span'); col.className = 'txt';
+        col.appendChild(label);
+        const sub = document.createElement('span'); sub.className = 'sub' + (it.subWarn ? ' warn' : ''); sub.textContent = it.sub || '';
+        col.appendChild(sub);
+        if (typeof it.bar === 'number') {
+          const bar = document.createElement('span'); bar.className = 'bar' + (it.bar < 0 ? ' wait' : '');
+          const fill = document.createElement('i'); fill.style.width = (it.bar < 0 ? 30 : Math.round(it.bar * 100)) + '%';
+          bar.appendChild(fill); col.appendChild(bar);
+        }
+        b.append(ic, col);
+      } else b.append(ic, label);
       if (it.hint) { const h = document.createElement('span'); h.className = 'hint'; h.textContent = it.hint; b.appendChild(h); }
+      for (const a of it.actions || []) {
+        const x = document.createElement('span'); x.className = 'act'; x.title = a.title || ''; x.setAttribute('role', 'button');
+        x.innerHTML = a.svg || ''; // markup from Otterium's own code
+        x.onclick = (e) => { e.stopPropagation(); invoke(a.keep ? 'ctx_act' : 'ctx_choose', { id: a.id }); };
+        b.appendChild(x);
+      }
       b.onclick = () => choose(b);
       b.onmouseenter = () => { sel = buttons.indexOf(b); buttons.forEach((x, n) => x.classList.toggle('sel', n === sel)); };
       list.appendChild(b); buttons.push(b);
@@ -77,6 +96,12 @@
   });
   // A click anywhere else closes it (ignore the focus bounce while showing).
   window.addEventListener('blur', () => { if (!passive && Date.now() - openedAt > 300) close(); });
+  T.event.listen('ctx-update', (e) => {
+    items = Array.isArray(e.payload) ? e.payload : items;
+    const keep = list.scrollTop;
+    draw();
+    list.scrollTop = keep;
+  });
   T.event.listen('ctx-select', (e) => {
     const i = Number(e.payload);
     sel = i;

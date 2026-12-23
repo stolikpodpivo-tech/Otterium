@@ -34,5 +34,6 @@ OT_I18N.lang('et_ee', [
 "Uus vaheleht paremale", "Dubleeri", "Vabasta vaheleht", "Kinnita vaheleht", "Automaatne värskendus: väljas", "Värskenda iga…", "15 sekundit", "30 sekundit", "1 minut", "5 minutit", "15 minutit", "Sulge paremal olevad vahelehed", "Sulge teised vahelehed", "Sulge duplikaadid", "Hiljuti suletud…", "Hiljuti suletud", "Suletud vahelehti veel pole", "Otsi suletud vahelehtedest",
 "Kopeeritud", "Kopeerimine ebaõnnestus", "Kopeeri", "Kopeeri tugev parool", "Lülitu vahelehele", "Lõika", "Kopeeri", "Kleebi", "Kleebi ja ava", "Vali kõik", "Kopeeri puhas link", "Lehe QR-kood", "Link kopeeritud ilma jälgimismärgisteta", "Suuna telefoni kaamera siia, et leht seal avada", "Lähtesta lehe suum", "Loo parool", "Tugev parool kopeeritud", "Minimängija", "Vaheleht", "Käsud", "Mida teha? Näiteks: järjehoidjad, parool, VPN",
 "kB", "MB", "GB", "Allalaadimised", "Allalaadimisi veel pole", "Allalaadimine nurjus", "Tühistatud", "Peatatud", "Tühista", "Jätka", "Näita kaustas", "Eemalda loendist", "Ava fail", "Kopeeri faili link", "Laadi uuesti alla", "Tühjenda loend", "Otsi „{0}”", "Tõlgi valik", "Ava taustal vahelehel", "Otsi pilti Google'is", "Otsi pilti Yandexis", "Lugemisvaade", "Tõlgi leht",
-"B"
+"B",
+"s", "/", "Lõpetatud", "Näita kõiki allalaadimisi", "Kinnitatud tööriistaribale", "Klõpsa avamiseks", "Veel", "Laiendus on välja lülitatud", "Halda laiendusi", "Lülita välja", "Lülita sisse", "Laienduse sätted"
 ]);

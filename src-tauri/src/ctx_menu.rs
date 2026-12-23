@@ -14,6 +14,8 @@ pub const CTX_LABEL: &str = "ctx";
 /// x, y (where it was asked for), width, height, in logical pixels.
 static GEOMETRY: Mutex<(f64, f64, f64, f64)> = Mutex::new((0.0, 0.0, 240.0, 200.0));
 static PAYLOAD: Mutex<Option<serde_json::Value>> = Mutex::new(None);
+/// The menu hangs to the left of `x` (dropdowns of toolbar buttons on the right).
+static ALIGN_RIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn place(app: &AppHandle) {
     let Some(view) = app.get_webview(CTX_LABEL) else { return };
@@ -21,7 +23,13 @@ fn place(app: &AppHandle) {
     let (ww, wh) = window_size(app).unwrap_or((1280.0, 840.0));
     let h = h.min(wh - 8.0).max(20.0);
     // Opens to the right and down; flips when there is no room.
-    let x = if x + w > ww - 4.0 { (x - w).max(4.0) } else { x };
+    let x = if ALIGN_RIGHT.load(std::sync::atomic::Ordering::Relaxed) {
+        (x - w).max(4.0)
+    } else if x + w > ww - 4.0 {
+        (x - w).max(4.0)
+    } else {
+        x
+    };
     let y = if y + h > wh - 4.0 { (wh - h - 4.0).max(4.0) } else { y };
     let _ = view.set_position(LogicalPosition::new(x, y));
     let _ = view.set_size(LogicalSize::new(w, h));
@@ -33,8 +41,9 @@ fn place(app: &AppHandle) {
 /// `[{ id, label, icon?, hint?, disabled?, sep? }]`; `search` adds a filter
 /// field on top (for long lists like recently closed tabs).
 #[tauri::command(async)]
-pub fn show_ctx(app: AppHandle, items: serde_json::Value, x: f64, y: f64, search: Option<bool>, title: Option<String>, placeholder: Option<String>, passive: Option<bool>, width: Option<f64>) -> Result<(), String> {
+pub fn show_ctx(app: AppHandle, items: serde_json::Value, x: f64, y: f64, search: Option<bool>, title: Option<String>, placeholder: Option<String>, passive: Option<bool>, width: Option<f64>, right: Option<bool>) -> Result<(), String> {
     let passive = passive.unwrap_or(false);
+    ALIGN_RIGHT.store(right.unwrap_or(false), std::sync::atomic::Ordering::Relaxed);
     let z = ui_zoom();
     if let Ok(mut g) = GEOMETRY.lock() {
         g.0 = x * z;
@@ -71,6 +80,23 @@ pub fn show_ctx(app: AppHandle, items: serde_json::Value, x: f64, y: f64, search
         let _ = view.set_focus();
     }
     Ok(())
+}
+
+/// New rows for the open menu (download progress) without moving it.
+#[tauri::command(async)]
+pub fn update_ctx(app: AppHandle, items: serde_json::Value) {
+    if let Ok(mut p) = PAYLOAD.lock() {
+        if let Some(v) = p.as_mut() {
+            v["items"] = items.clone();
+        }
+    }
+    let _ = app.emit_to(CTX_LABEL, "ctx-update", items);
+}
+
+/// A button inside a row that keeps the menu open (pause a download).
+#[tauri::command(async)]
+pub fn ctx_act(app: AppHandle, id: String) {
+    let _ = app.emit_to("main", "ctx-action", id);
 }
 
 /// Moves the highlighted row of a passive list.

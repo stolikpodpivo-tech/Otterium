@@ -36,5 +36,6 @@ OT_I18N.lang('id_id', [
 "Tab baru di kanan", "Duplikat", "Lepas sematan tab", "Sematkan tab", "Muat ulang otomatis: matikan", "Muat ulang setiap…", "15 detik", "30 detik", "1 menit", "5 menit", "15 menit", "Tutup tab di kanan", "Tutup tab lain", "Tutup duplikat", "Baru ditutup…", "Baru ditutup", "Belum ada tab yang ditutup", "Cari tab yang ditutup",
 "Disalin", "Gagal menyalin", "Salin", "Salin kata sandi kuat", "Beralih ke tab", "Potong", "Salin", "Tempel", "Tempel dan buka", "Pilih semua", "Salin tautan bersih", "Kode QR halaman", "Tautan disalin tanpa tag pelacak", "Arahkan kamera ponsel ke sini untuk membuka halaman di ponsel", "Atur ulang zoom halaman", "Buat kata sandi", "Kata sandi kuat disalin", "Pemutar mini", "Tab", "Perintah", "Mau apa? Misalnya: bookmark, kata sandi, VPN",
 "KB", "MB", "GB", "Unduhan", "Belum ada unduhan", "Unduhan gagal", "Dibatalkan", "Dijeda", "Batal", "Lanjutkan", "Tampilkan di folder", "Hapus dari daftar", "Buka file", "Salin tautan file", "Unduh lagi", "Bersihkan daftar", "Cari “{0}”", "Terjemahkan pilihan", "Buka di tab latar belakang", "Cari gambar di Google", "Cari gambar di Yandex", "Mode baca", "Terjemahkan halaman",
-"B"
+"B",
+"dtk", "dari", "Selesai", "Tampilkan semua unduhan", "Disematkan ke bilah alat", "Klik untuk membuka", "Lainnya", "Ekstensi dinonaktifkan", "Kelola ekstensi", "Nonaktifkan", "Aktifkan", "Setelan ekstensi"
 ]);

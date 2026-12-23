@@ -36,5 +36,6 @@ OT_I18N.lang('eu_es', [
 "Fitxa berria eskuinean", "Bikoiztu", "Askatu fitxa", "Ainguratu fitxa", "Freskatze automatikoa: desaktibatu", "Freskatu …ro", "15 segundo", "30 segundo", "Minutu 1", "5 minutu", "15 minutu", "Itxi eskuineko fitxak", "Itxi beste fitxak", "Itxi bikoiztuak", "Duela gutxi itxitakoak…", "Duela gutxi itxitakoak", "Oraindik ez dago itxitako fitxarik", "Bilatu itxitako fitxetan",
 "Kopiatuta", "Ezin izan da kopiatu", "Kopiatu", "Kopiatu pasahitz sendoa", "Joan fitxara", "Ebaki", "Kopiatu", "Itsatsi", "Itsatsi eta joan", "Hautatu dena", "Kopiatu esteka garbia", "Orriaren QR kodea", "Esteka jarraipen-etiketarik gabe kopiatu da", "Zuzendu telefonoaren kamera hona orria bertan irekitzeko", "Berrezarri orriaren zooma", "Sortu pasahitza", "Pasahitz sendoa kopiatu da", "Mini erreproduzigailua", "Fitxa", "Komandoak", "Zer egin? Adibidez: laster-markak, pasahitza, VPN",
 "kB", "MB", "GB", "Deskargak", "Oraindik ez dago deskargarik", "Deskargak huts egin du", "Bertan behera utzita", "Pausatuta", "Utzi", "Jarraitu", "Erakutsi karpetan", "Kendu zerrendatik", "Ireki fitxategia", "Kopiatu fitxategiaren esteka", "Deskargatu berriro", "Garbitu zerrenda", "Bilatu «{0}»", "Itzuli hautatutakoa", "Ireki atzeko planoko fitxan", "Bilatu irudia Google-n", "Bilatu irudia Yandex-en", "Irakurketa modua", "Itzuli orria",
-"B"
+"B",
+"s", "/", "Osatuta", "Erakutsi deskarga guztiak", "Tresna-barran ainguratuta", "Egin klik irekitzeko", "Gehiago", "Hedapena desaktibatuta dago", "Kudeatu hedapenak", "Desaktibatu", "Aktibatu", "Hedapenaren ezarpenak"
 ]);

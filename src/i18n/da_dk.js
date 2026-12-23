@@ -34,5 +34,6 @@ OT_I18N.lang('da_dk', [
 "Ny fane til højre", "Dupliker", "Frigør fane", "Fastgør fane", "Automatisk genindlæsning: fra", "Genindlæs hver…", "15 sekunder", "30 sekunder", "1 minut", "5 minutter", "15 minutter", "Luk faner til højre", "Luk andre faner", "Luk dubletter", "Nyligt lukkede…", "Nyligt lukkede", "Ingen lukkede faner endnu", "Søg i lukkede faner",
 "Kopieret", "Kunne ikke kopiere", "Kopiér", "Kopiér stærk adgangskode", "Skift til fanen", "Klip", "Kopiér", "Indsæt", "Indsæt og gå", "Markér alt", "Kopiér ren link", "Sidens QR-kode", "Link kopieret uden sporingstags", "Peg telefonens kamera her for at åbne siden på den", "Nulstil sidezoom", "Generér adgangskode", "Stærk adgangskode kopieret", "Miniafspiller", "Fane", "Kommandoer", "Hvad vil du gøre? For eksempel: bogmærker, adgangskode, VPN",
 "kB", "MB", "GB", "Overførsler", "Ingen overførsler endnu", "Overførslen mislykkedes", "Annulleret", "Sat på pause", "Annuller", "Genoptag", "Vis i mappe", "Fjern fra listen", "Åbn fil", "Kopiér link til filen", "Hent igen", "Ryd listen", "Søg efter “{0}”", "Oversæt markering", "Åbn i baggrundsfane", "Søg billede med Google", "Søg billede med Yandex", "Læsevisning", "Oversæt siden",
-"B"
+"B",
+"s", "af", "Fuldført", "Vis alle overførsler", "Fastgjort til værktøjslinjen", "Klik for at åbne", "Mere", "Udvidelsen er slået fra", "Administrer udvidelser", "Slå fra", "Slå til", "Udvidelsens indstillinger"
 ]);

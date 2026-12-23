@@ -500,7 +500,8 @@
   function showCtx(items, x, y, handlers, opts = {}) {
     for (const k of Object.keys(CTX)) delete CTX[k];
     Object.assign(CTX, handlers);
-    call('show_ctx', { items, x, y, search: !!opts.search, title: opts.title || null, placeholder: opts.placeholder || null, passive: !!opts.passive, width: opts.width || null }, { silent: true });
+    if (dropKind) { $$('#btn-dl, #btn-ext').forEach(b => b.classList.remove('active')); dropKind = ''; }
+    call('show_ctx', { items, x, y, search: !!opts.search, title: opts.title || null, placeholder: opts.placeholder || null, passive: !!opts.passive, width: opts.width || null, right: !!opts.right }, { silent: true });
   }
   const tabTimers = {};
   function setTabTimer(id, sec) {
@@ -1828,6 +1829,7 @@
   function onDownloads(list) {
     downloads = Array.isArray(list) ? list : [];
     drawDownloadButton();
+    refreshDownloadsMenu();
     if (state.dock.open && state.dock.type === 'panel' && state.dock.panel === 'downloads') renderDownloadsDock();
   }
   function renderDownloadsDock() {
@@ -1885,6 +1887,144 @@
       body.push(clear);
     }
     dom.dockBody.replaceChildren(...body);
+  }
+
+
+  /* ------------------------------------------------------------------
+     Toolbar dropdowns like Firefox: downloads and extensions.
+     ------------------------------------------------------------------ */
+  let dropKind = '', dropClosedAt = 0, dropClosedKind = '';
+  const SV2 = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const DI = {
+    file: SV2('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
+    zip: SV2('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M11 6h1M11 9h1M11 12h1M10.5 15h2v2.5h-2z"/>'),
+    img: SV2('<rect x="4" y="4" width="16" height="16" rx="2.5"/><circle cx="9.5" cy="9.5" r="1.6"/><path d="m20 15-4.5-4.5L6 20"/>'),
+    media: SV2('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>'),
+    app: SV2('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 8.5h16M8 13h8M8 16h5"/>'),
+    folder: SV2('<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'),
+    pause: SV2('<path d="M9 6v12M15 6v12"/>'),
+    play: SV2('<path d="M8 5.5v13l10-6.5z"/>'),
+    x: SV2('<path d="M6 6l12 12M18 6 6 18"/>'),
+    retry: SV2('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
+    dots: SV2('<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>'),
+    puzzle: SV2('<path d="M10 3.5a2 2 0 0 1 4 0V5h3a1 1 0 0 1 1 1v3h1.5a2 2 0 0 1 0 4H18v4a1 1 0 0 1-1 1h-3.5v-1.5a2 2 0 0 0-4 0V18H6a1 1 0 0 1-1-1v-3.5h1.5a2 2 0 0 0 0-4H5V6a1 1 0 0 1 1-1h4z"/>'),
+    gear: SV2('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+    trash: SV2('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
+    power: SV2('<path d="M12 3v8M6.3 7a8 8 0 1 0 11.4 0"/>'),
+  };
+  const fileIcon = (name) => {
+    const ext = (/\.([a-z0-9]+)$/i.exec(name || '') || [])[1]?.toLowerCase() || '';
+    if (/^(zip|rar|7z|tar|gz|xz|bz2)$/.test(ext)) return DI.zip;
+    if (/^(png|jpe?g|gif|webp|bmp|svg|ico|avif|heic)$/.test(ext)) return DI.img;
+    if (/^(mp4|mkv|webm|avi|mov|mp3|wav|flac|ogg|m4a|aac)$/.test(ext)) return DI.media;
+    if (/^(exe|msi|apk|dmg|appx|msix)$/.test(ext)) return DI.app;
+    return DI.file;
+  };
+  function openDrop(kind, btn, items, handlers, opts = {}) {
+    const r = btn.getBoundingClientRect();
+    showCtx(items, r.right, r.bottom + 6, handlers, { ...opts, right: true });
+    dropKind = kind;
+    btn.classList.add('active');
+  }
+  // A click on the button of an open dropdown closes it instead of reopening.
+  const justClosed = (kind) => dropClosedKind === kind && Date.now() - dropClosedAt < 300;
+
+  const dlSpeed = {};
+  function downloadItems() {
+    const handlers = {};
+    const items = [];
+    const now = Date.now();
+    for (const d of downloads.slice(0, 8)) {
+      const it = { id: 'd' + d.id, label: d.name || d.url, svg: fileIcon(d.name), actions: [] };
+      const size = fmtBytes(d.total > 0 ? d.total : d.received);
+      if (d.state === 'progress' || d.state === 'paused') {
+        const prev = dlSpeed[d.id];
+        let speed = '';
+        if (prev && now > prev.t) { const v = (d.received - prev.got) / ((now - prev.t) / 1000); if (v > 0) prev.v = prev.v ? prev.v * 0.6 + v * 0.4 : v; }
+        if (!prev || now - prev.t > 900) dlSpeed[d.id] = { t: now, got: d.received, v: prev?.v || 0 };
+        const v = dlSpeed[d.id].v;
+        if (d.state === 'progress' && v > 0) speed = ` — ${fmtBytes(v)}/${t('с')}`;
+        it.sub = d.state === 'paused'
+          ? `${t('Пауза')} — ${fmtBytes(d.received)}${d.total > 0 ? ' ' + t('из') + ' ' + fmtBytes(d.total) : ''}`
+          : `${fmtBytes(d.received)}${d.total > 0 ? ' ' + t('из') + ' ' + fmtBytes(d.total) : ''}${speed}`;
+        it.bar = d.total > 0 ? d.received / d.total : -1;
+        if (d.state === 'progress') it.actions.push({ id: 'p' + d.id, svg: DI.pause, title: t('Пауза'), keep: true });
+        else it.actions.push({ id: 'r' + d.id, svg: DI.play, title: t('Продолжить'), keep: true });
+        it.actions.push({ id: 'c' + d.id, svg: DI.x, title: t('Отменить'), keep: true });
+        handlers['p' + d.id] = () => call('download_action', { id: d.id, action: 'pause' });
+        handlers['r' + d.id] = () => call('download_action', { id: d.id, action: 'resume' });
+        handlers['c' + d.id] = () => call('download_action', { id: d.id, action: 'cancel' });
+      } else if (d.state === 'done') {
+        it.sub = `${t('Завершена')} — ${size}`;
+        it.actions.push({ id: 'f' + d.id, svg: DI.folder, title: t('Показать в папке') });
+        handlers['d' + d.id] = () => call('download_action', { id: d.id, action: 'open' });
+        handlers['f' + d.id] = () => call('download_action', { id: d.id, action: 'folder' });
+      } else {
+        it.sub = d.state === 'canceled' ? t('Отменено') : t('Ошибка загрузки');
+        it.subWarn = true;
+        it.actions.push({ id: 'g' + d.id, svg: DI.retry, title: t('Скачать заново') });
+        handlers['g' + d.id] = () => call('open_next', { url: d.url, background: true });
+      }
+      if (!handlers['d' + d.id]) handlers['d' + d.id] = () => openPanelDock('downloads');
+      items.push(it);
+    }
+    if (!items.length) items.push({ id: 'none', label: t('Загрузок пока нет'), disabled: true });
+    items.push({ sep: true }, { id: 'all', label: t('Показать все загрузки') });
+    handlers.all = () => openPanelDock('downloads');
+    return { items, handlers };
+  }
+  function openDownloadsMenu(auto = false) {
+    if (!auto && justClosed('dl')) return;
+    const { items, handlers } = downloadItems();
+    openDrop('dl', $('#btn-dl'), items, handlers, { width: 360 });
+  }
+  function refreshDownloadsMenu() {
+    if (dropKind !== 'dl') return;
+    const { items, handlers } = downloadItems();
+    Object.assign(CTX, handlers);
+    call('update_ctx', { items }, { silent: true });
+  }
+
+  async function openExtMenu() {
+    if (justClosed('ext')) return;
+    await loadExtBar();
+    const pinned = extPinned();
+    const items = [], handlers = {};
+    extCache.forEach((x, i) => {
+      const has = !!(x.popup || x.page);
+      items.push({
+        id: 'e' + i, label: x.name, img: x.icon || null, svg: x.icon ? null : DI.puzzle,
+        sub: !x.enabled ? t('Отключено') : pinned.has(x.id) ? t('Закреплено на панели') : (has ? t('Нажмите, чтобы открыть') : t('У этого расширения нет своего окна')),
+        actions: [{ id: 'm' + i, svg: DI.dots, title: t('Ещё') }],
+      });
+      handlers['e' + i] = () => { if (x.enabled) openExtPopup(x, $('#btn-ext')); else toast(t('Расширение отключено')); };
+      handlers['m' + i] = () => extItemMenu(x);
+    });
+    if (!items.length) items.push({ id: 'none', label: t('Расширений пока нет'), disabled: true });
+    items.push({ sep: true }, { id: 'manage', label: t('Управление расширениями'), svg: DI.gear });
+    handlers.manage = () => openExtensions();
+    openDrop('ext', $('#btn-ext'), items, handlers, { width: 340, title: t('Расширения') });
+  }
+  function extItemMenu(x) {
+    const pinned = extPinned().has(x.id);
+    const items = [
+      { id: 'pin', label: pinned ? t('Открепить от панели') : t('Закрепить на панели'), svg: IC.pin, disabled: !x.enabled },
+      { id: 'on', label: x.enabled ? t('Отключить') : t('Включить'), svg: DI.power },
+      { id: 'opt', label: t('Настройки расширения'), svg: DI.gear, disabled: !x.page },
+      { sep: true },
+      { id: 'del', label: t('Удалить'), svg: DI.trash, danger: true },
+    ];
+    const b = $('#btn-ext').getBoundingClientRect();
+    showCtx(items, b.right, b.bottom + 6, {
+      pin: () => toggleExtPin(x.id),
+      on: async () => { await call('ext_enable', { id: x.id, on: !x.enabled }); loadExtBar(); },
+      opt: () => call('new_tab', { url: `chrome-extension://${x.id}/${x.page}` }),
+      del: async () => {
+        if (!(await askConfirm(t('Удалить расширение «{name}»?', { name: x.name }), t('Удалить')))) return;
+        await call('ext_remove', { id: x.id, name: x.name });
+        loadExtBar();
+      },
+    }, { right: true });
   }
 
   /* ------------------------------------------------------------------
@@ -2816,14 +2956,13 @@
   const extClosedAt = {};
   function openExtPopup(x, btn) {
     if (Date.now() - (extClosedAt[x.id] || 0) < 350) return; // that click closed it
-    if (!x.popup) {
-      if (x.page) call('new_tab', { url: `chrome-extension://${x.id}/${x.page}` });
-      else toast(t('У этого расширения нет своего окна'));
-      return;
-    }
+    // No popup of its own (it opens a side panel in Chrome): its page is
+    // shown in the same small window under the button, not in a tab.
+    const page = x.popup || x.page;
+    if (!page) { toast(t('У этого расширения нет своего окна')); return; }
     const r = btn.getBoundingClientRect();
     btn.classList.add('active');
-    call('ext_popup_open', { id: x.id, page: x.popup, right: r.right, top: r.bottom });
+    call('ext_popup_open', { id: x.id, page, right: r.right, top: r.bottom });
   }
   function drawExtBar() {
     const bar = $('#ext-bar');
@@ -3027,10 +3166,11 @@
     await listen('page-zoom', (e) => onPageZoom(e.payload));
     await listen('ctx-action', (e) => { const f = CTX[e.payload]; if (f) f(); });
     // A page menu closed without a choice gives the page its menu back.
+    await listen('ctx-closed', () => { if (dropKind) { dropClosedKind = dropKind; dropClosedAt = Date.now(); dropKind = ''; $$('#btn-dl, #btn-ext').forEach(b => b.classList.remove('active')); } });
     await listen('ctx-closed', () => { const r = pageMenuReq; if (r) setTimeout(() => { if (pageMenuReq === r) { pageMenuReq = 0; call('page_menu_pick', { req: r, command: -1 }, { silent: true }); } }, 250); });
     await listen('page-menu', (e) => onPageMenu(e.payload));
     await listen('downloads', (e) => onDownloads(e.payload));
-    await listen('download-started', () => { const b = $('#btn-dl'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
+    await listen('download-started', () => { const b = $('#btn-dl'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } setTimeout(() => openDownloadsMenu(true), 60); });
     onDownloads(await call('downloads_list', {}, { silent: true }));
     await listen('ext-popup-closed', (e) => {
       extClosedAt[e.payload] = Date.now();
@@ -3076,8 +3216,8 @@
     bindSelectionDrop();
     bindSupport();
     bindPlayer();
-    $('#btn-ext').onclick = () => openExtensions();
-    $('#btn-dl').onclick = () => togglePanelDock('downloads');
+    $('#btn-ext').onclick = () => openExtMenu();
+    $('#btn-dl').onclick = () => openDownloadsMenu();
     // Widths of tabs come back to normal when the mouse leaves the strip.
     dom.tabs.addEventListener('pointerleave', () => { if (lockedTabW) { lockedTabW = 0; renderTabs(); } });
     // Right click on the empty strip or "+": recently closed tabs.

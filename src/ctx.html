@@ -27,6 +27,21 @@
     body.passive .item { height: 36px; }
     body.passive .item .hint { margin-left: auto; }
     body.passive .item .label b { font-weight: 600; color: #fff; }
+    .item.two { height: auto; min-height: 46px; padding: 6px 8px 6px 10px; align-items: center; }
+    .item.two .ic { width: 28px; height: 28px; }
+    .item.two .ic svg { width: 22px; height: 22px; }
+    .item.two .ic img { width: 24px; height: 24px; border-radius: 5px; }
+    .item .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .item .txt .label { flex: none; font-weight: 600; }
+    .item .sub { font-size: 11.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item .sub.warn { color: #fca5a5; }
+    .item .bar { display: block; height: 3px; margin-top: 3px; border-radius: 2px; background: rgba(255,255,255,.09); overflow: hidden; }
+    .item .bar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #8b5cf6, #c084fc); transition: width .3s; }
+    .item .bar.wait i { animation: ctx-wait 1.2s ease-in-out infinite; }
+    @keyframes ctx-wait { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+    .item .act { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border-radius: 7px; color: var(--text-dim); }
+    .item .act svg { width: 17px; height: 17px; }
+    .item .act:hover { background: rgba(255,255,255,.1); color: #fff; }
     .sep { height: 1px; margin: 4px 6px; background: rgba(255, 255, 255, 0.08); }
     .empty { padding: 10px; color: var(--text-dim); font-size: 12.5px; }
     @keyframes ctx-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }

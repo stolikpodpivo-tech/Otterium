@@ -34,5 +34,6 @@ OT_I18N.lang('cs_cz', [
 "Nový panel vpravo", "Duplikovat", "Odepnout panel", "Připnout panel", "Automatické obnovení: vypnout", "Obnovovat každých…", "15 sekund", "30 sekund", "1 minuta", "5 minut", "15 minut", "Zavřít panely vpravo", "Zavřít ostatní panely", "Zavřít duplicity", "Nedávno zavřené…", "Nedávno zavřené", "Zatím žádné zavřené panely", "Hledat v zavřených panelech",
 "Zkopírováno", "Kopírování se nezdařilo", "Kopírovat", "Kopírovat silné heslo", "Přepnout na panel", "Vyjmout", "Kopírovat", "Vložit", "Vložit a přejít", "Vybrat vše", "Kopírovat čistý odkaz", "QR kód stránky", "Odkaz zkopírován bez sledovacích značek", "Namiřte fotoaparát telefonu a otevřete stránku v něm", "Obnovit lupu stránky", "Vygenerovat heslo", "Silné heslo zkopírováno", "Minipřehrávač", "Panel", "Příkazy", "Co udělat? Například: záložky, heslo, VPN",
 "kB", "MB", "GB", "Stažené soubory", "Zatím žádná stahování", "Stahování selhalo", "Zrušeno", "Pozastaveno", "Zrušit", "Pokračovat", "Zobrazit ve složce", "Odebrat ze seznamu", "Otevřít soubor", "Kopírovat odkaz na soubor", "Stáhnout znovu", "Vymazat seznam", "Hledat „{0}“", "Přeložit výběr", "Otevřít v panelu na pozadí", "Hledat obrázkem v Google", "Hledat obrázkem v Yandexu", "Režim čtení", "Přeložit stránku",
-"B"
+"B",
+"s", "z", "Dokončeno", "Zobrazit všechna stahování", "Připnuto na lištu", "Klepnutím otevřete", "Další", "Rozšíření je vypnuté", "Spravovat rozšíření", "Vypnout", "Zapnout", "Nastavení rozšíření"
 ]);

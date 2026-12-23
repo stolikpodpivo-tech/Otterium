@@ -34,5 +34,6 @@ OT_I18N.lang('it_it', [
 "Nuova scheda a destra", "Duplica", "Sblocca scheda", "Fissa scheda", "Ricarica automatica: disattiva", "Ricarica ogni…", "15 secondi", "30 secondi", "1 minuto", "5 minuti", "15 minuti", "Chiudi schede a destra", "Chiudi altre schede", "Chiudi duplicati", "Chiuse di recente…", "Chiuse di recente", "Nessuna scheda chiusa", "Cerca nelle schede chiuse",
 "Copiato", "Impossibile copiare", "Copia", "Copia password sicura", "Passa alla scheda", "Taglia", "Copia", "Incolla", "Incolla e vai", "Seleziona tutto", "Copia link pulito", "Codice QR della pagina", "Link copiato senza tracciamento", "Inquadra con la fotocamera del telefono per aprire la pagina", "Reimposta zoom pagina", "Genera password", "Password sicura copiata", "Mini lettore", "Scheda", "Comandi", "Cosa fare? Ad esempio: segnalibri, password, VPN",
 "KB", "MB", "GB", "Download", "Nessun download", "Download non riuscito", "Annullato", "In pausa", "Annulla", "Riprendi", "Mostra nella cartella", "Rimuovi dall'elenco", "Apri file", "Copia link del file", "Scarica di nuovo", "Svuota elenco", "Cerca «{0}»", "Traduci selezione", "Apri in scheda in background", "Cerca immagine con Google", "Cerca immagine con Yandex", "Modalità lettura", "Traduci pagina",
-"B"
+"B",
+"s", "di", "Completato", "Mostra tutti i download", "Fissata sulla barra", "Fai clic per aprire", "Altro", "L'estensione è disattivata", "Gestisci estensioni", "Disattiva", "Attiva", "Impostazioni dell'estensione"
 ]);

@@ -34,5 +34,6 @@ OT_I18N.lang('sv_se', [
 "Ny flik till höger", "Duplicera", "Lossa flik", "Fäst flik", "Automatisk uppdatering: av", "Uppdatera var…", "15 sekunder", "30 sekunder", "1 minut", "5 minuter", "15 minuter", "Stäng flikar till höger", "Stäng andra flikar", "Stäng dubbletter", "Nyligen stängda…", "Nyligen stängda", "Inga stängda flikar än", "Sök bland stängda flikar",
 "Kopierat", "Kunde inte kopiera", "Kopiera", "Kopiera starkt lösenord", "Växla till fliken", "Klipp ut", "Kopiera", "Klistra in", "Klistra in och gå", "Markera allt", "Kopiera ren länk", "Sidans QR-kod", "Länk kopierad utan spårningstaggar", "Rikta telefonens kamera hit för att öppna sidan där", "Återställ sidzoom", "Skapa lösenord", "Starkt lösenord kopierat", "Minispelare", "Flik", "Kommandon", "Vad vill du göra? Till exempel: bokmärken, lösenord, VPN",
 "kB", "MB", "GB", "Hämtningar", "Inga hämtningar än", "Hämtningen misslyckades", "Avbruten", "Pausad", "Avbryt", "Fortsätt", "Visa i mapp", "Ta bort från listan", "Öppna fil", "Kopiera hämtningslänk", "Hämta igen", "Rensa listan", "Sök efter ”{0}”", "Översätt markering", "Öppna i bakgrundsflik", "Sök bild med Google", "Sök bild med Yandex", "Läsläge", "Översätt sidan",
-"B"
+"B",
+"s", "av", "Slutförd", "Visa alla hämtningar", "Fäst i verktygsfältet", "Klicka för att öppna", "Mer", "Tillägget är avstängt", "Hantera tillägg", "Stäng av", "Slå på", "Tilläggets inställningar"
 ]);

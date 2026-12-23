@@ -34,5 +34,6 @@ OT_I18N.lang('sk_sk', [
 "Nová karta vpravo", "Duplikovať", "Odopnúť kartu", "Pripnúť kartu", "Automatické obnovenie: vypnúť", "Obnovovať každých…", "15 sekúnd", "30 sekúnd", "1 minúta", "5 minút", "15 minút", "Zavrieť karty vpravo", "Zavrieť ostatné karty", "Zavrieť duplikáty", "Nedávno zatvorené…", "Nedávno zatvorené", "Zatiaľ žiadne zatvorené karty", "Hľadať v zatvorených kartách",
 "Skopírované", "Kopírovanie zlyhalo", "Kopírovať", "Kopírovať silné heslo", "Prepnúť na kartu", "Vystrihnúť", "Kopírovať", "Vložiť", "Vložiť a prejsť", "Vybrať všetko", "Kopírovať čistý odkaz", "QR kód stránky", "Odkaz skopírovaný bez sledovacích značiek", "Namierte fotoaparát telefónu a otvorte stránku v ňom", "Obnoviť priblíženie stránky", "Vygenerovať heslo", "Silné heslo skopírované", "Miniprehrávač", "Karta", "Príkazy", "Čo urobiť? Napríklad: záložky, heslo, VPN",
 "kB", "MB", "GB", "Stiahnuté súbory", "Zatiaľ žiadne sťahovania", "Sťahovanie zlyhalo", "Zrušené", "Pozastavené", "Zrušiť", "Pokračovať", "Zobraziť v priečinku", "Odstrániť zo zoznamu", "Otvoriť súbor", "Kopírovať odkaz na súbor", "Stiahnuť znova", "Vymazať zoznam", "Hľadať „{0}“", "Preložiť výber", "Otvoriť na karte na pozadí", "Hľadať obrázkom v Google", "Hľadať obrázkom v Yandexe", "Režim čítania", "Preložiť stránku",
-"B"
+"B",
+"s", "z", "Dokončené", "Zobraziť všetky sťahovania", "Pripnuté na lištu", "Kliknutím otvoríte", "Viac", "Rozšírenie je vypnuté", "Spravovať rozšírenia", "Vypnúť", "Zapnúť", "Nastavenia rozšírenia"
 ]);

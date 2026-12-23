@@ -36,5 +36,6 @@ OT_I18N.lang('uz_uz', [
 "O'ngda yangi varaq", "Nusxalash", "Varaqni ajratish", "Varaqni qadash", "Avto-yangilash: o'chirish", "Har … yangilash", "15 soniya", "30 soniya", "1 daqiqa", "5 daqiqa", "15 daqiqa", "O'ngdagi varaqlarni yopish", "Boshqa varaqlarni yopish", "Takrorlarni yopish", "Yaqinda yopilganlar…", "Yaqinda yopilganlar", "Hali yopilgan varaq yo'q", "Yopilgan varaqlardan qidirish",
 "Nusxalandi", "Nusxalab bo'lmadi", "Nusxalash", "Kuchli parolni nusxalash", "Varaqqa o'tish", "Kesish", "Nusxalash", "Qo'yish", "Qo'yish va o'tish", "Hammasini belgilash", "Toza havolani nusxalash", "Sahifa QR kodi", "Havola kuzatuv belgilarisiz nusxalandi", "Sahifani telefonda ochish uchun kamerani shu yerga qarating", "Sahifa masshtabini tiklash", "Parol yaratish", "Kuchli parol nusxalandi", "Mini pleyer", "Varaq", "Buyruqlar", "Nima qilamiz? Masalan: xatcho'plar, parol, VPN",
 "KB", "MB", "GB", "Yuklanmalar", "Hali yuklanma yo'q", "Yuklab bo'lmadi", "Bekor qilindi", "Pauzada", "Bekor qilish", "Davom etish", "Jildda ko'rsatish", "Ro'yxatdan olib tashlash", "Faylni ochish", "Fayl havolasini nusxalash", "Qayta yuklab olish", "Ro'yxatni tozalash", "«{0}» qidirish", "Belgilanganni tarjima qilish", "Fon varag'ida ochish", "Rasmni Google'da qidirish", "Rasmni Yandex'da qidirish", "O'qish rejimi", "Sahifani tarjima qilish",
-"B"
+"B",
+"s", "/", "Tugallandi", "Barcha yuklanmalarni ko'rsatish", "Panelga qadalgan", "Ochish uchun bosing", "Yana", "Kengaytma o'chirilgan", "Kengaytmalarni boshqarish", "O'chirish", "Yoqish", "Kengaytma sozlamalari"
 ]);

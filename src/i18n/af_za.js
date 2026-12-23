@@ -36,5 +36,6 @@ OT_I18N.lang('af_za', [
 "Nuwe oortjie regs", "Dupliseer", "Maak oortjie los", "Speld oortjie vas", "Outomatiese herlaai: af", "Herlaai elke…", "15 sekondes", "30 sekondes", "1 minuut", "5 minute", "15 minute", "Sluit oortjies regs", "Sluit ander oortjies", "Sluit duplikate", "Onlangs gesluit…", "Onlangs gesluit", "Nog geen geslote oortjies nie", "Soek geslote oortjies",
 "Gekopieer", "Kon nie kopieer nie", "Kopieer", "Kopieer sterk wagwoord", "Skakel na oortjie", "Sny", "Kopieer", "Plak", "Plak en gaan", "Kies alles", "Kopieer skoon skakel", "Bladsy se QR-kode", "Skakel gekopieer sonder naspoorplakkers", "Rig jou foon se kamera hierheen om die bladsy daarop oop te maak", "Stel bladsyzoem terug", "Genereer wagwoord", "Sterk wagwoord gekopieer", "Minispeler", "Oortjie", "Opdragte", "Wat om te doen? Byvoorbeeld: boekmerke, wagwoord, VPN",
 "KB", "MB", "GB", "Aflaaie", "Nog geen aflaaie nie", "Aflaai het misluk", "Gekanselleer", "Onderbreek", "Kanselleer", "Hervat", "Wys in vouer", "Verwyder van lys", "Maak lêer oop", "Kopieer lêerskakel", "Laai weer af", "Maak lys skoon", "Soek na “{0}”", "Vertaal keuse", "Maak oop in agtergrondoortjie", "Soek prent met Google", "Soek prent met Yandex", "Leesaansig", "Vertaal bladsy",
-"B"
+"B",
+"s", "van", "Voltooi", "Wys alle aflaaie", "Op nutsbalk vasgespeld", "Klik om oop te maak", "Meer", "Uitbreiding is afgeskakel", "Bestuur uitbreidings", "Skakel af", "Skakel aan", "Uitbreidinginstellings"
 ]);

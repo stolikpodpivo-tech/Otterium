@@ -34,5 +34,6 @@ OT_I18N.lang('nl_nl', [
 "Nieuw tabblad rechts", "Dupliceren", "Tabblad losmaken", "Tabblad vastzetten", "Automatisch vernieuwen: uit", "Vernieuwen elke…", "15 seconden", "30 seconden", "1 minuut", "5 minuten", "15 minuten", "Tabbladen rechts sluiten", "Andere tabbladen sluiten", "Duplicaten sluiten", "Recent gesloten…", "Recent gesloten", "Nog geen gesloten tabbladen", "Gesloten tabbladen doorzoeken",
 "Gekopieerd", "Kopiëren mislukt", "Kopiëren", "Sterk wachtwoord kopiëren", "Naar tabblad gaan", "Knippen", "Kopiëren", "Plakken", "Plakken en openen", "Alles selecteren", "Schone link kopiëren", "QR-code van de pagina", "Link gekopieerd zonder trackingtags", "Richt de camera van je telefoon hierop om de pagina daar te openen", "Paginazoom herstellen", "Wachtwoord genereren", "Sterk wachtwoord gekopieerd", "Minispeler", "Tabblad", "Opdrachten", "Wat wil je doen? Bijvoorbeeld: bladwijzers, wachtwoord, VPN",
 "kB", "MB", "GB", "Downloads", "Nog geen downloads", "Download mislukt", "Geannuleerd", "Gepauzeerd", "Annuleren", "Hervatten", "Tonen in map", "Uit lijst verwijderen", "Bestand openen", "Downloadlink kopiëren", "Opnieuw downloaden", "Lijst wissen", "Zoeken naar ‘{0}’", "Selectie vertalen", "Openen in tabblad op achtergrond", "Afbeelding zoeken met Google", "Afbeelding zoeken met Yandex", "Leesweergave", "Pagina vertalen",
-"B"
+"B",
+"s", "van", "Voltooid", "Alle downloads tonen", "Vastgezet op werkbalk", "Klik om te openen", "Meer", "Extensie is uitgeschakeld", "Extensies beheren", "Uitschakelen", "Inschakelen", "Extensie-instellingen"
 ]);

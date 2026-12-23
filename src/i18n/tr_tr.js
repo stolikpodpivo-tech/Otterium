@@ -34,5 +34,6 @@ OT_I18N.lang('tr_tr', [
 "Sağa yeni sekme", "Çoğalt", "Sekmeyi ayır", "Sekmeyi sabitle", "Otomatik yenileme: kapat", "Her … yenile", "15 saniye", "30 saniye", "1 dakika", "5 dakika", "15 dakika", "Sağdaki sekmeleri kapat", "Diğer sekmeleri kapat", "Kopyaları kapat", "Son kapatılanlar…", "Son kapatılanlar", "Henüz kapatılan sekme yok", "Kapatılan sekmelerde ara",
 "Kopyalandı", "Kopyalanamadı", "Kopyala", "Güçlü parolayı kopyala", "Sekmeye geç", "Kes", "Kopyala", "Yapıştır", "Yapıştır ve git", "Tümünü seç", "Temiz bağlantıyı kopyala", "Sayfanın QR kodu", "Bağlantı izleme etiketleri olmadan kopyalandı", "Sayfayı telefonda açmak için kamerayı buraya tutun", "Sayfa yakınlaştırmasını sıfırla", "Parola oluştur", "Güçlü parola kopyalandı", "Mini oynatıcı", "Sekme", "Komutlar", "Ne yapılsın? Örneğin: yer imleri, parola, VPN",
 "KB", "MB", "GB", "İndirilenler", "Henüz indirme yok", "İndirme başarısız", "İptal edildi", "Duraklatıldı", "İptal", "Devam et", "Klasörde göster", "Listeden kaldır", "Dosyayı aç", "Dosya bağlantısını kopyala", "Yeniden indir", "Listeyi temizle", "“{0}” için ara", "Seçimi çevir", "Arka plan sekmesinde aç", "Görseli Google'da ara", "Görseli Yandex'te ara", "Okuma modu", "Sayfayı çevir",
-"B"
+"B",
+"sn", "/", "Tamamlandı", "Tüm indirmeleri göster", "Araç çubuğuna sabitlendi", "Açmak için tıklayın", "Diğer", "Uzantı kapalı", "Uzantıları yönet", "Kapat", "Aç", "Uzantı ayarları"
 ]);

@@ -36,5 +36,6 @@ OT_I18N.lang('az_az', [
 "Sağda yeni tab", "Dublikat et", "Tabı ayır", "Tabı bərkit", "Avtomatik yeniləmə: söndür", "Hər … yenilə", "15 saniyə", "30 saniyə", "1 dəqiqə", "5 dəqiqə", "15 dəqiqə", "Sağdakı tabları bağla", "Digər tabları bağla", "Dublikatları bağla", "Son bağlananlar…", "Son bağlananlar", "Hələ bağlanmış tab yoxdur", "Bağlanmış tablarda axtar",
 "Kopyalandı", "Kopyalamaq alınmadı", "Kopyala", "Güclü parolu kopyala", "Taba keç", "Kəs", "Kopyala", "Yapışdır", "Yapışdır və keç", "Hamısını seç", "Təmiz linki kopyala", "Səhifənin QR kodu", "Link izləmə etiketləri olmadan kopyalandı", "Səhifəni telefonda açmaq üçün kameranı bura tutun", "Səhifə miqyasını sıfırla", "Parol yarat", "Güclü parol kopyalandı", "Mini pleyer", "Tab", "Əmrlər", "Nə etmək? Məsələn: əlfəcinlər, parol, VPN",
 "KB", "MB", "GB", "Endirmələr", "Hələ endirmə yoxdur", "Endirmə alınmadı", "Ləğv edildi", "Fasilədə", "Ləğv et", "Davam et", "Qovluqda göstər", "Siyahıdan sil", "Faylı aç", "Fayl linkini kopyala", "Yenidən endir", "Siyahını təmizlə", "«{0}» axtar", "Seçiləni tərcümə et", "Arxa fon tabında aç", "Şəkli Google-da axtar", "Şəkli Yandex-də axtar", "Oxu rejimi", "Səhifəni tərcümə et",
-"B"
+"B",
+"san", "/", "Tamamlandı", "Bütün endirmələri göstər", "Alətlər panelinə bərkidilib", "Açmaq üçün klikləyin", "Daha çox", "Genişlənmə söndürülüb", "Genişlənmələri idarə et", "Söndür", "Yandır", "Genişlənmə ayarları"
 ]);

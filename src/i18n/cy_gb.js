@@ -36,5 +36,6 @@ OT_I18N.lang('cy_gb', [
 "Tab newydd i'r dde", "Dyblygu", "Dadbinio tab", "Pinio tab", "Ail-lwytho awtomatig: diffodd", "Ail-lwytho bob…", "15 eiliad", "30 eiliad", "1 munud", "5 munud", "15 munud", "Cau tabiau i'r dde", "Cau tabiau eraill", "Cau dyblygion", "Caewyd yn ddiweddar…", "Caewyd yn ddiweddar", "Dim tabiau wedi'u cau eto", "Chwilio tabiau wedi'u cau",
 "Wedi copïo", "Methu copïo", "Copïo", "Copïo cyfrinair cryf", "Newid i'r tab", "Torri", "Copïo", "Gludo", "Gludo a mynd", "Dewis y cyfan", "Copïo dolen lân", "Cod QR y dudalen", "Dolen wedi'i chopïo heb dagiau tracio", "Anelwch gamera'r ffôn yma i agor y dudalen arno", "Ailosod chwyddo'r dudalen", "Creu cyfrinair", "Cyfrinair cryf wedi'i gopïo", "Chwaraewr bach", "Tab", "Gorchmynion", "Beth i'w wneud? Er enghraifft: nodau tudalen, cyfrinair, VPN",
 "KB", "MB", "GB", "Llwythi", "Dim llwythi eto", "Methodd y llwytho", "Wedi'i ddiddymu", "Wedi oedi", "Diddymu", "Ailddechrau", "Dangos yn y ffolder", "Tynnu o'r rhestr", "Agor ffeil", "Copïo dolen y ffeil", "Llwytho eto", "Clirio'r rhestr", "Chwilio am “{0}”", "Cyfieithu'r dewis", "Agor mewn tab cefndir", "Chwilio delwedd gyda Google", "Chwilio delwedd gyda Yandex", "Golwg darllen", "Cyfieithu'r dudalen",
-"B"
+"B",
+"e", "o", "Wedi gorffen", "Dangos pob llwyth", "Wedi'i binio i'r bar offer", "Cliciwch i agor", "Rhagor", "Mae'r estyniad wedi'i ddiffodd", "Rheoli estyniadau", "Diffodd", "Troi ymlaen", "Gosodiadau'r estyniad"
 ]);

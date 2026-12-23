@@ -36,5 +36,6 @@ OT_I18N.lang('vi_vn', [
 "Thẻ mới bên phải", "Nhân bản", "Bỏ ghim thẻ", "Ghim thẻ", "Tự tải lại: tắt", "Tải lại mỗi…", "15 giây", "30 giây", "1 phút", "5 phút", "15 phút", "Đóng các thẻ bên phải", "Đóng các thẻ khác", "Đóng thẻ trùng", "Đã đóng gần đây…", "Đã đóng gần đây", "Chưa có thẻ nào bị đóng", "Tìm trong thẻ đã đóng",
 "Đã sao chép", "Không thể sao chép", "Sao chép", "Sao chép mật khẩu mạnh", "Chuyển đến thẻ", "Cắt", "Sao chép", "Dán", "Dán và đi", "Chọn tất cả", "Sao chép liên kết sạch", "Mã QR của trang", "Đã sao chép liên kết không có thẻ theo dõi", "Hướng camera điện thoại vào đây để mở trang trên đó", "Đặt lại thu phóng trang", "Tạo mật khẩu", "Đã sao chép mật khẩu mạnh", "Trình phát mini", "Thẻ", "Lệnh", "Làm gì? Ví dụ: dấu trang, mật khẩu, VPN",
 "KB", "MB", "GB", "Tải xuống", "Chưa có tải xuống nào", "Tải xuống thất bại", "Đã hủy", "Đã tạm dừng", "Hủy", "Tiếp tục", "Hiện trong thư mục", "Xóa khỏi danh sách", "Mở tệp", "Sao chép liên kết tệp", "Tải lại", "Xóa danh sách", "Tìm “{0}”", "Dịch phần đã chọn", "Mở trong thẻ nền", "Tìm bằng hình ảnh trên Google", "Tìm bằng hình ảnh trên Yandex", "Chế độ đọc", "Dịch trang",
-"B"
+"B",
+"giây", "/", "Đã hoàn tất", "Hiện tất cả tải xuống", "Đã ghim vào thanh công cụ", "Nhấn để mở", "Thêm", "Tiện ích đang tắt", "Quản lý tiện ích", "Tắt", "Bật", "Cài đặt tiện ích"
 ]);

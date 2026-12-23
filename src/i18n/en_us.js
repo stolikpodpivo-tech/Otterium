@@ -34,5 +34,6 @@ OT_I18N.lang('en_us', [
 "New tab to the right", "Duplicate", "Unpin tab", "Pin tab", "Auto-reload: off", "Reload every…", "15 seconds", "30 seconds", "1 minute", "5 minutes", "15 minutes", "Close tabs to the right", "Close other tabs", "Close duplicates", "Recently closed…", "Recently closed", "No closed tabs yet", "Search closed tabs",
 "Copied", "Couldn't copy", "Copy", "Copy strong password", "Switch to tab", "Cut", "Copy", "Paste", "Paste and go", "Select all", "Copy clean link", "Page QR code", "Link copied without tracking tags", "Point your phone camera here to open the page on it", "Reset page zoom", "Generate password", "Strong password copied", "Mini player", "Tab", "Commands", "What to do? For example: bookmarks, password, VPN",
 "KB", "MB", "GB", "Downloads", "No downloads yet", "Download failed", "Canceled", "Paused", "Cancel", "Resume", "Show in folder", "Remove from list", "Open file", "Copy download link", "Download again", "Clear list", "Search for “{0}”", "Translate selection", "Open in background tab", "Search image with Google", "Search image with Yandex", "Reader view", "Translate page",
-"B"
+"B",
+"s", "of", "Completed", "Show all downloads", "Pinned to toolbar", "Click to open", "More", "Extension is turned off", "Manage extensions", "Turn off", "Turn on", "Extension settings"
 ]);
