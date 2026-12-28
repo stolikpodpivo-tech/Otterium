@@ -1231,6 +1231,90 @@
   /* ------------------------------------------------------------------
      Settings tab
      ------------------------------------------------------------------ */
+  const DL_ROUTE_DESC = {
+    auto: 'Браузер сам ищет, где быстрее: напрямую или через VPN',
+    browser: 'По настройкам VPN, без замеров скорости',
+    vpn: 'Файлы всегда качаются через VPN-сервер',
+    direct: 'Файлы всегда качаются без VPN',
+  };
+  let dlDefaultDir = '';
+  function renderDownloadSettings(cfg) {
+    const route = cfg.downloadRoute || 'auto';
+    $('#set-dl-route').value = route;
+    $('#set-dl-route-desc').textContent = t(DL_ROUTE_DESC[route] || DL_ROUTE_DESC.auto);
+    const dir = cfg.downloadDir || '';
+    $('#set-dl-dir').textContent = dir || dlDefaultDir || t('Папка «Загрузки»');
+    $('#set-dl-dir').title = dir || dlDefaultDir;
+    $('#set-dl-dir-reset').classList.toggle('hidden', !dir);
+    $('#set-dl-popup').classList.toggle('on', cfg.downloadPopup !== false);
+  }
+  function bindDownloadSettings() {
+    const save = async (update) => {
+      const cfg = await call('update_settings', { update });
+      if (cfg) { state.config = cfg; renderDownloadSettings(cfg); }
+    };
+    call('downloads_default_dir').then(d => { dlDefaultDir = d || ''; renderDownloadSettings(state.config || {}); });
+    $('#set-dl-route').onchange = () => save({ downloadRoute: $('#set-dl-route').value });
+    $('#set-dl-dir-pick').onclick = async () => {
+      const dir = await call('pick_download_dir');
+      if (dir) save({ downloadDir: dir });
+    };
+    $('#set-dl-dir-reset').onclick = () => save({ downloadDir: '' });
+    $('#set-dl-popup').onclick = () => save({ downloadPopup: !$('#set-dl-popup').classList.contains('on') });
+  }
+  /* Traffic rules: site → VPN / direct / block (applied by the local proxy). */
+  let trafficRules = [];
+  function drawTrafficRules() {
+    const box = $('#set-rules');
+    box.textContent = '';
+    trafficRules.forEach((r, i) => {
+      const row = el('div', 'rule-row');
+      const input = el('input', 'text-input rule-pattern');
+      input.type = 'text'; input.value = r.pattern || ''; input.placeholder = 'example.com'; input.spellcheck = false;
+      input.oninput = () => { r.pattern = input.value; };
+      const sel = el('select', 'text-input rule-action');
+      for (const [v, label] of [['vpn', 'Через VPN'], ['direct', 'Напрямую'], ['block', 'Блокировать']]) {
+        const o = el('option'); o.value = v; o.textContent = t(label); sel.append(o);
+      }
+      sel.value = r.action || 'vpn';
+      sel.onchange = () => { r.action = sel.value; };
+      const del = el('button', 'icon-btn rule-del');
+      del.type = 'button'; del.title = t('Удалить'); del.setAttribute('aria-label', t('Удалить'));
+      del.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      del.onclick = () => { trafficRules.splice(i, 1); drawTrafficRules(); };
+      row.append(input, sel, del);
+      box.append(row);
+    });
+  }
+  async function loadTrafficRules() {
+    const tr = await call('traffic_rules', {}, { silent: true });
+    if (!tr) return;
+    trafficRules = (tr.rules || []).map(r => ({ ...r }));
+    $('#set-xray-rules').value = tr.xrayRules || '';
+    $('#set-rules-core').classList.toggle('hidden', !!tr.coreInstalled);
+    drawTrafficRules();
+  }
+  function bindTrafficRules() {
+    loadTrafficRules();
+    $('#set-rule-add').onclick = () => {
+      trafficRules.push({ pattern: '', action: 'vpn' });
+      drawTrafficRules();
+      const all = document.querySelectorAll('#set-rules .rule-pattern');
+      if (all.length) all[all.length - 1].focus();
+    };
+    $('#set-rules-save').onclick = async () => {
+      const msg = $('#set-rules-msg');
+      msg.className = 'rules-msg';
+      try {
+        await call('traffic_rules_set', { rules: trafficRules, xrayRules: $('#set-xray-rules').value }, { rethrow: true, silent: true });
+        msg.textContent = t('Сохранено, правила уже работают');
+        await loadTrafficRules();
+      } catch (e) {
+        msg.classList.add('err');
+        msg.textContent = errText(e);
+      }
+    };
+  }
   function renderSettingsView() {
     const cfg = state.config || {};
     const provider = cfg.searchProvider || 'google';
@@ -1239,6 +1323,7 @@
     dom.setCustomWrap.classList.toggle('hidden', provider !== 'custom');
     dom.setRestore.classList.toggle('on', !!cfg.restoreSession);
     $('#set-pw-offer').classList.toggle('on', cfg.offerPasswords !== false);
+    renderDownloadSettings(cfg);
     for (const node of dom.versions) node.textContent = state.version || '';
   }
   /* Otterium Dark / Otterium Light. The menu view reads the same key when it opens. */
@@ -1366,14 +1451,37 @@
   }
 
   /* Short first-run tour with the otter, in the spirit of other browsers' onboarding. */
-  function startTour() {
+  /* Raise TOUR_VER and mark new steps with `since` when something new is
+     added: people who already took the tour are shown just what is new. */
+  const TOUR_VER = 2;
+  const TOUR_STEPS = [
+    { since: 1, title: 'Вкладки и адресная строка', text: 'Пишите адрес или запрос — Otterium сам поймёт, что открыть. Ctrl+T — новая вкладка.', target: '.toolbar' },
+    { since: 2, title: 'Удобные вкладки', text: 'Перетаскивайте вкладки мышкой. Правый клик — закрепить, дублировать или закрыть другие. Ctrl+Shift+T вернёт закрытую вкладку.', target: '#tabs' },
+    { since: 2, title: 'Умная адресная строка', text: 'Посчитает пример, переведёт величины и покажет QR-код ссылки. Ctrl+K — быстрый поиск по всем командам браузера.', target: '#omnibox-form' },
+    { since: 1, title: 'Боковая панель', text: 'Закладки, история и ваши сайты — Telegram, WhatsApp, Discord — открываются сбоку и не мешают странице.', target: '#rail' },
+    { since: 1, title: 'Быстрый доступ', text: 'Нажмите «Добавить», чтобы вынести любимые сайты на новую вкладку. Правый клик — изменить.', target: '#speed-dial', home: true },
+    { since: 2, title: 'Расширения', text: 'Пазл — ваши расширения. Закрепите нужные на панели: они открываются окошком прямо под кнопкой.', target: '#btn-ext' },
+    { since: 2, title: 'Загрузки', text: 'Пропал интернет или выключили свет — файл докачается с того же места. Браузер сам выбирает самый быстрый путь для загрузки.', target: '#btn-dl' },
+    { since: 2, title: 'Otterium VPN', text: 'Свой VPN только для браузера: включается одной кнопкой и не трогает другие программы.', target: '#btn-vpn' },
+    { since: 2, title: 'Музыка и видео', text: 'Когда на сайте играет звук, плеер можно вынести в маленькое окошко поверх всех окон и управлять им оттуда.' },
+    { since: 1, title: 'Меню и настройки', text: 'Через «…» — всё остальное: тема, язык, фон, фурри-мод и очистка данных.', target: '#btn-menu' },
+    { since: 2, title: 'Для опытных', text: 'В настройках можно выбрать путь для загрузок и задать свои правила трафика: какой сайт через VPN, какой напрямую, а какой блокировать.' },
+  ];
+  /* What's new since the tour this person saw (nothing: no tour). */
+  function tourNews() {
+    if (!store.get('ot.tourDone', false)) return [];
+    const seen = store.get('ot.tourVer', 1);
+    return TOUR_STEPS.filter(s => s.since > seen);
+  }
+  function startTour(onlyNew = false) {
     if (document.querySelector('.tour')) return;
-    const steps = [
-      { title: 'Добро пожаловать в Otterium!', text: 'Привет! Я выдра-проводник. Покажу, что тут где — это займёт полминуты.', next: 'Начать' },
-      { title: 'Вкладки и адресная строка', text: 'Пишите адрес или запрос — Otterium сам поймёт, что открыть. Ctrl+T — новая вкладка.', target: '.toolbar' },
-      { title: 'Боковая панель', text: 'Закладки, история и ваши сайты — Telegram, WhatsApp, Discord — открываются сбоку и не мешают странице.', target: '#rail' },
-      { title: 'Быстрый доступ', text: 'Нажмите «Добавить», чтобы вынести любимые сайты на новую вкладку. Правый клик — изменить.', target: '#speed-dial', home: true },
-      { title: 'Меню и настройки', text: 'Через «…» — всё остальное: тема, язык, фон, фурри-мод и очистка данных.', target: '#btn-menu' },
+    const steps = onlyNew ? [
+      { title: 'Что нового в Otterium', text: 'Привет! Пока вас не было, в браузере появилось новое. Покажу коротко.', next: 'Показать' },
+      ...tourNews(),
+      { title: 'Вот и всё!', text: 'Полное обучение можно пройти ещё раз в настройках.', next: 'Готово' },
+    ] : [
+      { title: 'Добро пожаловать в Otterium!', text: 'Привет! Я выдра-проводник. Покажу, что тут где — это займёт минуту.', next: 'Начать' },
+      ...TOUR_STEPS,
       { title: 'Всё готово!', text: 'Приятного сёрфинга. Обучение можно пройти ещё раз в настройках.', next: 'Готово' },
     ];
     const node = $('#tmpl-tour').content.firstElementChild.cloneNode(true);
@@ -1387,6 +1495,7 @@
     const finish = () => {
       const first = !store.get('ot.tourDone', false);
       store.set('ot.tourDone', true);
+      store.set('ot.tourVer', TOUR_VER);
       node.remove();
       window.removeEventListener('resize', place);
       call('set_overlay', { open: false }, { silent: true });
@@ -1562,6 +1671,8 @@
       const cfg = await call('update_settings', { update: { customSearchUrl: dom.setCustomSearch.value.trim() } });
       if (cfg) state.config = cfg;
     };
+    bindDownloadSettings();
+    bindTrafficRules();
     dom.setRestore.onclick = async () => {
       const on = !dom.setRestore.classList.contains('on');
       dom.setRestore.classList.toggle('on', on);
@@ -3182,7 +3293,7 @@
     await listen('ctx-closed', () => { const r = pageMenuReq; if (r) setTimeout(() => { if (pageMenuReq === r) { pageMenuReq = 0; call('page_menu_pick', { req: r, command: -1 }, { silent: true }); } }, 250); });
     await listen('page-menu', (e) => onPageMenu(e.payload));
     await listen('downloads', (e) => onDownloads(e.payload));
-    await listen('download-started', () => { const b = $('#btn-dl'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } setTimeout(() => openDownloadsMenu(true), 60); });
+    await listen('download-started', () => { const b = $('#btn-dl'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } if ((state.config || {}).downloadPopup !== false) setTimeout(() => openDownloadsMenu(true), 60); });
     onDownloads(await call('downloads_list', {}, { silent: true }));
     await listen('ext-popup-closed', (e) => {
       extClosedAt[e.payload] = Date.now();
@@ -3261,7 +3372,8 @@
     applyNav(data.nav);
     updateStartPlaceholder();
     if (!data.nav?.url) { clearStartInput(); dom.startInput.focus(); }
-    if (!store.get('ot.tourDone', false)) setTimeout(startTour, 600);
+    if (!store.get('ot.tourDone', false)) setTimeout(() => startTour(), 600);
+    else if (tourNews().length) setTimeout(() => startTour(true), 1200);
     else setTimeout(maybeAskDefaultBrowser, 1500);
     setTimeout(checkForUpdate, 5000);
   }

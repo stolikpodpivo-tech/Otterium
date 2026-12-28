@@ -32,6 +32,15 @@ pub fn update_settings(app: AppHandle, update: SettingsUpdate) -> Result<Config,
         if let Some(offer) = update.offer_passwords {
             cfg.offer_passwords = offer;
         }
+        if let Some(v) = update.download_route {
+            cfg.download_route = v;
+        }
+        if let Some(v) = update.download_dir {
+            cfg.download_dir = v;
+        }
+        if let Some(v) = update.download_popup {
+            cfg.download_popup = v;
+        }
         cfg.sanitize();
         cfg.save(&state.dir)?;
         cfg.clone()

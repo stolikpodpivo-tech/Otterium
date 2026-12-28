@@ -14,7 +14,16 @@ pub struct Config {
     pub restore_session: bool,
     /// Offer to save logins and fill them in (password manager).
     pub offer_passwords: bool,
+    /// How files are fetched: auto (fastest), browser (as the VPN is set),
+    /// vpn (always through it) or direct.
+    pub download_route: String,
+    /// Where files go; empty: the system Downloads folder.
+    pub download_dir: String,
+    /// Open the downloads window when a download starts.
+    pub download_popup: bool,
 }
+
+pub const DOWNLOAD_ROUTES: [&str; 4] = ["auto", "browser", "vpn", "direct"];
 
 impl Default for Config {
     fn default() -> Self {
@@ -23,6 +32,9 @@ impl Default for Config {
             custom_search_url: String::new(),
             restore_session: true,
             offer_passwords: true,
+            download_route: "auto".into(),
+            download_dir: String::new(),
+            download_popup: true,
         }
     }
 }
@@ -44,6 +56,9 @@ impl Config {
     pub fn sanitize(&mut self) {
         if !SEARCH_PROVIDERS.contains(&self.search_provider.as_str()) {
             self.search_provider = "google".into();
+        }
+        if !DOWNLOAD_ROUTES.contains(&self.download_route.as_str()) {
+            self.download_route = "auto".into();
         }
         self.custom_search_url = self.custom_search_url.trim().to_string();
         if !self.custom_search_url.is_empty() && !is_valid_search_template(&self.custom_search_url) {
@@ -150,6 +165,9 @@ pub struct SettingsUpdate {
     pub custom_search_url: Option<String>,
     pub restore_session: Option<bool>,
     pub offer_passwords: Option<bool>,
+    pub download_route: Option<String>,
+    pub download_dir: Option<String>,
+    pub download_popup: Option<bool>,
 }
 
 /// Turns whatever the user typed into a URL.

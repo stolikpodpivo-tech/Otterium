@@ -242,12 +242,33 @@ fn probe(j: &Job, proxy: Option<&str>, from: i64) -> f64 {
     if code == 200 || code == 206 { speed } else { 0.0 }
 }
 
-/// Picks the quickest way for this download: direct or through a VPN
-/// server. Tries them all at once for a few seconds.
+fn setting(app: &AppHandle) -> String {
+    app.state::<crate::state::AppState>().config.lock().map(|c| c.download_route.clone()).unwrap_or_else(|_| "auto".into())
+}
+
+/// The way the user chose in the settings, or the quickest one ("auto"):
+/// direct or through a VPN server, measured at once for a few seconds.
 fn choose_route(app: &AppHandle, id: u64, measure: bool) -> Option<crate::vpn::Route> {
     let j = job(id)?;
-    let big = measure && (j.total == 0 || j.total - j.received >= PROBE_FROM);
     let https = j.url.starts_with("https://");
+    match setting(app).as_str() {
+        "direct" => return crate::vpn::download_routes(0, https).into_iter().next(),
+        "vpn" => {
+            // The browser's VPN server, or (with the VPN off) the quickest one.
+            let mut routes = crate::vpn::download_routes(if crate::vpn::is_on() { 0 } else { 1 }, true);
+            if routes.len() > 1 {
+                return Some(routes.swap_remove(1));
+            }
+            return routes.into_iter().next();
+        }
+        "browser" => {
+            let mut routes = crate::vpn::download_routes(0, https);
+            let i = if crate::vpn::is_on() && routes.len() > 1 { 1 } else { 0 };
+            return Some(routes.swap_remove(i));
+        }
+        _ => {}
+    }
+    let big = measure && (j.total == 0 || j.total - j.received >= PROBE_FROM);
     let mut routes = crate::vpn::download_routes(if big { 3 } else { 0 }, https);
     if routes.len() > 1 && big {
         update(id, |x| x.route.clear());
@@ -573,7 +594,12 @@ pub fn attach(app: &AppHandle, core: &ICoreWebView2) {
                 let _ = args.SetHandled(true);
                 let Ok(op) = args.DownloadOperation() else { return Ok(()) };
                 let url = text(|p| op.Uri(p));
-                let path = text(|p| args.ResultFilePath(p));
+                let mut path = text(|p| args.ResultFilePath(p));
+                let dir = app.state::<crate::state::AppState>().config.lock().map(|c| c.download_dir.clone()).unwrap_or_default();
+                if !dir.is_empty() && Path::new(&dir).is_dir() {
+                    path = Path::new(&dir).join(file_name(&path)).to_string_lossy().to_string();
+                    let _ = args.SetResultFilePath(&windows_core::HSTRING::from(path.as_str()));
+                }
                 let mut total = 0i64;
                 let _ = op.TotalBytesToReceive(&mut total);
                 let web = url.starts_with("http://") || url.starts_with("https://");
@@ -808,4 +834,40 @@ pub fn download_action(app: AppHandle, id: u64, action: String) -> Result<(), St
         _ => {}
     }
     Ok(())
+}
+
+/// The system Downloads folder (shown when no folder is chosen).
+#[tauri::command]
+pub fn downloads_default_dir() -> String {
+    std::env::var("USERPROFILE").map(|h| format!("{h}\\Downloads")).unwrap_or_default()
+}
+
+/// Asks for a folder (the Windows folder picker). None: the user closed it.
+#[tauri::command]
+pub async fn pick_download_dir(app: AppHandle) -> Option<String> {
+    let owner = app.get_webview_window("main").and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize).unwrap_or(0);
+    tauri::async_runtime::spawn_blocking(move || pick_folder(owner)).await.ok().flatten()
+}
+
+#[cfg(windows)]
+fn pick_folder(owner: isize) -> Option<String> {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::System::Com::*;
+    use windows::Win32::UI::Shell::*;
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+        let opts = dialog.GetOptions().ok()?;
+        dialog.SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).ok()?;
+        dialog.Show(Some(HWND(owner as *mut _))).ok()?;
+        let item = dialog.GetResult().ok()?;
+        let name = item.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
+        let out = name.to_string().ok();
+        CoTaskMemFree(Some(name.0 as *const _));
+        out
+    }
+}
+#[cfg(not(windows))]
+fn pick_folder(_: isize) -> Option<String> {
+    None
 }

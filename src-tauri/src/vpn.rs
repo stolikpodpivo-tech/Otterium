@@ -70,6 +70,65 @@ struct VpnFile {
     subs: Vec<Sub>,
     /// The free lists were added once (the user may delete them).
     seeded: bool,
+    /// The user's own traffic rules, checked first.
+    rules: Vec<Rule>,
+    /// Expert: extra Xray routing rules (a JSON array), after the user's.
+    xray_rules: String,
+}
+
+/// "this site goes through the VPN / directly / nowhere".
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Rule {
+    /// A site (example.com), an address or network (1.2.3.4, 10.0.0.0/8),
+    /// or an Xray matcher (keyword:, regexp:, full:, geosite:, geoip:).
+    pattern: String,
+    /// vpn, direct or block.
+    action: String,
+}
+
+/// The rule as Xray takes it; `None` when it cannot be read.
+fn xray_rule(r: &Rule) -> Option<Value> {
+    let tag = match r.action.as_str() {
+        "vpn" => "proxy",
+        "direct" => "direct",
+        "block" => "block",
+        _ => return None,
+    };
+    let mut p = r.pattern.trim().to_ascii_lowercase();
+    if p.is_empty() {
+        return None;
+    }
+    if p.starts_with("geoip:") || p.parse::<std::net::IpAddr>().is_ok() || (p.contains('/') && p.split('/').next().is_some_and(|a| a.parse::<std::net::IpAddr>().is_ok())) {
+        return Some(json!({ "type": "field", "ip": [p], "outboundTag": tag }));
+    }
+    let expert = ["domain:", "full:", "keyword:", "regexp:", "geosite:"].iter().any(|k| p.starts_with(k));
+    if !expert {
+        // A pasted link or "*.site.com": keep just the site.
+        if let Some(rest) = p.split_once("://").map(|x| x.1.to_string()) {
+            p = rest;
+        }
+        p = p.split(['/', '?', '#']).next().unwrap_or("").trim_start_matches("*.").trim_start_matches('.').to_string();
+        if let Some((host, port)) = p.rsplit_once(':') {
+            if port.chars().all(|c| c.is_ascii_digit()) {
+                p = host.to_string();
+            }
+        }
+        if p.is_empty() || p.contains(' ') {
+            return None;
+        }
+        p = format!("domain:{p}");
+    }
+    Some(json!({ "type": "field", "domain": [p], "outboundTag": tag }))
+}
+
+/// The user's rules, then the expert ones, as Xray routing rules.
+fn user_rules(f: &VpnFile) -> Vec<Value> {
+    let mut out: Vec<Value> = f.rules.iter().filter_map(xray_rule).collect();
+    if let Ok(Value::Array(extra)) = serde_json::from_str::<Value>(&f.xray_rules) {
+        out.extend(extra.into_iter().filter(|v| v.is_object()));
+    }
+    out
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -362,7 +421,8 @@ fn config(server: &Server, port: u16, direct_ru: bool) -> Option<Value> {
     let link = parse_link(&server.uri)?;
     let mut proxy = link.outbound;
     proxy["tag"] = json!("proxy");
-    let mut rules = vec![json!({ "type": "field", "ip": ["geoip:private"], "outboundTag": "direct" })];
+    let mut rules = user_rules(&load());
+    rules.push(json!({ "type": "field", "ip": ["geoip:private"], "outboundTag": "direct" }));
     if direct_ru {
         rules.push(json!({ "type": "field", "domain": ["domain:ru", "domain:su", "domain:xn--p1ai", "geosite:category-ru"], "outboundTag": "direct" }));
         rules.push(json!({ "type": "field", "ip": ["geoip:ru"], "outboundTag": "direct" }));
@@ -377,13 +437,32 @@ fn config(server: &Server, port: u16, direct_ru: bool) -> Option<Value> {
     }))
 }
 
-/// The always-on local proxy with the VPN off: everything goes direct.
+/// The always-on local proxy with the VPN off: everything goes direct,
+/// except what the user's rules send through the VPN or block.
 fn direct_config(port: u16) -> Value {
+    let f = load();
+    let rules = user_rules(&f);
+    let mut outbounds = vec![json!({ "protocol": "freedom", "tag": "direct" }), json!({ "protocol": "blackhole", "tag": "block" })];
+    let wants_vpn = rules.iter().any(|r| r["outboundTag"] == "proxy");
+    let server = f.servers.iter().find(|s| Some(&s.id) == f.selected.as_ref()).or(f.servers.first());
+    let proxy = if wants_vpn { server.and_then(|s| parse_link(&s.uri)) } else { None };
+    let rules: Vec<Value> = match proxy {
+        Some(link) => {
+            let mut o = link.outbound;
+            o["tag"] = json!("proxy");
+            outbounds.push(o);
+            rules
+        }
+        // No server to send them to: those sites go direct.
+        None => rules.into_iter().filter(|r| r["outboundTag"] != "proxy").collect(),
+    };
     json!({
         "log": { "loglevel": "warning" },
         "inbounds": [{ "tag": "in", "listen": "127.0.0.1", "port": port, "protocol": "socks",
-            "settings": { "udp": true, "auth": "noauth" } }],
-        "outbounds": [{ "protocol": "freedom", "tag": "direct" }],
+            "settings": { "udp": true, "auth": "noauth" },
+            "sniffing": { "enabled": true, "destOverride": ["http", "tls", "quic"], "routeOnly": true } }],
+        "outbounds": outbounds,
+        "routing": { "domainStrategy": "AsIs", "rules": rules },
     })
 }
 
@@ -1673,4 +1752,59 @@ pub(crate) fn download_routes(spare: usize, https: bool) -> Vec<Route> {
         }
     }
     out
+}
+
+// ---------------------------------------------------------------------------
+// Traffic rules (for experienced users)
+// ---------------------------------------------------------------------------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrafficRules {
+    rules: Vec<Rule>,
+    xray_rules: String,
+    core_installed: bool,
+}
+
+#[tauri::command]
+pub fn traffic_rules() -> TrafficRules {
+    let f = load();
+    TrafficRules { rules: f.rules, xray_rules: f.xray_rules, core_installed: core_exe().is_some_and(|p| p.exists()) }
+}
+
+/// Saves the rules and puts them to work at once (same port, no restart).
+#[tauri::command]
+pub fn traffic_rules_set(rules: Vec<Rule>, xray_rules: String) -> Result<(), String> {
+    let xray = xray_rules.trim().to_string();
+    if !xray.is_empty() {
+        match serde_json::from_str::<Value>(&xray) {
+            Ok(Value::Array(a)) if a.iter().all(|v| v.is_object()) => {}
+            Ok(_) => return Err("Правила Xray: нужен список [ {…}, {…} ]".into()),
+            Err(e) => return Err(format!("Правила Xray: ошибка в JSON — {e}")),
+        }
+    }
+    for r in &rules {
+        if !r.pattern.trim().is_empty() && xray_rule(r).is_none() {
+            return Err(format!("Не понял правило «{}»", r.pattern.trim()));
+        }
+    }
+    let rules: Vec<Rule> = rules.into_iter().filter(|r| !r.pattern.trim().is_empty()).collect();
+    edit(|f| {
+        f.rules = rules;
+        f.xray_rules = xray;
+        Ok(())
+    })?;
+    let current = ROUTER.lock().ok().and_then(|g| g.as_ref().map(|r| (r.server.clone(), r.direct_ru)));
+    if let Some((server, ru)) = current {
+        if let Err(e) = switch_router(server.as_ref(), ru) {
+            // A bad expert rule must not leave the browser without internet.
+            let _ = edit(|f| {
+                f.xray_rules.clear();
+                Ok(())
+            });
+            let _ = switch_router(server.as_ref(), ru);
+            return Err(format!("Ядро VPN не приняло правила: {e}"));
+        }
+    }
+    Ok(())
 }

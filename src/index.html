@@ -230,6 +230,8 @@
               <div class="settings-nav-title">Настройки</div>
               <a href="#set-general" data-scroll="set-general">Общие</a>
               <a href="#set-search" data-scroll="set-search">Поиск</a>
+              <a href="#set-downloads" data-scroll="set-downloads">Загрузки</a>
+              <a href="#set-traffic" data-scroll="set-traffic">Трафик</a>
               <a href="#set-privacy" data-scroll="set-privacy">Приватность</a>
               <a href="#set-passwords" data-scroll="set-passwords">Пароли</a>
               <a href="#set-appearance" data-scroll="set-appearance">Внешний вид</a>
@@ -297,6 +299,66 @@
                   <label class="field hidden" id="set-custom-wrap"><span>Свой URL поиска</span>
                     <input id="set-custom-search" class="text-input" type="text" placeholder="https://example.com/?q={query}">
                   </label>
+                </div>
+              </section>
+
+              <section class="settings-section" id="set-downloads">
+                <h2>Загрузки</h2>
+                <div class="settings-card">
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Путь для загрузок</div>
+                      <div class="setting-desc" id="set-dl-route-desc"></div>
+                    </div>
+                    <select id="set-dl-route" class="text-input set-select" aria-label="Путь для загрузок">
+                      <option value="auto">Авто</option>
+                      <option value="browser">Как у браузера</option>
+                      <option value="vpn">Всегда через VPN</option>
+                      <option value="direct">Всегда напрямую</option>
+                    </select>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Папка для загрузок</div>
+                      <div class="setting-desc" id="set-dl-dir"></div>
+                    </div>
+                    <div class="set-btns">
+                      <button class="btn btn-sm hidden" id="set-dl-dir-reset" type="button">Сбросить</button>
+                      <button class="btn btn-sm" id="set-dl-dir-pick" type="button">Изменить</button>
+                    </div>
+                  </div>
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Показывать окошко загрузок</div>
+                      <div class="setting-desc">Открывать список под кнопкой, когда начинается загрузка</div>
+                    </div>
+                    <button class="toggle" id="set-dl-popup" type="button" aria-label="Показывать окошко загрузок"></button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="settings-section" id="set-traffic">
+                <h2>Трафик</h2>
+                <div class="settings-card">
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Свои правила</div>
+                      <div class="setting-desc">Для опытных: какой сайт идёт через VPN, какой напрямую, а какой блокируется. Правила работают и с выключенным VPN.</div>
+                    </div>
+                    <button class="btn btn-sm" id="set-rule-add" type="button">Добавить правило</button>
+                  </div>
+                  <div class="rules-list" id="set-rules"></div>
+                  <div class="setting-desc rules-hint">Пример: youtube.com, 1.2.3.4, 10.0.0.0/8. Можно и правила Xray: keyword:, regexp:, full:, geosite:, geoip:.</div>
+                  <div class="setting-desc hidden" id="set-rules-core">Правила начнут работать после установки ядра VPN: откройте Otterium VPN.</div>
+                  <details class="rules-expert">
+                    <summary>Правила Xray (JSON)</summary>
+                    <div class="setting-desc">Список правил маршрутизации Xray. Они проверяются после ваших правил. Метки выхода: proxy, direct, block.</div>
+                    <textarea class="text-input rules-json" id="set-xray-rules" spellcheck="false" placeholder='[ { "type": "field", "domain": ["geosite:google"], "outboundTag": "proxy" } ]'></textarea>
+                  </details>
+                  <div class="rules-actions">
+                    <span class="rules-msg" id="set-rules-msg"></span>
+                    <button class="btn btn-sm btn-primary" id="set-rules-save" type="button">Сохранить</button>
+                  </div>
                 </div>
               </section>
 
