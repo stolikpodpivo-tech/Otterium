@@ -340,6 +340,17 @@
               <section class="settings-section" id="set-traffic">
                 <h2>Трафик</h2>
                 <div class="settings-card">
+                  <div class="traffic-modes" role="radiogroup" aria-label="Трафик">
+                    <button class="traffic-mode" type="button" role="radio" data-mode="all">
+                      <span class="tm-dot"></span>
+                      <span class="tm-text"><b>Всё через VPN</b><span>Когда VPN включён, весь трафик браузера идёт через него. Ничего настраивать не нужно.</span></span>
+                    </button>
+                    <button class="traffic-mode" type="button" role="radio" data-mode="custom">
+                      <span class="tm-dot"></span>
+                      <span class="tm-text"><b>Свои настройки</b><span>Для профи: свои правила для сайтов и правила Xray.</span></span>
+                    </button>
+                  </div>
+                  <div id="set-traffic-custom" class="hidden">
                   <div class="setting-row">
                     <div>
                       <div class="setting-label">Свои правила</div>
@@ -358,6 +369,7 @@
                   <div class="rules-actions">
                     <span class="rules-msg" id="set-rules-msg"></span>
                     <button class="btn btn-sm btn-primary" id="set-rules-save" type="button">Сохранить</button>
+                  </div>
                   </div>
                 </div>
               </section>

@@ -1291,11 +1291,35 @@
     if (!tr) return;
     trafficRules = (tr.rules || []).map(r => ({ ...r }));
     $('#set-xray-rules').value = tr.xrayRules || '';
+    drawTrafficMode(tr.mode || 'all');
     $('#set-rules-core').classList.toggle('hidden', !!tr.coreInstalled);
     drawTrafficRules();
   }
+  function drawTrafficMode(mode) {
+    for (const b of document.querySelectorAll('.traffic-mode')) {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+    $('#set-traffic-custom').classList.toggle('hidden', mode !== 'custom');
+  }
   function bindTrafficRules() {
     loadTrafficRules();
+    for (const b of document.querySelectorAll('.traffic-mode')) {
+      b.onclick = async () => {
+        const mode = b.dataset.mode;
+        drawTrafficMode(mode);
+        try {
+          await call('traffic_rules_set', { mode, rules: trafficRules, xrayRules: $('#set-xray-rules').value }, { rethrow: true, silent: true });
+          toast(mode === 'all' ? t('Весь трафик идёт через VPN') : t('Работают ваши правила'));
+        } catch (e) {
+          // Saved rules with a mistake: keep custom open to fix them.
+          drawTrafficMode('custom');
+          $('#set-rules-msg').className = 'rules-msg err';
+          $('#set-rules-msg').textContent = errText(e);
+        }
+      };
+    }
     $('#set-rule-add').onclick = () => {
       trafficRules.push({ pattern: '', action: 'vpn' });
       drawTrafficRules();
@@ -1306,7 +1330,7 @@
       const msg = $('#set-rules-msg');
       msg.className = 'rules-msg';
       try {
-        await call('traffic_rules_set', { rules: trafficRules, xrayRules: $('#set-xray-rules').value }, { rethrow: true, silent: true });
+        await call('traffic_rules_set', { mode: 'custom', rules: trafficRules, xrayRules: $('#set-xray-rules').value }, { rethrow: true, silent: true });
         msg.textContent = t('Сохранено, правила уже работают');
         await loadTrafficRules();
       } catch (e) {

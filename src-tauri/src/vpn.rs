@@ -70,7 +70,10 @@ struct VpnFile {
     subs: Vec<Sub>,
     /// The free lists were added once (the user may delete them).
     seeded: bool,
-    /// The user's own traffic rules, checked first.
+    /// "all": with the VPN on, everything goes through it (full tunnel);
+    /// "custom": the user's own rules below are used.
+    traffic_mode: String,
+    /// The user's own traffic rules, checked first (custom mode only).
     rules: Vec<Rule>,
     /// Expert: extra Xray routing rules (a JSON array), after the user's.
     xray_rules: String,
@@ -122,8 +125,20 @@ fn xray_rule(r: &Rule) -> Option<Value> {
     Some(json!({ "type": "field", "domain": [p], "outboundTag": tag }))
 }
 
+/// Custom mode is on (old files with rules count as custom).
+fn custom_mode(f: &VpnFile) -> bool {
+    match f.traffic_mode.as_str() {
+        "custom" => true,
+        "all" => false,
+        _ => !f.rules.is_empty() || !f.xray_rules.trim().is_empty(),
+    }
+}
+
 /// The user's rules, then the expert ones, as Xray routing rules.
 fn user_rules(f: &VpnFile) -> Vec<Value> {
+    if !custom_mode(f) {
+        return Vec::new();
+    }
     let mut out: Vec<Value> = f.rules.iter().filter_map(xray_rule).collect();
     if let Ok(Value::Array(extra)) = serde_json::from_str::<Value>(&f.xray_rules) {
         out.extend(extra.into_iter().filter(|v| v.is_object()));
@@ -1761,6 +1776,7 @@ pub(crate) fn download_routes(spare: usize, https: bool) -> Vec<Route> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TrafficRules {
+    mode: String,
     rules: Vec<Rule>,
     xray_rules: String,
     core_installed: bool,
@@ -1769,12 +1785,12 @@ pub struct TrafficRules {
 #[tauri::command]
 pub fn traffic_rules() -> TrafficRules {
     let f = load();
-    TrafficRules { rules: f.rules, xray_rules: f.xray_rules, core_installed: core_exe().is_some_and(|p| p.exists()) }
+    TrafficRules { mode: if custom_mode(&f) { "custom".into() } else { "all".into() }, rules: f.rules, xray_rules: f.xray_rules, core_installed: core_exe().is_some_and(|p| p.exists()) }
 }
 
 /// Saves the rules and puts them to work at once (same port, no restart).
 #[tauri::command]
-pub fn traffic_rules_set(rules: Vec<Rule>, xray_rules: String) -> Result<(), String> {
+pub fn traffic_rules_set(mode: Option<String>, rules: Vec<Rule>, xray_rules: String) -> Result<(), String> {
     let xray = xray_rules.trim().to_string();
     if !xray.is_empty() {
         match serde_json::from_str::<Value>(&xray) {
@@ -1790,6 +1806,9 @@ pub fn traffic_rules_set(rules: Vec<Rule>, xray_rules: String) -> Result<(), Str
     }
     let rules: Vec<Rule> = rules.into_iter().filter(|r| !r.pattern.trim().is_empty()).collect();
     edit(|f| {
+        if let Some(m) = mode.filter(|m| m == "all" || m == "custom") {
+            f.traffic_mode = m;
+        }
         f.rules = rules;
         f.xray_rules = xray;
         Ok(())

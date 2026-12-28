@@ -1300,3 +1300,15 @@ body.fullscreen.has-player .content { bottom: 0; }
 .rules-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 16px 14px; }
 .rules-msg { font-size: 12.5px; color: var(--muted, #8a8f98); }
 .rules-msg.err { color: #e5484d; }
+
+/* Settings: traffic mode (everything via VPN, or the pro rules) */
+.traffic-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 16px; }
+.traffic-mode { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; font: inherit; transition: border-color .15s, background .15s; }
+.traffic-mode:hover { background: rgba(139, 92, 246, 0.06); }
+.traffic-mode.on { border-color: var(--accent); background: rgba(139, 92, 246, 0.10); }
+.tm-dot { flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--text-muted); box-sizing: border-box; }
+.traffic-mode.on .tm-dot { border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 8px var(--accent); }
+.tm-text { display: flex; flex-direction: column; gap: 3px; }
+.tm-text b { font-size: 13.5px; }
+.tm-text span { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+@media (max-width: 720px) { .traffic-modes { grid-template-columns: 1fr; } }
