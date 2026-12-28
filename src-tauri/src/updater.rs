@@ -11,6 +11,8 @@ use tauri::AppHandle;
 
 const LATEST: &str = "https://api.github.com/repos/stolikpodpivo-tech/Otterium/releases/latest";
 const DOWNLOAD_PREFIX: &str = "https://github.com/stolikpodpivo-tech/Otterium/releases/download/";
+#[cfg(not(windows))]
+const RELEASES: &str = "https://github.com/stolikpodpivo-tech/Otterium/releases/";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,7 +23,7 @@ pub struct UpdateInfo {
 }
 
 fn curl() -> std::process::Command {
-    let mut cmd = std::process::Command::new("curl.exe");
+    let mut cmd = std::process::Command::new(crate::vpn::CURL);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -68,6 +70,11 @@ fn latest_newer(app: &AppHandle, json: &serde_json::Value) -> Option<UpdateInfo>
     if latest <= current {
         return None;
     }
+    // Linux: packages are installed by the system's package manager, so
+    // "Update" opens the release page with every package.
+    #[cfg(not(windows))]
+    let url = format!("{RELEASES}tag/{tag}");
+    #[cfg(windows)]
     let url = json["assets"]
         .as_array()?
         .iter()
@@ -86,6 +93,13 @@ fn latest_newer(app: &AppHandle, json: &serde_json::Value) -> Option<UpdateInfo>
 /// installer can replace it.
 #[tauri::command(async)]
 pub fn install_update(app: AppHandle, url: String) -> Result<(), String> {
+    #[cfg(not(windows))]
+    {
+        if !url.starts_with(RELEASES) {
+            return Err("Неверная ссылка на обновление".into());
+        }
+        return crate::browser::open_tab(&app, Some(url), true);
+    }
     if !url.starts_with(DOWNLOAD_PREFIX) || !url.to_ascii_lowercase().ends_with("-setup.exe") {
         return Err("Неверная ссылка на обновление".into());
     }

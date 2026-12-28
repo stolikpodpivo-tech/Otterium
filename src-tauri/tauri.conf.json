@@ -38,7 +38,7 @@
     "publisher": "Silentium",
     "homepage": "https://www.donationalerts.com/r/vidrochkaezz",
     "shortDescription": "Otterium — fast, private browser",
-    "longDescription": "Otterium is a lightweight, private browser built with Tauri and the system WebView2. No accounts, no telemetry; history stays on your computer.",
+    "longDescription": "Otterium is a lightweight, private browser built with Tauri and the system web engine (WebView2 on Windows, WebKitGTK on Linux). No accounts, no telemetry; history stays on your computer.",
     "copyright": "© 2026 Silentium. MIT License.",
     "licenseFile": "../LICENSE",
     "icon": [
@@ -58,7 +58,44 @@
         "startMenuFolder": "Otterium",
         "compression": "lzma",
         "displayLanguageSelector": true,
-        "languages": ["Russian", "English", "Ukrainian", "German", "French", "Spanish", "Italian", "PortugueseBR", "Polish", "Turkish", "Japanese", "Korean", "SimpChinese"]
+        "languages": [
+          "Russian",
+          "English",
+          "Ukrainian",
+          "German",
+          "French",
+          "Spanish",
+          "Italian",
+          "PortugueseBR",
+          "Polish",
+          "Turkish",
+          "Japanese",
+          "Korean",
+          "SimpChinese"
+        ]
+      }
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "curl",
+          "unzip",
+          "libwebkit2gtk-4.1-0", "libayatana-appindicator3-1",
+          "libgtk-3-0"
+        ],
+        "section": "web"
+      },
+      "rpm": {
+        "depends": [
+          "curl",
+          "unzip",
+          "webkit2gtk4.1", "libayatana-appindicator-gtk3",
+          "gtk3"
+        ],
+        "release": "1"
+      },
+      "appimage": {
+        "bundleMediaFramework": true
       }
     }
   }

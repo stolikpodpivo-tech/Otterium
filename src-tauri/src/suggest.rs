@@ -37,7 +37,7 @@ pub fn search_suggest(app: AppHandle, query: String) -> Vec<String> {
         provider
     };
     let Some(url) = endpoint(&provider, q) else { return Vec::new() };
-    let Ok(out) = hidden(&mut std::process::Command::new("curl.exe"))
+    let Ok(out) = hidden(&mut std::process::Command::new(crate::vpn::CURL))
         .args(["-s", "-f", "-L", "--max-time", "4", "-A", "Mozilla/5.0"])
         .arg(&url)
         .output()

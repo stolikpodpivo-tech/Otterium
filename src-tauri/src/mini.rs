@@ -2,6 +2,7 @@
 //! Windows 10) for what a panel site plays. It can be dragged anywhere,
 //! survives Win+D, and hides while a program runs fullscreen.
 
+use crate::browser::OtArgs;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -62,8 +63,7 @@ pub fn mini_open(app: AppHandle, target: String) -> Result<(), String> {
         .title("Otterium")
         // Same engine settings as every other view, or WebView2 refuses
         // to make a second engine for the same profile (0x8007139F).
-        .additional_browser_args(crate::browser::BROWSER_ARGS)
-        .browser_extensions_enabled(true)
+        .ot_args()
         .inner_size(WIDTH, HEIGHT)
         .resizable(false)
         .maximizable(false)
@@ -180,8 +180,14 @@ mod native {
     pub const SW_RESTORE: i32 = 9;
 }
 
+#[cfg(windows)]
 fn hwnd_of(w: &tauri::WebviewWindow) -> Option<isize> {
     w.hwnd().ok().map(|h| h.0 as isize)
+}
+
+#[cfg(not(windows))]
+fn hwnd_of(_w: &tauri::WebviewWindow) -> Option<isize> {
+    None
 }
 
 /// No minimize box and a tool window: Win+D and Alt+Tab leave it alone.

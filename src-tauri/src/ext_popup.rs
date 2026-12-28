@@ -2,6 +2,7 @@
 //! like in other browsers: a small view right under the button, sized to
 //! its page, that closes when you click elsewhere.
 
+use crate::browser::OtArgs;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -10,7 +11,7 @@ use tauri::webview::{NewWindowResponse, WebviewBuilder};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Webview, WebviewUrl};
 use webview2_com::{ExecuteScriptCompletedHandler, FocusChangedEventHandler, WindowCloseRequestedEventHandler};
 
-use crate::browser::{ui_zoom, BROWSER_ARGS};
+use crate::browser::ui_zoom;
 
 /// The open popup: (view label, extension id, right edge and top in
 /// logical pixels).
@@ -72,8 +73,7 @@ pub fn ext_popup_open(app: AppHandle, id: String, page: String, right: f64, top:
     let window = app.get_window("main").ok_or("Главное окно не найдено")?;
     let popup_app = app.clone();
     let builder = WebviewBuilder::<tauri::Wry>::new(&label, WebviewUrl::External(parsed))
-        .additional_browser_args(BROWSER_ARGS)
-        .browser_extensions_enabled(true)
+        .ot_args()
         .background_color(tauri::webview::Color(255, 255, 255, 255))
         .on_new_window(move |url, _| {
             if matches!(url.scheme(), "http" | "https" | "chrome-extension") {

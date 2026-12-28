@@ -19,7 +19,9 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Webview, WebviewUrl};
+#[cfg(windows)]
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
+#[cfg(windows)]
 use webview2_com::{
     take_pwstr, AcceleratorKeyPressedEventHandler, ContainsFullScreenElementChangedEventHandler,
     FaviconChangedEventHandler,
@@ -27,6 +29,7 @@ use webview2_com::{
     SourceChangedEventHandler, TrySuspendCompletedHandler, WebMessageReceivedEventHandler, ZoomFactorChangedEventHandler,
     CallDevToolsProtocolMethodCompletedHandler,
 };
+#[cfg(windows)]
 use windows_core::{Interface, BOOL, PCWSTR, PWSTR};
 
 /// Must match `app.windows[0].additionalBrowserArgs` in tauri.conf.json.
@@ -235,6 +238,7 @@ fn focus_chrome(app: &AppHandle) {
 // ---------------------------------------------------------------------------
 
 /// Runs `f` with the raw ICoreWebView2 on the main thread.
+#[cfg(windows)]
 fn with_core(webview: &Webview, f: impl FnOnce(ICoreWebView2) + Send + 'static) {
     let _ = webview.with_webview(move |pw| unsafe {
         if let Ok(core) = pw.controller().CoreWebView2() {
@@ -245,6 +249,7 @@ fn with_core(webview: &Webview, f: impl FnOnce(ICoreWebView2) + Send + 'static) 
 
 /// Sends one Chrome DevTools Protocol command to a page (used by hotkeys to
 /// press keys inside a page that does not have the focus).
+#[cfg(windows)]
 pub(crate) fn send_cdp(webview: &Webview, method: &'static str, params: String) {
     with_core(webview, move |core| unsafe {
         let m: Vec<u16> = method.encode_utf16().chain(std::iter::once(0)).collect();
@@ -305,6 +310,7 @@ pub(crate) fn prune_kept_dock(app: &AppHandle) {
     }
 }
 
+#[cfg(windows)]
 fn set_low_memory(webview: &Webview, low: bool) {
     with_core(webview, move |core| unsafe {
         if let Ok(core19) = core.cast::<ICoreWebView2_19>() {
@@ -323,6 +329,7 @@ fn set_low_memory(webview: &Webview, low: bool) {
     });
 }
 
+#[cfg(windows)]
 fn try_suspend(webview: &Webview) {
     with_core(webview, |core| unsafe {
         if let Ok(core3) = core.cast::<ICoreWebView2_3>() {
@@ -331,6 +338,7 @@ fn try_suspend(webview: &Webview) {
     });
 }
 
+#[cfg(windows)]
 fn set_muted(webview: &Webview, muted: bool) {
     with_core(webview, move |core| unsafe {
         if let Ok(core8) = core.cast::<ICoreWebView2_8>() {
@@ -339,23 +347,27 @@ fn set_muted(webview: &Webview, muted: bool) {
     });
 }
 
+#[cfg(windows)]
 fn source_of(core: &ICoreWebView2) -> Option<String> {
     let mut uri = PWSTR::null();
     unsafe { core.Source(&mut uri).ok()? };
     Some(take_pwstr(uri))
 }
 
+#[cfg(windows)]
 #[link(name = "user32")]
 extern "system" {
     fn GetKeyState(vkey: i32) -> i16;
 }
 
+#[cfg(windows)]
 fn key_down(vk: i32) -> bool {
     unsafe { GetKeyState(vk) < 0 }
 }
 
 /// Browser shortcuts pressed while a page has keyboard focus. The page webview
 /// would swallow them otherwise, so they are forwarded to the chrome.
+#[cfg(windows)]
 fn shortcut_for(vk: u32) -> Option<String> {
     let ctrl = key_down(0x11);
     let shift = key_down(0x10);
@@ -394,6 +406,7 @@ fn shortcut_for(vk: u32) -> Option<String> {
 /// URL changes, audio, HTML fullscreen and keyboard shortcuts.
 /// Password manager: `otpw:` messages from the page script of a tab (or of
 /// the side panel, id `dock`).
+#[cfg(windows)]
 fn attach_password_messages(app: &AppHandle, webview: &Webview, id: &str) {
     let app = app.clone();
     let id = id.to_string();
@@ -442,6 +455,7 @@ fn attach_password_messages(app: &AppHandle, webview: &Webview, id: &str) {
     });
 }
 
+#[cfg(windows)]
 fn attach_native_events(app: &AppHandle, webview: &Webview, id: &str) {
     attach_password_messages(app, webview, id);
     let app = app.clone();
@@ -716,8 +730,7 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
 
     let builder = WebviewBuilder::<tauri::Wry>::new(label, WebviewUrl::External(parsed))
         .zoom_hotkeys_enabled(true)
-        .additional_browser_args(BROWSER_ARGS)
-        .browser_extensions_enabled(true)
+        .ot_args()
         .enable_clipboard_access()
         .initialization_script(crate::passwords::PAGE_SCRIPT)
         .initialization_script(MEDIA_SCRIPT)
@@ -757,6 +770,8 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
         .on_document_title_changed(move |_webview, title| {
             handle_title(&title_app, &title_id, &title);
         });
+    #[cfg(not(windows))]
+    let builder = with_downloads(builder, app);
 
     let (top, left, fullscreen) = layout(app);
     let (x, y, w, h) = content_rect(app, top, left, fullscreen);
@@ -1298,9 +1313,12 @@ fn step_history(app: &AppHandle, forward: bool) -> Result<(), String> {
         return sync_views(app, true);
     }
     if let Some(webview) = webview {
+        #[cfg(windows)]
         with_core(&webview, move |core| unsafe {
             let _ = if forward { core.GoForward() } else { core.GoBack() };
         });
+        #[cfg(not(windows))]
+        let _ = webview.eval(if forward { "history.forward()" } else { "history.back()" });
     }
     Ok(())
 }
@@ -1344,9 +1362,12 @@ pub fn stop_loading(app: AppHandle) -> Result<(), String> {
         tab.webview.clone()
     };
     if let Some(webview) = webview {
+        #[cfg(windows)]
         with_core(&webview, |core| unsafe {
             let _ = core.Stop();
         });
+        #[cfg(not(windows))]
+        let _ = webview.eval("window.stop()");
     }
     emit_state(&app);
     Ok(())
@@ -1699,6 +1720,12 @@ pub fn resize_content(app: &AppHandle) {
 #[tauri::command(async)]
 pub fn clear_browsing_data(app: AppHandle) -> Result<(), String> {
     let main = app.get_webview("main").ok_or("Главное окно не найдено")?;
+    #[cfg(not(windows))]
+    {
+        return main.clear_all_browsing_data().map_err(|e| e.to_string());
+    }
+    #[cfg(windows)]
+    {
     let (tx, rx) = std::sync::mpsc::channel::<()>();
     let _ = main.with_webview(move |pw| unsafe {
         let done = tx.clone();
@@ -1721,6 +1748,7 @@ pub fn clear_browsing_data(app: AppHandle) -> Result<(), String> {
         }
     });
     let _ = rx.recv_timeout(Duration::from_secs(20));
+    }
     Ok(())
 }
 
@@ -1891,6 +1919,7 @@ pub fn set_page_zoom(app: AppHandle, id: String, zoom: f64) -> Result<(), String
 // Phone mode of the panel: sites get a phone browser's identity
 // ---------------------------------------------------------------------------
 
+#[cfg(windows)]
 fn engine_version() -> String {
     static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     V.get_or_init(|| unsafe {
@@ -2081,8 +2110,7 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64, mo
         builder = builder.user_agent(&mobile_ua());
     }
     let builder = builder
-    .additional_browser_args(BROWSER_ARGS)
-        .browser_extensions_enabled(true)
+    .ot_args()
     .enable_clipboard_access()
     .initialization_script(crate::passwords::PAGE_SCRIPT)
     .initialization_script(MEDIA_SCRIPT)
@@ -2222,6 +2250,7 @@ const MENU_LABEL: &str = "menu";
 /// (right edge x, top y, width, height) in logical pixels.
 static MENU_GEOMETRY: Mutex<(f64, f64, f64, f64)> = Mutex::new((0.0, 0.0, 290.0, 400.0));
 
+#[cfg(windows)]
 #[link(name = "user32")]
 extern "system" {
     fn SetWindowPos(hwnd: isize, after: isize, x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
@@ -2232,6 +2261,7 @@ pub(crate) fn raise_view(webview: &Webview) {
 }
 
 /// Puts a child view above the page views (they are separate child windows).
+#[cfg(windows)]
 fn raise(webview: &Webview) {
     let _ = webview.with_webview(|pw| unsafe {
         let mut hwnd = windows::Win32::Foundation::HWND::default();
@@ -2259,6 +2289,7 @@ const MENU_RADIUS: f64 = 12.0;
 /// Clips a child webview to a rounded rectangle. Child windows get no
 /// rounded corners from Windows, so the webview's host window gets a
 /// window region instead (`width`/`height`/`radius` in physical pixels).
+#[cfg(windows)]
 pub(crate) fn round_corners(webview: &Webview, width: i32, height: i32, radius: i32) {
     let _ = webview.with_webview(move |pw| unsafe {
         use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
@@ -2284,8 +2315,7 @@ pub fn show_menu(app: AppHandle, right: f64, top: f64) -> Result<(), String> {
         None => {
             let window = app.get_window("main").ok_or("Главное окно не найдено")?;
             let builder = WebviewBuilder::<tauri::Wry>::new(MENU_LABEL, WebviewUrl::App("menu.html".into()))
-                .additional_browser_args(BROWSER_ARGS)
-        .browser_extensions_enabled(true)
+                .ot_args()
                 .background_color(tauri::webview::Color(24, 16, 38, 255));
             let (_, _, w, h) = MENU_GEOMETRY.lock().map(|g| *g).unwrap_or((290.0, 400.0, 290.0, 400.0));
             let menu = window
@@ -2333,4 +2363,96 @@ pub fn menu_action(app: AppHandle, id: String) -> Result<(), String> {
     focus_chrome(&app);
     let _ = app.emit_to("main", "menu-action", id);
     Ok(())
+}
+/// WebView2 options every view must share (Windows); other engines have none.
+pub(crate) trait OtArgs {
+    fn ot_args(self) -> Self;
+}
+
+impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> OtArgs for tauri::WebviewWindowBuilder<'a, R, M> {
+    fn ot_args(self) -> Self {
+        #[cfg(windows)]
+        {
+            self.additional_browser_args(BROWSER_ARGS).browser_extensions_enabled(true)
+        }
+        #[cfg(not(windows))]
+        {
+            self
+        }
+    }
+}
+
+impl<R: tauri::Runtime> OtArgs for WebviewBuilder<R> {
+    fn ot_args(self) -> Self {
+        #[cfg(windows)]
+        {
+            self.additional_browser_args(BROWSER_ARGS).browser_extensions_enabled(true)
+        }
+        // Linux: the VPN's local proxy is given to each view.
+        #[cfg(not(windows))]
+        {
+            let port = crate::vpn::PROXY_PORT.load(Ordering::Relaxed);
+            match url::Url::parse(&format!("socks5://127.0.0.1:{port}")) {
+                Ok(proxy) if port > 0 => self.proxy_url(proxy),
+                _ => self,
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Other systems (Linux, WebKitGTK): the WebView2-only parts become simple
+// script calls or do nothing.
+// ---------------------------------------------------------------------------
+
+#[cfg(not(windows))]
+pub(crate) fn send_cdp(_webview: &Webview, _method: &'static str, _params: String) {}
+
+#[cfg(not(windows))]
+fn set_low_memory(_webview: &Webview, _low: bool) {}
+
+#[cfg(not(windows))]
+fn try_suspend(_webview: &Webview) {}
+
+#[cfg(not(windows))]
+fn set_muted(webview: &Webview, muted: bool) {
+    let _ = webview.eval(&format!(
+        "document.querySelectorAll('video,audio').forEach(m=>m.muted={muted})"
+    ));
+}
+
+#[cfg(not(windows))]
+fn attach_password_messages(_app: &AppHandle, _webview: &Webview, _id: &str) {}
+
+#[cfg(not(windows))]
+fn attach_native_events(_app: &AppHandle, _webview: &Webview, _id: &str) {}
+
+#[cfg(not(windows))]
+fn engine_version() -> String {
+    "131.0.0.0".to_string()
+}
+
+#[cfg(not(windows))]
+fn raise(_webview: &Webview) {}
+
+#[cfg(not(windows))]
+pub(crate) fn round_corners(_webview: &Webview, _width: i32, _height: i32, _radius: i32) {}
+
+/// Linux: downloads go to our engine (resume, the fastest route) instead of
+/// the engine's own downloader.
+#[cfg(not(windows))]
+fn with_downloads(builder: WebviewBuilder<tauri::Wry>, app: &AppHandle) -> WebviewBuilder<tauri::Wry> {
+    let app = app.clone();
+    builder.on_download(move |webview, event| match event {
+        tauri::webview::DownloadEvent::Requested { url, destination } => {
+            let referer = webview.url().map(|u| u.to_string()).unwrap_or_default();
+            let url = url.to_string();
+            if !(url.starts_with("http://") || url.starts_with("https://")) {
+                return true;
+            }
+            crate::downloads::take_over(&app, &url, &referer, destination);
+            false
+        }
+        _ => true,
+    })
 }

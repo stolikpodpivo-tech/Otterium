@@ -24,7 +24,18 @@ use tauri::AppHandle;
 
 const IDENTIFIER: &str = "com.otterium.browser";
 const FILE: &str = "vpn.json";
+#[cfg(windows)]
 const CORE_URL: &str = "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-windows-64.zip";
+#[cfg(all(not(windows), target_arch = "aarch64"))]
+const CORE_URL: &str = "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-arm64-v8a.zip";
+#[cfg(all(not(windows), not(target_arch = "aarch64")))]
+const CORE_URL: &str = "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip";
+const CORE_NAME: &str = if cfg!(windows) { "xray.exe" } else { "xray" };
+pub(crate) const CURL: &str = if cfg!(windows) { "curl.exe" } else { "curl" };
+
+/// Linux: the local SOCKS port pages are sent to (WebKitGTK takes the proxy
+/// per view, not from the environment). 0: no proxy.
+pub(crate) static PROXY_PORT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
 /// Free public server lists (collected by others from open sources). They
 /// come and go, so Otterium checks that a server really works before using it.
 const FREE_SUBS: [(&str, &str); 3] = [
@@ -158,14 +169,32 @@ struct Status {
 static STATUS: Mutex<Option<Status>> = Mutex::new(None);
 static FILE_LOCK: Mutex<()> = Mutex::new(());
 
+#[cfg(windows)]
 fn roaming_dir() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("APPDATA")?).join(IDENTIFIER))
 }
+#[cfg(windows)]
 fn core_dir() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(IDENTIFIER).join("xray"))
 }
+/// Linux: ~/.config/com.otterium.browser (where Tauri keeps the app config).
+#[cfg(not(windows))]
+fn roaming_dir() -> Option<PathBuf> {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".config")))?;
+    Some(base.join(IDENTIFIER))
+}
+/// Linux: ~/.local/share/com.otterium.browser/xray.
+#[cfg(not(windows))]
+fn core_dir() -> Option<PathBuf> {
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".local").join("share")))?;
+    Some(base.join(IDENTIFIER).join("xray"))
+}
 fn core_exe() -> Option<PathBuf> {
-    core_dir().map(|d| d.join("xray.exe"))
+    core_dir().map(|d| d.join(CORE_NAME))
 }
 
 fn load() -> VpnFile {
@@ -572,14 +601,14 @@ fn ensure_country_db() -> Option<PathBuf> {
     }
     std::fs::create_dir_all(&dir).ok()?;
     let tmp = dir.join(format!("{COUNTRY_DB}.part"));
-    let ok = hidden(&mut std::process::Command::new("curl.exe"))
+    let ok = hidden(&mut std::process::Command::new(CURL))
         .args(["-s", "-f", "-L", "--max-time", "300", "-o"])
         .arg(&tmp)
         .arg(COUNTRY_DB_URL)
         .status()
         .map(|s| s.success())
         .unwrap_or(false);
-    let sum = hidden(&mut std::process::Command::new("curl.exe"))
+    let sum = hidden(&mut std::process::Command::new(CURL))
         .args(["-s", "-f", "-L", "--max-time", "30"])
         .arg(format!("{COUNTRY_DB_URL}.sha256sum"))
         .output()
@@ -922,6 +951,7 @@ pub fn prepare() {
     let webrtc = if vpn_on { " --force-webrtc-ip-handling-policy=disable_non_proxied_udp" } else { "" };
     let args = format!("{} --proxy-server=socks5://127.0.0.1:{port}{webrtc}", crate::browser::BROWSER_ARGS);
     std::env::set_var(ENV_ARGS, args);
+    PROXY_PORT.store(port, std::sync::atomic::Ordering::Relaxed);
 }
 
 fn start_core(server: &Server, direct_ru: bool) -> Result<(u16, std::process::Child), String> {
@@ -964,7 +994,7 @@ fn spawn_core(cfg: &Value, port: u16) -> Result<std::process::Child, String> {
 
 /// Whether the internet opens through the local proxy (a real page request).
 fn proxy_works(port: u16, secs: u32) -> bool {
-    let out = hidden(&mut std::process::Command::new("curl.exe"))
+    let out = hidden(&mut std::process::Command::new(CURL))
         .args(["-s", "-o", "NUL", "-w", "%{http_code}", "--max-time", &secs.to_string()])
         .arg("--socks5-hostname")
         .arg(format!("127.0.0.1:{port}"))
@@ -1156,7 +1186,7 @@ fn hwid() -> String {
 
 fn fetch_sub(url: &str) -> Result<(Vec<String>, String), String> {
     let agent = format!("Otterium/{}", env!("CARGO_PKG_VERSION"));
-    let out = hidden(&mut std::process::Command::new("curl.exe"))
+    let out = hidden(&mut std::process::Command::new(CURL))
         .args(["-s", "-f", "-L", "--max-time", "20", "-A", &agent, "-D", "-"])
         .args(["-H", &format!("x-hwid: {}", hwid())])
         .args(["-H", "x-device-os: Windows", "-H", "x-ver-os: 10", "-H", "x-device-model: Otterium"])
@@ -1497,7 +1527,7 @@ fn install_core() -> Result<(), String> {
     let dir = core_dir().ok_or("Нет папки данных")?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let zip = dir.join("core.zip");
-    let ok = hidden(&mut std::process::Command::new("curl.exe"))
+    let ok = hidden(&mut std::process::Command::new(CURL))
         .args(["-s", "-f", "-L", "--max-time", "300", "-o"])
         .arg(&zip)
         .arg(CORE_URL)
@@ -1508,7 +1538,7 @@ fn install_core() -> Result<(), String> {
         let _ = std::fs::remove_file(&zip);
         return Err("Не удалось скачать ядро VPN".into());
     }
-    let dgst = hidden(&mut std::process::Command::new("curl.exe"))
+    let dgst = hidden(&mut std::process::Command::new(CURL))
         .args(["-s", "-f", "-L", "--max-time", "30"])
         .arg(format!("{CORE_URL}.dgst"))
         .output()
@@ -1523,20 +1553,36 @@ fn install_core() -> Result<(), String> {
         let _ = std::fs::remove_file(&zip);
         return Err("Ядро VPN повреждено при скачивании, попробуйте ещё раз".into());
     }
-    let tar = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into()))
-        .join("System32")
-        .join("tar.exe");
-    let ok = hidden(&mut std::process::Command::new(tar))
-        .args(["-xf"])
-        .arg(&zip)
-        .args(["-C"])
-        .arg(&dir)
-        .args(["xray.exe", "geoip.dat", "geosite.dat", "LICENSE"])
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false);
+    #[cfg(windows)]
+    let ok = {
+        let tar = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into()))
+            .join("System32")
+            .join("tar.exe");
+        hidden(&mut std::process::Command::new(tar))
+            .args(["-xf"])
+            .arg(&zip)
+            .args(["-C"])
+            .arg(&dir)
+            .args([CORE_NAME, "geoip.dat", "geosite.dat", "LICENSE"])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    };
+    // Linux: unzip (bsdtar as a fallback), then make the core runnable.
+    #[cfg(not(windows))]
+    let ok = {
+        let files = [CORE_NAME, "geoip.dat", "geosite.dat", "LICENSE"];
+        let unzip = std::process::Command::new("unzip").arg("-o").arg("-q").arg(&zip).args(files).arg("-d").arg(&dir).status();
+        let ok = unzip.map(|s| s.success()).unwrap_or(false)
+            || std::process::Command::new("bsdtar").arg("-xf").arg(&zip).arg("-C").arg(&dir).args(files).status().map(|s| s.success()).unwrap_or(false);
+        if ok {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(dir.join(CORE_NAME), std::fs::Permissions::from_mode(0o755));
+        }
+        ok
+    };
     let _ = std::fs::remove_file(&zip);
-    if !ok || !dir.join("xray.exe").exists() {
+    if !ok || !dir.join(CORE_NAME).exists() {
         return Err("Не удалось распаковать ядро VPN".into());
     }
     Ok(())

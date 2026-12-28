@@ -3,12 +3,13 @@
 //! cut off by the page underneath. The main window sends the items; the
 //! menu sends back the one that was chosen.
 
+use crate::browser::OtArgs;
 use std::sync::Mutex;
 
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl};
 
-use crate::browser::{raise_view, round_corners, ui_zoom, window_size, BROWSER_ARGS};
+use crate::browser::{raise_view, round_corners, ui_zoom, window_size};
 
 pub const CTX_LABEL: &str = "ctx";
 /// x, y (where it was asked for), width, height, in logical pixels.
@@ -58,8 +59,7 @@ pub fn show_ctx(app: AppHandle, items: serde_json::Value, x: f64, y: f64, search
         None => {
             let window = app.get_window("main").ok_or("Главное окно не найдено")?;
             let builder = WebviewBuilder::<tauri::Wry>::new(CTX_LABEL, WebviewUrl::App("ctx.html".into()))
-                .additional_browser_args(BROWSER_ARGS)
-                .browser_extensions_enabled(true)
+                .ot_args()
                 .background_color(tauri::webview::Color(24, 16, 38, 255));
             let v = window
                 .add_child(builder, LogicalPosition::new(x * z, y * z), LogicalSize::new(240.0, 40.0))
@@ -106,6 +106,26 @@ pub fn ctx_highlight(app: AppHandle, index: i64) {
 }
 
 /// Text on the clipboard (for "Paste and go").
+#[cfg(not(windows))]
+#[tauri::command]
+pub fn clipboard_text() -> Result<String, String> {
+    // Wayland first, then X11.
+    let tries: [(&str, &[&str]); 3] = [
+        ("wl-paste", &["--no-newline"]),
+        ("xclip", &["-selection", "clipboard", "-o"]),
+        ("xsel", &["--clipboard", "--output"]),
+    ];
+    for (bin, args) in tries {
+        if let Ok(out) = std::process::Command::new(bin).args(args).output() {
+            if out.status.success() {
+                return Ok(String::from_utf8_lossy(&out.stdout).to_string());
+            }
+        }
+    }
+    Ok(String::new())
+}
+
+#[cfg(windows)]
 #[tauri::command]
 pub fn clipboard_text() -> Result<String, String> {
     use windows::Win32::Foundation::HGLOBAL;

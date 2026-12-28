@@ -1,0 +1,173 @@
+name: Linux packages
+
+# Builds Otterium for Linux and attaches the packages to the release:
+#   .deb (Debian, Ubuntu, Mint, Pop!_OS), .rpm (Fedora, openSUSE, ALT),
+#   .pkg.tar.zst (Arch, Manjaro, EndeavourOS), .xbps (Void), .AppImage (any).
+on:
+  push:
+    branches: [source]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach the packages to (empty: only build)"
+        required: false
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
+
+      - name: Version
+        id: ver
+        run: echo "version=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev libxdo-dev libssl-dev patchelf rpm file
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build .deb, .rpm and .AppImage
+        working-directory: src-tauri
+        run: npx --yes @tauri-apps/cli@2 build --bundles deb,rpm,appimage
+
+      - name: Collect
+        run: |
+          mkdir -p out
+          cp src-tauri/target/release/bundle/deb/*.deb out/
+          cp src-tauri/target/release/bundle/rpm/*.rpm out/
+          cp src-tauri/target/release/bundle/appimage/*.AppImage out/
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: base
+          path: out/
+          if-no-files-found: error
+
+  arch:
+    needs: build
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: base
+          path: base
+
+      - name: Build .pkg.tar.zst from the .deb
+        run: |
+          pacman -Syu --noconfirm --needed base-devel
+          useradd -m builder
+          mkdir -p /home/builder/pkg
+          cp base/*.deb /home/builder/pkg/otterium.deb
+          cat > /home/builder/pkg/PKGBUILD <<EOF
+          pkgname=otterium
+          pkgver=${VERSION}
+          pkgrel=1
+          pkgdesc="Otterium - light, private web browser"
+          arch=(x86_64)
+          url="https://github.com/stolikpodpivo-tech/Otterium"
+          license=(MIT)
+          depends=(webkit2gtk-4.1 gtk3 libayatana-appindicator curl unzip)
+          source=(otterium.deb)
+          noextract=(otterium.deb)
+          sha256sums=(SKIP)
+          options=(!strip !debug)
+          package() {
+            bsdtar -xOf otterium.deb 'data.tar*' | bsdtar -xf - -C "\$pkgdir"
+          }
+          EOF
+          chown -R builder /home/builder/pkg
+          cd /home/builder/pkg && su builder -c "makepkg --nodeps --noconfirm"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp /home/builder/pkg/otterium-*.pkg.tar.zst "$GITHUB_WORKSPACE/out/Otterium_${VERSION}_x86_64.pkg.tar.zst"
+
+      - name: Check that pacman installs it
+        run: pacman -U --noconfirm out/*.pkg.tar.zst && test -x /usr/bin/otterium
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: out/
+
+  void:
+    needs: build
+    runs-on: ubuntu-latest
+    container: ghcr.io/void-linux/void-glibc-full:latest
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Tools
+        run: |
+          xbps-install -Syu xbps || true
+          xbps-install -Syu
+          xbps-install -y bsdtar nodejs
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: base
+          path: base
+
+      - name: Build .xbps from the .deb
+        run: |
+          mkdir -p dest out
+          bsdtar -xOf base/*.deb 'data.tar*' | bsdtar -xf - -C dest
+          cd out
+          xbps-create -A x86_64 -n "otterium-${VERSION}_1" -s "Otterium - light, private web browser" \
+            -l MIT -H https://github.com/stolikpodpivo-tech/Otterium \
+            -D "libwebkit2gtk41>=0 gtk+3>=0 libayatana-appindicator>=0 curl>=0 unzip>=0" ../dest
+          mv otterium-*.xbps "Otterium_${VERSION}_x86_64.xbps"
+
+      - name: Check that xbps installs it
+        run: |
+          mkdir repo && cp out/*.xbps repo/otterium-${VERSION}_1.x86_64.xbps
+          xbps-rindex -a repo/*.xbps
+          xbps-install -y -R "$PWD/repo" otterium && test -x /usr/bin/otterium
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: void
+          path: out/
+
+  release:
+    needs: [build, arch, void]
+    if: ${{ github.event.release.tag_name || inputs.tag }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          gh release upload "$TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"

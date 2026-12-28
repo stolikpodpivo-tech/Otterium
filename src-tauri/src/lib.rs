@@ -1,5 +1,4 @@
 // The desktop browser (multi-webview tabs, WebView2 tuning) is desktop-only.
-// Android/iOS use the small mobile UI in `src/mobile` instead.
 #[cfg(desktop)]
 mod browser;
 #[cfg(desktop)]
@@ -17,6 +16,7 @@ mod tray;
 #[cfg(desktop)]
 mod vpn;
 #[cfg(desktop)]
+#[cfg_attr(not(windows), path = "linux/extensions.rs")]
 mod extensions;
 #[cfg(desktop)]
 mod passwords;
@@ -31,12 +31,14 @@ mod cleanup;
 #[cfg(desktop)]
 mod mini;
 #[cfg(desktop)]
+#[cfg_attr(not(windows), path = "linux/ext_popup.rs")]
 mod ext_popup;
 #[cfg(desktop)]
 mod ctx_menu;
 #[cfg(desktop)]
 mod downloads;
 #[cfg(desktop)]
+#[cfg_attr(not(windows), path = "linux/page_menu.rs")]
 mod page_menu;
 
 #[cfg(desktop)]
@@ -47,14 +49,6 @@ use state::{AppState, Ui};
 use std::sync::Mutex;
 #[cfg(desktop)]
 use tauri::Manager;
-
-#[cfg(mobile)]
-#[tauri::mobile_entry_point]
-pub fn run() {
-    tauri::Builder::default()
-        .run(tauri::generate_context!())
-        .expect("error while running Otterium");
-}
 
 #[cfg(desktop)]
 pub fn run() {
