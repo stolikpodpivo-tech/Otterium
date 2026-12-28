@@ -37,5 +37,6 @@ OT_I18N.lang('uz_uz', [
 "Nusxalandi", "Nusxalab bo'lmadi", "Nusxalash", "Kuchli parolni nusxalash", "Varaqqa o'tish", "Kesish", "Nusxalash", "Qo'yish", "Qo'yish va o'tish", "Hammasini belgilash", "Toza havolani nusxalash", "Sahifa QR kodi", "Havola kuzatuv belgilarisiz nusxalandi", "Sahifani telefonda ochish uchun kamerani shu yerga qarating", "Sahifa masshtabini tiklash", "Parol yaratish", "Kuchli parol nusxalandi", "Mini pleyer", "Varaq", "Buyruqlar", "Nima qilamiz? Masalan: xatcho'plar, parol, VPN",
 "KB", "MB", "GB", "Yuklanmalar", "Hali yuklanma yo'q", "Yuklab bo'lmadi", "Bekor qilindi", "Pauzada", "Bekor qilish", "Davom etish", "Jildda ko'rsatish", "Ro'yxatdan olib tashlash", "Faylni ochish", "Fayl havolasini nusxalash", "Qayta yuklab olish", "Ro'yxatni tozalash", "«{0}» qidirish", "Belgilanganni tarjima qilish", "Fon varag'ida ochish", "Rasmni Google'da qidirish", "Rasmni Yandex'da qidirish", "O'qish rejimi", "Sahifani tarjima qilish",
 "B",
-"s", "/", "Tugallandi", "Barcha yuklanmalarni ko'rsatish", "Panelga qadalgan", "Ochish uchun bosing", "Yana", "Kengaytma o'chirilgan", "Kengaytmalarni boshqarish", "O'chirish", "Yoqish", "Kengaytma sozlamalari"
+"s", "/", "Tugallandi", "Barcha yuklanmalarni ko'rsatish", "Panelga qadalgan", "Ochish uchun bosing", "Yana", "Kengaytma o'chirilgan", "Kengaytmalarni boshqarish", "O'chirish", "Yoqish", "Kengaytma sozlamalari",
+"Internet yo'q — o'zi davom etadi"
 ]);

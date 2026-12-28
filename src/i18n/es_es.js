@@ -35,5 +35,6 @@ OT_I18N.lang('es_es', [
 "Copiado", "No se pudo copiar", "Copiar", "Copiar contraseña segura", "Ir a la pestaña", "Cortar", "Copiar", "Pegar", "Pegar e ir", "Seleccionar todo", "Copiar enlace limpio", "Código QR de la página", "Enlace copiado sin rastreadores", "Apunta la cámara del móvil para abrir la página en él", "Restablecer zoom de la página", "Generar contraseña", "Contraseña segura copiada", "Minirreproductor", "Pestaña", "Comandos", "¿Qué hacer? Por ejemplo: marcadores, contraseña, VPN",
 "KB", "MB", "GB", "Descargas", "Aún no hay descargas", "Error en la descarga", "Cancelada", "En pausa", "Cancelar", "Reanudar", "Mostrar en la carpeta", "Quitar de la lista", "Abrir archivo", "Copiar enlace de descarga", "Descargar de nuevo", "Vaciar lista", "Buscar «{0}»", "Traducir selección", "Abrir en pestaña de fondo", "Buscar imagen con Google", "Buscar imagen con Yandex", "Modo lectura", "Traducir página",
 "B",
-"s", "de", "Completada", "Mostrar todas las descargas", "Fijada en la barra", "Haz clic para abrir", "Más", "La extensión está desactivada", "Administrar extensiones", "Desactivar", "Activar", "Ajustes de la extensión"
+"s", "de", "Completada", "Mostrar todas las descargas", "Fijada en la barra", "Haz clic para abrir", "Más", "La extensión está desactivada", "Administrar extensiones", "Desactivar", "Activar", "Ajustes de la extensión",
+"Sin internet — continuará solo"
 ]);

@@ -37,5 +37,6 @@ OT_I18N.lang('is_is', [
 "Afritað", "Tókst ekki að afrita", "Afrita", "Afrita sterkt lykilorð", "Skipta yfir í flipa", "Klippa", "Afrita", "Líma", "Líma og fara", "Velja allt", "Afrita hreinan tengil", "QR-kóði síðunnar", "Tengill afritaður án rakningarmerkja", "Beindu myndavél símans hingað til að opna síðuna í honum", "Endurstilla aðdrátt síðu", "Búa til lykilorð", "Sterkt lykilorð afritað", "Smáspilari", "Flipi", "Skipanir", "Hvað á að gera? Til dæmis: bókamerki, lykilorð, VPN",
 "KB", "MB", "GB", "Niðurhal", "Ekkert niðurhal enn", "Niðurhal mistókst", "Hætt við", "Í bið", "Hætta við", "Halda áfram", "Sýna í möppu", "Fjarlægja af lista", "Opna skrá", "Afrita tengil á skrá", "Sækja aftur", "Hreinsa lista", "Leita að „{0}“", "Þýða val", "Opna í bakgrunnsflipa", "Leita að mynd með Google", "Leita að mynd með Yandex", "Lesham", "Þýða síðu",
 "B",
-"s", "af", "Lokið", "Sýna allt niðurhal", "Fest á tækjastiku", "Smelltu til að opna", "Meira", "Slökkt er á viðbótinni", "Sýsla með viðbætur", "Slökkva", "Kveikja", "Stillingar viðbótar"
+"s", "af", "Lokið", "Sýna allt niðurhal", "Fest á tækjastiku", "Smelltu til að opna", "Meira", "Slökkt er á viðbótinni", "Sýsla með viðbætur", "Slökkva", "Kveikja", "Stillingar viðbótar",
+"Ekkert net — heldur áfram sjálft"
 ]);

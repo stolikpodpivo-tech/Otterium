@@ -35,5 +35,6 @@ OT_I18N.lang('de_de', [
 "Kopiert", "Kopieren fehlgeschlagen", "Kopieren", "Sicheres Passwort kopieren", "Zum Tab wechseln", "Ausschneiden", "Kopieren", "Einfügen", "Einfügen und öffnen", "Alles auswählen", "Saubere Adresse kopieren", "QR-Code der Seite", "Link ohne Tracking-Parameter kopiert", "Richten Sie die Handykamera darauf, um die Seite dort zu öffnen", "Seitenzoom zurücksetzen", "Passwort erzeugen", "Sicheres Passwort kopiert", "Mini-Player", "Tab", "Befehle", "Was tun? Zum Beispiel: Lesezeichen, Passwort, VPN",
 "KB", "MB", "GB", "Downloads", "Noch keine Downloads", "Download fehlgeschlagen", "Abgebrochen", "Pausiert", "Abbrechen", "Fortsetzen", "Im Ordner anzeigen", "Aus der Liste entfernen", "Datei öffnen", "Download-Link kopieren", "Erneut herunterladen", "Liste leeren", "Nach „{0}“ suchen", "Auswahl übersetzen", "In Hintergrund-Tab öffnen", "Bild mit Google suchen", "Bild mit Yandex suchen", "Leseansicht", "Seite übersetzen",
 "B",
-"s", "von", "Abgeschlossen", "Alle Downloads anzeigen", "An Symbolleiste angeheftet", "Zum Öffnen klicken", "Mehr", "Erweiterung ist deaktiviert", "Erweiterungen verwalten", "Deaktivieren", "Aktivieren", "Erweiterungseinstellungen"
+"s", "von", "Abgeschlossen", "Alle Downloads anzeigen", "An Symbolleiste angeheftet", "Zum Öffnen klicken", "Mehr", "Erweiterung ist deaktiviert", "Erweiterungen verwalten", "Deaktivieren", "Aktivieren", "Erweiterungseinstellungen",
+"Kein Internet — geht von selbst weiter"
 ]);

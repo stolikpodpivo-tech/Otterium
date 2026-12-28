@@ -37,5 +37,6 @@ OT_I18N.lang('lt_lt', [
 "Nukopijuota", "Nepavyko nukopijuoti", "Kopijuoti", "Kopijuoti stiprų slaptažodį", "Pereiti į skirtuką", "Iškirpti", "Kopijuoti", "Įklijuoti", "Įklijuoti ir eiti", "Pažymėti viską", "Kopijuoti švarią nuorodą", "Puslapio QR kodas", "Nuoroda nukopijuota be sekimo žymų", "Nukreipkite telefono kamerą, kad atidarytumėte puslapį jame", "Atkurti puslapio mastelį", "Sugeneruoti slaptažodį", "Stiprus slaptažodis nukopijuotas", "Mini grotuvas", "Skirtukas", "Komandos", "Ką daryti? Pavyzdžiui: žymės, slaptažodis, VPN",
 "KB", "MB", "GB", "Atsisiuntimai", "Atsisiuntimų dar nėra", "Atsisiuntimas nepavyko", "Atšaukta", "Pristabdyta", "Atšaukti", "Tęsti", "Rodyti aplanke", "Pašalinti iš sąrašo", "Atidaryti failą", "Kopijuoti failo nuorodą", "Atsisiųsti iš naujo", "Išvalyti sąrašą", "Ieškoti „{0}“", "Versti pažymėtą", "Atidaryti fono skirtuke", "Ieškoti paveikslėlio „Google“", "Ieškoti paveikslėlio „Yandex“", "Skaitymo režimas", "Versti puslapį",
 "B",
-"s", "iš", "Baigta", "Rodyti visus atsisiuntimus", "Prisegta prie įrankių juostos", "Spustelėkite, kad atidarytumėte", "Daugiau", "Plėtinys išjungtas", "Tvarkyti plėtinius", "Išjungti", "Įjungti", "Plėtinio nustatymai"
+"s", "iš", "Baigta", "Rodyti visus atsisiuntimus", "Prisegta prie įrankių juostos", "Spustelėkite, kad atidarytumėte", "Daugiau", "Plėtinys išjungtas", "Tvarkyti plėtinius", "Išjungti", "Įjungti", "Plėtinio nustatymai",
+"Nėra interneto — tęsis savaime"
 ]);

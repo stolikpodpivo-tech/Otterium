@@ -35,5 +35,6 @@ OT_I18N.lang('hr_hr', [
 "Kopirano", "Kopiranje nije uspjelo", "Kopiraj", "Kopiraj jaku lozinku", "Prijeđi na karticu", "Izreži", "Kopiraj", "Zalijepi", "Zalijepi i idi", "Odaberi sve", "Kopiraj čistu poveznicu", "QR kod stranice", "Poveznica kopirana bez oznaka praćenja", "Usmjerite kameru telefona kako biste otvorili stranicu na njemu", "Poništi zumiranje stranice", "Generiraj lozinku", "Jaka lozinka kopirana", "Mini player", "Kartica", "Naredbe", "Što učiniti? Na primjer: oznake, lozinka, VPN",
 "KB", "MB", "GB", "Preuzimanja", "Još nema preuzimanja", "Preuzimanje nije uspjelo", "Otkazano", "Pauzirano", "Odustani", "Nastavi", "Prikaži u mapi", "Ukloni s popisa", "Otvori datoteku", "Kopiraj poveznicu datoteke", "Preuzmi ponovno", "Očisti popis", "Traži „{0}”", "Prevedi odabrano", "Otvori u kartici u pozadini", "Traži sliku na Googleu", "Traži sliku na Yandexu", "Način čitanja", "Prevedi stranicu",
 "B",
-"s", "od", "Dovršeno", "Prikaži sva preuzimanja", "Prikvačeno na traku", "Kliknite za otvaranje", "Više", "Proširenje je isključeno", "Upravljanje proširenjima", "Isključi", "Uključi", "Postavke proširenja"
+"s", "od", "Dovršeno", "Prikaži sva preuzimanja", "Prikvačeno na traku", "Kliknite za otvaranje", "Više", "Proširenje je isključeno", "Upravljanje proširenjima", "Isključi", "Uključi", "Postavke proširenja",
+"Nema interneta — nastavit će samo"
 ]);

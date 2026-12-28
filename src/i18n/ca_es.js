@@ -37,5 +37,6 @@ OT_I18N.lang('ca_es', [
 "Copiat", "No s'ha pogut copiar", "Copia", "Copia una contrasenya forta", "Ves a la pestanya", "Retalla", "Copia", "Enganxa", "Enganxa i ves-hi", "Selecciona-ho tot", "Copia l'enllaç net", "Codi QR de la pàgina", "Enllaç copiat sense etiquetes de seguiment", "Apunta la càmera del mòbil aquí per obrir-hi la pàgina", "Restableix el zoom de la pàgina", "Genera una contrasenya", "Contrasenya forta copiada", "Minireproductor", "Pestanya", "Ordres", "Què vols fer? Per exemple: adreces d'interès, contrasenya, VPN",
 "kB", "MB", "GB", "Baixades", "Encara no hi ha baixades", "La baixada ha fallat", "Cancel·lada", "En pausa", "Cancel·la", "Reprèn", "Mostra a la carpeta", "Treu de la llista", "Obre el fitxer", "Copia l'enllaç del fitxer", "Torna a baixar", "Buida la llista", "Cerca «{0}»", "Tradueix la selecció", "Obre en una pestanya en segon pla", "Cerca la imatge a Google", "Cerca la imatge a Yandex", "Mode de lectura", "Tradueix la pàgina",
 "B",
-"s", "de", "Completada", "Mostra totes les baixades", "Fixada a la barra d'eines", "Fes clic per obrir", "Més", "L'extensió està desactivada", "Gestiona les extensions", "Desactiva", "Activa", "Configuració de l'extensió"
+"s", "de", "Completada", "Mostra totes les baixades", "Fixada a la barra d'eines", "Fes clic per obrir", "Més", "L'extensió està desactivada", "Gestiona les extensions", "Desactiva", "Activa", "Configuració de l'extensió",
+"Sense internet — continuarà sol"
 ]);

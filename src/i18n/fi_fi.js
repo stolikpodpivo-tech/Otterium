@@ -35,5 +35,6 @@ OT_I18N.lang('fi_fi', [
 "Kopioitu", "Kopiointi epäonnistui", "Kopioi", "Kopioi vahva salasana", "Siirry välilehteen", "Leikkaa", "Kopioi", "Liitä", "Liitä ja siirry", "Valitse kaikki", "Kopioi puhdas linkki", "Sivun QR-koodi", "Linkki kopioitu ilman seurantatunnisteita", "Osoita puhelimen kameralla avataksesi sivun siinä", "Palauta sivun zoomaus", "Luo salasana", "Vahva salasana kopioitu", "Minisoitin", "Välilehti", "Komennot", "Mitä tehdään? Esimerkiksi: kirjanmerkit, salasana, VPN",
 "kt", "Mt", "Gt", "Lataukset", "Ei vielä latauksia", "Lataus epäonnistui", "Peruttu", "Keskeytetty", "Peruuta", "Jatka", "Näytä kansiossa", "Poista luettelosta", "Avaa tiedosto", "Kopioi latauslinkki", "Lataa uudelleen", "Tyhjennä luettelo", "Hae ”{0}”", "Käännä valinta", "Avaa taustavälilehteen", "Hae kuvalla Googlesta", "Hae kuvalla Yandexista", "Lukutila", "Käännä sivu",
 "t",
-"s", "/", "Valmis", "Näytä kaikki lataukset", "Kiinnitetty työkaluriville", "Avaa napsauttamalla", "Lisää", "Laajennus on poissa käytöstä", "Hallitse laajennuksia", "Poista käytöstä", "Ota käyttöön", "Laajennuksen asetukset"
+"s", "/", "Valmis", "Näytä kaikki lataukset", "Kiinnitetty työkaluriville", "Avaa napsauttamalla", "Lisää", "Laajennus on poissa käytöstä", "Hallitse laajennuksia", "Poista käytöstä", "Ota käyttöön", "Laajennuksen asetukset",
+"Ei internetiä — jatkuu itsestään"
 ]);

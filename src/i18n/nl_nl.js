@@ -35,5 +35,6 @@ OT_I18N.lang('nl_nl', [
 "Gekopieerd", "Kopiëren mislukt", "Kopiëren", "Sterk wachtwoord kopiëren", "Naar tabblad gaan", "Knippen", "Kopiëren", "Plakken", "Plakken en openen", "Alles selecteren", "Schone link kopiëren", "QR-code van de pagina", "Link gekopieerd zonder trackingtags", "Richt de camera van je telefoon hierop om de pagina daar te openen", "Paginazoom herstellen", "Wachtwoord genereren", "Sterk wachtwoord gekopieerd", "Minispeler", "Tabblad", "Opdrachten", "Wat wil je doen? Bijvoorbeeld: bladwijzers, wachtwoord, VPN",
 "kB", "MB", "GB", "Downloads", "Nog geen downloads", "Download mislukt", "Geannuleerd", "Gepauzeerd", "Annuleren", "Hervatten", "Tonen in map", "Uit lijst verwijderen", "Bestand openen", "Downloadlink kopiëren", "Opnieuw downloaden", "Lijst wissen", "Zoeken naar ‘{0}’", "Selectie vertalen", "Openen in tabblad op achtergrond", "Afbeelding zoeken met Google", "Afbeelding zoeken met Yandex", "Leesweergave", "Pagina vertalen",
 "B",
-"s", "van", "Voltooid", "Alle downloads tonen", "Vastgezet op werkbalk", "Klik om te openen", "Meer", "Extensie is uitgeschakeld", "Extensies beheren", "Uitschakelen", "Inschakelen", "Extensie-instellingen"
+"s", "van", "Voltooid", "Alle downloads tonen", "Vastgezet op werkbalk", "Klik om te openen", "Meer", "Extensie is uitgeschakeld", "Extensies beheren", "Uitschakelen", "Inschakelen", "Extensie-instellingen",
+"Geen internet — gaat vanzelf verder"
 ]);

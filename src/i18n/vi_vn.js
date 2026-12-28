@@ -37,5 +37,6 @@ OT_I18N.lang('vi_vn', [
 "Đã sao chép", "Không thể sao chép", "Sao chép", "Sao chép mật khẩu mạnh", "Chuyển đến thẻ", "Cắt", "Sao chép", "Dán", "Dán và đi", "Chọn tất cả", "Sao chép liên kết sạch", "Mã QR của trang", "Đã sao chép liên kết không có thẻ theo dõi", "Hướng camera điện thoại vào đây để mở trang trên đó", "Đặt lại thu phóng trang", "Tạo mật khẩu", "Đã sao chép mật khẩu mạnh", "Trình phát mini", "Thẻ", "Lệnh", "Làm gì? Ví dụ: dấu trang, mật khẩu, VPN",
 "KB", "MB", "GB", "Tải xuống", "Chưa có tải xuống nào", "Tải xuống thất bại", "Đã hủy", "Đã tạm dừng", "Hủy", "Tiếp tục", "Hiện trong thư mục", "Xóa khỏi danh sách", "Mở tệp", "Sao chép liên kết tệp", "Tải lại", "Xóa danh sách", "Tìm “{0}”", "Dịch phần đã chọn", "Mở trong thẻ nền", "Tìm bằng hình ảnh trên Google", "Tìm bằng hình ảnh trên Yandex", "Chế độ đọc", "Dịch trang",
 "B",
-"giây", "/", "Đã hoàn tất", "Hiện tất cả tải xuống", "Đã ghim vào thanh công cụ", "Nhấn để mở", "Thêm", "Tiện ích đang tắt", "Quản lý tiện ích", "Tắt", "Bật", "Cài đặt tiện ích"
+"giây", "/", "Đã hoàn tất", "Hiện tất cả tải xuống", "Đã ghim vào thanh công cụ", "Nhấn để mở", "Thêm", "Tiện ích đang tắt", "Quản lý tiện ích", "Tắt", "Bật", "Cài đặt tiện ích",
+"Không có mạng — sẽ tự tiếp tục"
 ]);

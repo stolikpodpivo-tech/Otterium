@@ -37,5 +37,6 @@ OT_I18N.lang('ga_ie', [
 "Cóipeáilte", "Níorbh fhéidir cóipeáil", "Cóipeáil", "Cóipeáil pasfhocal láidir", "Téigh go dtí an cluaisín", "Gearr", "Cóipeáil", "Greamaigh", "Greamaigh agus téigh", "Roghnaigh gach rud", "Cóipeáil nasc glan", "Cód QR an leathanaigh", "Nasc cóipeáilte gan chlibeanna rianaithe", "Dírigh ceamara an fhóin anseo chun an leathanach a oscailt air", "Athshocraigh súmáil an leathanaigh", "Cruthaigh pasfhocal", "Pasfhocal láidir cóipeáilte", "Mion-seinnteoir", "Cluaisín", "Orduithe", "Cad atá le déanamh? Mar shampla: leabharmharcanna, pasfhocal, VPN",
 "KB", "MB", "GB", "Íoslódálacha", "Níl aon íoslódáil fós", "Theip ar an íoslódáil", "Cealaithe", "Ar sos", "Cealaigh", "Lean ar aghaidh", "Taispeáin san fhillteán", "Bain den liosta", "Oscail an comhad", "Cóipeáil nasc an chomhaid", "Íoslódáil arís", "Glan an liosta", "Cuardaigh “{0}”", "Aistrigh an roghnúchán", "Oscail i gcluaisín cúlra", "Cuardaigh íomhá le Google", "Cuardaigh íomhá le Yandex", "Amharc léitheoireachta", "Aistrigh an leathanach",
 "B",
-"s", "as", "Críochnaithe", "Taispeáin gach íoslódáil", "Pionnáilte don bharra uirlisí", "Cliceáil chun oscailt", "Tuilleadh", "Tá an síneadh múchta", "Bainistigh síntí", "Múch", "Cas air", "Socruithe an tsínidh"
+"s", "as", "Críochnaithe", "Taispeáin gach íoslódáil", "Pionnáilte don bharra uirlisí", "Cliceáil chun oscailt", "Tuilleadh", "Tá an síneadh múchta", "Bainistigh síntí", "Múch", "Cas air", "Socruithe an tsínidh",
+"Gan idirlíon — leanfaidh sé air féin"
 ]);

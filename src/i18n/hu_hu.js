@@ -35,5 +35,6 @@ OT_I18N.lang('hu_hu', [
 "Másolva", "Nem sikerült másolni", "Másolás", "Erős jelszó másolása", "Váltás a lapra", "Kivágás", "Másolás", "Beillesztés", "Beillesztés és ugrás", "Összes kijelölése", "Tiszta hivatkozás másolása", "Az oldal QR-kódja", "Hivatkozás másolva követőcímkék nélkül", "Irányítsa ide a telefon kameráját, hogy megnyissa rajta az oldalt", "Oldalnagyítás visszaállítása", "Jelszó generálása", "Erős jelszó másolva", "Minilejátszó", "Lap", "Parancsok", "Mit tegyünk? Például: könyvjelzők, jelszó, VPN",
 "KB", "MB", "GB", "Letöltések", "Még nincs letöltés", "A letöltés sikertelen", "Megszakítva", "Szüneteltetve", "Mégse", "Folytatás", "Megjelenítés a mappában", "Eltávolítás a listából", "Fájl megnyitása", "Letöltési hivatkozás másolása", "Letöltés újra", "Lista törlése", "Keresés: „{0}”", "Kijelölés fordítása", "Megnyitás háttérlapon", "Képkeresés a Google-lel", "Képkeresés a Yandexszel", "Olvasó nézet", "Oldal fordítása",
 "B",
-"mp", "/", "Befejezve", "Összes letöltés megjelenítése", "Rögzítve az eszköztáron", "Kattintson a megnyitáshoz", "Továbbiak", "A bővítmény ki van kapcsolva", "Bővítmények kezelése", "Kikapcsolás", "Bekapcsolás", "Bővítmény beállításai"
+"mp", "/", "Befejezve", "Összes letöltés megjelenítése", "Rögzítve az eszköztáron", "Kattintson a megnyitáshoz", "Továbbiak", "A bővítmény ki van kapcsolva", "Bővítmények kezelése", "Kikapcsolás", "Bekapcsolás", "Bővítmény beállításai",
+"Nincs internet — magától folytatódik"
 ]);

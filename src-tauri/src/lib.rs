@@ -104,6 +104,8 @@ pub fn run() {
                 eprintln!("tray icon failed: {e}");
             }
             browser::start_housekeeping(app.handle().clone());
+            #[cfg(desktop)]
+            downloads::init(app.handle());
             default_browser::register_in_background();
 
             Ok(())

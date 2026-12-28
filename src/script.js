@@ -1819,7 +1819,7 @@
     const b = $('#btn-dl');
     if (!b) return;
     b.classList.toggle('hidden', !downloads.length);
-    const live = downloads.filter(d => d.state === 'progress');
+    const live = downloads.filter(d => d.state === 'progress' || d.state === 'waiting');
     const total = live.reduce((s, d) => s + Math.max(0, d.total), 0);
     const got = live.reduce((s, d) => s + d.received, 0);
     b.classList.toggle('busy', live.length > 0);
@@ -1837,17 +1837,17 @@
     dom.dockBody.classList.remove('web');
     const wrap = el('div', 'dock-list');
     if (!downloads.length) wrap.appendChild(el('div', 'dock-empty', t('Загрузок пока нет')));
-    const STATE = { done: t('Готово'), failed: t('Ошибка загрузки'), canceled: t('Отменено'), paused: t('Пауза') };
+    const STATE = { done: t('Готово'), failed: t('Ошибка загрузки'), canceled: t('Отменено'), paused: t('Пауза'), waiting: t('Нет интернета — продолжу сам') };
     for (const d of downloads) {
       const row = el('div', 'dl-item ' + d.state);
       const ic = siteIcon('dock-item-icon', d.url, faviconLetter(d.url));
       const text = el('div', 'dock-item-text');
       text.appendChild(el('span', 'dock-item-title', d.name || d.url));
-      let sub = STATE[d.state] || '';
-      if (d.state === 'progress' || d.state === 'paused') sub = `${fmtBytes(d.received)}${d.total > 0 ? ' / ' + fmtBytes(d.total) : ''}${d.state === 'paused' ? ' · ' + STATE.paused : ''}`;
+      let sub = d.state === 'failed' && d.error ? d.error : (STATE[d.state] || '');
+      if (d.state === 'progress' || d.state === 'paused' || d.state === 'waiting') sub = `${fmtBytes(d.received)}${d.total > 0 ? ' / ' + fmtBytes(d.total) : ''}${d.state !== 'progress' ? ' · ' + STATE[d.state] : ''}`;
       else if (d.state === 'done') sub = `${fmtBytes(d.total || d.received)} · ${hostLabel(d.url)}`;
       text.appendChild(el('span', 'dock-item-sub', sub));
-      if (d.state === 'progress' || d.state === 'paused') {
+      if (d.state === 'progress' || d.state === 'paused' || d.state === 'waiting') {
         const bar = el('div', 'dl-bar'); const fill = el('i');
         fill.style.width = (d.total > 0 ? Math.round(d.received / d.total * 100) : 8) + '%';
         bar.appendChild(fill); text.appendChild(bar);
@@ -1855,9 +1855,10 @@
       const acts = el('div', 'dl-acts');
       const act = (label, svg, a) => { const b = el('button', 'icon-btn dl-act'); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = svg; b.onclick = (e) => { e.stopPropagation(); call('download_action', { id: d.id, action: a }); }; acts.appendChild(b); };
       const PAUSE = SV('<path d="M9 6v12M15 6v12"/>'), PLAY = SV('<path d="M8 5.5v13l10-6.5z"/>'), X = SV('<path d="M6 6l12 12M18 6 6 18"/>'), FOLDER = SV('<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>');
-      if (d.state === 'progress') { act(t('Пауза'), PAUSE, 'pause'); act(t('Отменить'), X, 'cancel'); }
+      const RETRY = SV('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>');
+      if (d.state === 'progress' || d.state === 'waiting') { act(t('Пауза'), PAUSE, 'pause'); act(t('Отменить'), X, 'cancel'); }
       else if (d.state === 'paused') { act(t('Продолжить'), PLAY, 'resume'); act(t('Отменить'), X, 'cancel'); }
-      else { if (d.state === 'done') act(t('Показать в папке'), FOLDER, 'folder'); act(t('Убрать из списка'), X, 'remove'); }
+      else { if (d.state === 'done') act(t('Показать в папке'), FOLDER, 'folder'); else act(t('Скачать заново'), RETRY, 'retry'); act(t('Убрать из списка'), X, 'remove'); }
       row.append(ic, text, acts);
       if (d.state === 'done') { row.classList.add('openable'); row.title = t('Открыть файл'); row.onclick = () => call('download_action', { id: d.id, action: 'open' }); }
       row.oncontextmenu = (e) => {
@@ -1868,19 +1869,19 @@
           { id: 'copy', label: t('Копировать ссылку на файл'), svg: IC.dup },
           { id: 'again', label: t('Скачать заново'), svg: IC.reload },
           { sep: true },
-          { id: 'remove', label: t('Убрать из списка'), disabled: d.state === 'progress' || d.state === 'paused' },
+          { id: 'remove', label: t('Убрать из списка'), disabled: d.state === 'progress' || d.state === 'paused' || d.state === 'waiting' },
         ], e.clientX, e.clientY, {
           open: () => call('download_action', { id: d.id, action: 'open' }),
           folder: () => call('download_action', { id: d.id, action: 'folder' }),
           copy: () => copyText(d.url),
-          again: () => call('open_next', { url: d.url, background: true }),
+          again: () => call('download_action', { id: d.id, action: 'retry' }),
           remove: () => call('download_action', { id: d.id, action: 'remove' }),
         });
       };
       wrap.appendChild(row);
     }
     const body = [el('div', 'dock-section-title', t('Загрузки')), wrap];
-    if (downloads.some(d => d.state !== 'progress' && d.state !== 'paused')) {
+    if (downloads.some(d => d.state !== 'progress' && d.state !== 'paused' && d.state !== 'waiting')) {
       const clear = el('button', 'btn btn-sm dl-clear', t('Очистить список'));
       clear.type = 'button';
       clear.onclick = () => call('download_action', { id: 0, action: 'clear' });
@@ -1937,18 +1938,19 @@
     for (const d of downloads.slice(0, 8)) {
       const it = { id: 'd' + d.id, label: d.name || d.url, svg: fileIcon(d.name), actions: [] };
       const size = fmtBytes(d.total > 0 ? d.total : d.received);
-      if (d.state === 'progress' || d.state === 'paused') {
+      if (d.state === 'progress' || d.state === 'paused' || d.state === 'waiting') {
         const prev = dlSpeed[d.id];
         let speed = '';
         if (prev && now > prev.t) { const v = (d.received - prev.got) / ((now - prev.t) / 1000); if (v > 0) prev.v = prev.v ? prev.v * 0.6 + v * 0.4 : v; }
         if (!prev || now - prev.t > 900) dlSpeed[d.id] = { t: now, got: d.received, v: prev?.v || 0 };
         const v = dlSpeed[d.id].v;
         if (d.state === 'progress' && v > 0) speed = ` — ${fmtBytes(v)}/${t('с')}`;
-        it.sub = d.state === 'paused'
-          ? `${t('Пауза')} — ${fmtBytes(d.received)}${d.total > 0 ? ' ' + t('из') + ' ' + fmtBytes(d.total) : ''}`
-          : `${fmtBytes(d.received)}${d.total > 0 ? ' ' + t('из') + ' ' + fmtBytes(d.total) : ''}${speed}`;
+        const of = `${fmtBytes(d.received)}${d.total > 0 ? ' ' + t('из') + ' ' + fmtBytes(d.total) : ''}`;
+        it.sub = d.state === 'paused' ? `${t('Пауза')} — ${of}`
+          : d.state === 'waiting' ? `${t('Нет интернета — продолжу сам')} · ${of}`
+          : `${of}${speed}`;
         it.bar = d.total > 0 ? d.received / d.total : -1;
-        if (d.state === 'progress') it.actions.push({ id: 'p' + d.id, svg: DI.pause, title: t('Пауза'), keep: true });
+        if (d.state !== 'paused') it.actions.push({ id: 'p' + d.id, svg: DI.pause, title: t('Пауза'), keep: true });
         else it.actions.push({ id: 'r' + d.id, svg: DI.play, title: t('Продолжить'), keep: true });
         it.actions.push({ id: 'c' + d.id, svg: DI.x, title: t('Отменить'), keep: true });
         handlers['p' + d.id] = () => call('download_action', { id: d.id, action: 'pause' });
@@ -1960,10 +1962,10 @@
         handlers['d' + d.id] = () => call('download_action', { id: d.id, action: 'open' });
         handlers['f' + d.id] = () => call('download_action', { id: d.id, action: 'folder' });
       } else {
-        it.sub = d.state === 'canceled' ? t('Отменено') : t('Ошибка загрузки');
+        it.sub = d.state === 'canceled' ? t('Отменено') : (d.error || t('Ошибка загрузки'));
         it.subWarn = true;
         it.actions.push({ id: 'g' + d.id, svg: DI.retry, title: t('Скачать заново') });
-        handlers['g' + d.id] = () => call('open_next', { url: d.url, background: true });
+        handlers['g' + d.id] = () => call('download_action', { id: d.id, action: 'retry' });
       }
       if (!handlers['d' + d.id]) handlers['d' + d.id] = () => openPanelDock('downloads');
       items.push(it);

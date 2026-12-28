@@ -37,5 +37,6 @@ OT_I18N.lang('lv_lv', [
 "Nokopēts", "Neizdevās nokopēt", "Kopēt", "Kopēt drošu paroli", "Pārslēgties uz cilni", "Izgriezt", "Kopēt", "Ielīmēt", "Ielīmēt un atvērt", "Atlasīt visu", "Kopēt tīru saiti", "Lapas QR kods", "Saite nokopēta bez izsekošanas atzīmēm", "Pavērsiet tālruņa kameru, lai atvērtu lapu tajā", "Atiestatīt lapas tālummaiņu", "Ģenerēt paroli", "Droša parole nokopēta", "Mini atskaņotājs", "Cilne", "Komandas", "Ko darīt? Piemēram: grāmatzīmes, parole, VPN",
 "KB", "MB", "GB", "Lejupielādes", "Lejupielāžu vēl nav", "Lejupielāde neizdevās", "Atcelts", "Pauzēts", "Atcelt", "Turpināt", "Rādīt mapē", "Noņemt no saraksta", "Atvērt failu", "Kopēt faila saiti", "Lejupielādēt vēlreiz", "Notīrīt sarakstu", "Meklēt “{0}”", "Tulkot atlasīto", "Atvērt fona cilnē", "Meklēt attēlu Google", "Meklēt attēlu Yandex", "Lasītāja skats", "Tulkot lapu",
 "B",
-"s", "no", "Pabeigta", "Rādīt visas lejupielādes", "Piesprausts rīkjoslai", "Noklikšķiniet, lai atvērtu", "Vairāk", "Paplašinājums ir izslēgts", "Pārvaldīt paplašinājumus", "Izslēgt", "Ieslēgt", "Paplašinājuma iestatījumi"
+"s", "no", "Pabeigta", "Rādīt visas lejupielādes", "Piesprausts rīkjoslai", "Noklikšķiniet, lai atvērtu", "Vairāk", "Paplašinājums ir izslēgts", "Pārvaldīt paplašinājumus", "Izslēgt", "Ieslēgt", "Paplašinājuma iestatījumi",
+"Nav interneta — turpināsies pats"
 ]);

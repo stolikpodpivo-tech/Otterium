@@ -628,7 +628,7 @@ pub fn vpn_countries() -> usize {
 // ---------------------------------------------------------------------------
 
 #[cfg(windows)]
-fn kill_with_browser(child: &std::process::Child) {
+pub(crate) fn kill_with_browser(child: &std::process::Child) {
     use std::os::windows::io::AsRawHandle;
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::JobObjects::*;
@@ -647,7 +647,7 @@ fn kill_with_browser(child: &std::process::Child) {
     }
 }
 #[cfg(not(windows))]
-fn kill_with_browser(_: &std::process::Child) {}
+pub(crate) fn kill_with_browser(_: &std::process::Child) {}
 
 /// The local proxy keeps the same port from start to start (the page
 /// engine remembers it); another free one only when it is taken.

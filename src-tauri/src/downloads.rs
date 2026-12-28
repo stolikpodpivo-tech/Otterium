@@ -1,18 +1,30 @@
-//! Downloads: Otterium's own list instead of the Edge download bubble.
-//! Every page view reports its downloads here; the main window shows them
-//! in the side panel and in the toolbar button with a progress ring.
+//! Downloads: Otterium's own engine instead of the Edge one.
+//!
+//! When a page starts a download (http/https), Otterium takes its address,
+//! cookies, browser name and the page it came from, cancels the WebView2
+//! download and fetches the file itself with the system curl into
+//! `<file>.otpart`. That makes every download resumable:
+//! * pause and continue pick up where they stopped (HTTP Range);
+//! * when the internet drops, the download waits and goes on by itself when
+//!   it comes back;
+//! * the list is saved on disk, so after a restart, a crash or a power cut
+//!   unfinished files continue from where they were.
+//! Downloads a page makes itself (blob:, data:) stay with WebView2.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::io::BufRead;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
-use webview2_com::{take_pwstr, BytesReceivedChangedEventHandler, DownloadStartingEventHandler, StateChangedEventHandler};
+use webview2_com::{take_pwstr, BytesReceivedChangedEventHandler, DownloadStartingEventHandler, GetCookiesCompletedHandler, StateChangedEventHandler};
 use windows_core::{Interface, PWSTR};
 
+/// What the main window sees.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Download {
@@ -22,67 +34,450 @@ pub struct Download {
     pub name: String,
     pub total: i64,
     pub received: i64,
-    /// progress, paused, done, failed, canceled
-    pub state: &'static str,
+    /// progress, waiting (no internet), paused, done, failed, canceled
+    pub state: String,
+    pub error: String,
     pub started: i64,
 }
 
-static LIST: Mutex<Vec<Download>> = Mutex::new(Vec::new());
-static NEXT: Mutex<u64> = Mutex::new(1);
-const MAX_KEPT: usize = 60;
+/// A download as kept on disk (with what it takes to ask the server again).
+#[derive(Clone, Serialize, Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Job {
+    id: u64,
+    url: String,
+    path: String,
+    total: i64,
+    received: i64,
+    state: String,
+    error: String,
+    started: i64,
+    ua: String,
+    referer: String,
+    cookie: String,
+    /// Handled by WebView2 (blob:, data:): cannot be resumed by Otterium.
+    native: bool,
+}
+
+impl Job {
+    fn view(&self) -> Download {
+        Download {
+            id: self.id,
+            url: self.url.clone(),
+            path: self.path.clone(),
+            name: file_name(&self.path),
+            total: self.total,
+            received: self.received,
+            state: self.state.clone(),
+            error: self.error.clone(),
+            started: self.started,
+        }
+    }
+    fn part(&self) -> PathBuf {
+        PathBuf::from(format!("{}.otpart", self.path))
+    }
+    fn active(&self) -> bool {
+        matches!(self.state.as_str(), "progress" | "waiting")
+    }
+}
+
+static JOBS: Mutex<Vec<Job>> = Mutex::new(Vec::new());
+static RUNNING: Mutex<Option<std::collections::HashSet<u64>>> = Mutex::new(None);
+static LAST_SAVE: Mutex<Option<Instant>> = Mutex::new(None);
+static LAST_EMIT: Mutex<Option<Instant>> = Mutex::new(None);
+const MAX_KEPT: usize = 80;
 
 thread_local! {
-    // Operations live on the UI thread, like everything COM of WebView2.
+    // Downloads WebView2 keeps (blob:, data:) live on the UI thread.
     static OPS: RefCell<HashMap<u64, ICoreWebView2DownloadOperation>> = RefCell::new(HashMap::new());
-    static LAST_EMIT: RefCell<HashMap<u64, Instant>> = RefCell::new(HashMap::new());
+}
+
+fn file_name(path: &str) -> String {
+    Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.to_string())
+}
+
+fn store_file(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_local_data_dir().ok().map(|d| d.join("downloads.json"))
+}
+
+fn save(app: &AppHandle) {
+    let Some(file) = store_file(app) else { return };
+    let list = JOBS.lock().map(|l| l.clone()).unwrap_or_default();
+    if let Ok(raw) = serde_json::to_vec(&list) {
+        if let Some(dir) = file.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let tmp = file.with_extension("json.tmp");
+        if std::fs::write(&tmp, raw).is_ok() {
+            let _ = std::fs::rename(&tmp, &file);
+        }
+    }
+    if let Ok(mut t) = LAST_SAVE.lock() {
+        *t = Some(Instant::now());
+    }
 }
 
 fn emit(app: &AppHandle) {
-    let list = LIST.lock().map(|l| l.clone()).unwrap_or_default();
+    let list: Vec<Download> = JOBS.lock().map(|l| l.iter().map(Job::view).collect()).unwrap_or_default();
     let _ = app.emit_to("main", "downloads", list);
 }
 
-fn update(id: u64, f: impl FnOnce(&mut Download)) {
-    if let Ok(mut l) = LIST.lock() {
-        if let Some(d) = l.iter_mut().find(|d| d.id == id) {
-            f(d);
+/// Sends the list now, or at most four times a second while bytes flow.
+fn changed(app: &AppHandle, important: bool) {
+    let due = LAST_EMIT.lock().map(|mut t| {
+        let ok = important || t.is_none_or(|t| t.elapsed() > Duration::from_millis(250));
+        if ok {
+            *t = Some(Instant::now());
+        }
+        ok
+    });
+    if due.unwrap_or(true) {
+        emit(app);
+    }
+    let save_due = important || LAST_SAVE.lock().map(|t| t.is_none_or(|t| t.elapsed() > Duration::from_secs(3))).unwrap_or(true);
+    if save_due {
+        save(app);
+    }
+}
+
+fn update(id: u64, f: impl FnOnce(&mut Job)) -> Option<Job> {
+    let mut l = JOBS.lock().ok()?;
+    let j = l.iter_mut().find(|j| j.id == id)?;
+    f(j);
+    Some(j.clone())
+}
+
+fn job(id: u64) -> Option<Job> {
+    JOBS.lock().ok()?.iter().find(|j| j.id == id).cloned()
+}
+
+fn next_id() -> u64 {
+    let now = chrono::Utc::now().timestamp_millis() as u64;
+    let max = JOBS.lock().map(|l| l.iter().map(|j| j.id).max().unwrap_or(0)).unwrap_or(0);
+    now.max(max + 1)
+}
+
+fn add(app: &AppHandle, job: Job) {
+    if let Ok(mut l) = JOBS.lock() {
+        l.insert(0, job);
+        // Old finished entries go first when the list is long.
+        while l.len() > MAX_KEPT {
+            match l.iter().rposition(|j| !j.active() && j.state != "paused") {
+                Some(i) => {
+                    l.remove(i);
+                }
+                None => break,
+            }
+        }
+    }
+    changed(app, true);
+}
+
+/// A name that is not taken yet: "file (1).zip".
+fn free_path(path: &str) -> String {
+    let p = Path::new(path);
+    if !p.exists() && !PathBuf::from(format!("{path}.otpart")).exists() {
+        return path.to_string();
+    }
+    let stem = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let ext = p.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    let dir = p.parent().map(Path::to_path_buf).unwrap_or_default();
+    for n in 1..1000 {
+        let c = dir.join(format!("{stem} ({n}){ext}"));
+        let s = c.to_string_lossy().to_string();
+        if !c.exists() && !PathBuf::from(format!("{s}.otpart")).exists() {
+            return s;
+        }
+    }
+    path.to_string()
+}
+
+// ---------------------------------------------------------------------------
+// The engine
+// ---------------------------------------------------------------------------
+
+fn curl() -> std::process::Command {
+    let mut cmd = std::process::Command::new("curl.exe");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    cmd
+}
+
+fn proxy() -> Option<String> {
+    if crate::vpn::is_on() {
+        crate::vpn::router_port().map(|p| format!("socks5h://127.0.0.1:{p}"))
+    } else {
+        None
+    }
+}
+
+/// Starts (or continues) download `id` in the background, once.
+fn start(app: &AppHandle, id: u64) {
+    {
+        let mut r = RUNNING.lock().unwrap_or_else(|e| e.into_inner());
+        let set = r.get_or_insert_with(Default::default);
+        if !set.insert(id) {
+            return; // already running: no second copy
+        }
+    }
+    update(id, |j| {
+        j.state = "progress".into();
+        j.error.clear();
+    });
+    changed(app, true);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        run(&app, id);
+        if let Ok(mut r) = RUNNING.lock() {
+            if let Some(set) = r.as_mut() {
+                set.remove(&id);
+            }
+        }
+    });
+}
+
+enum Outcome {
+    Done,
+    Stopped,
+    Network,
+    NoRange,
+    Failed(String),
+}
+
+fn run(app: &AppHandle, id: u64) {
+    let mut fresh_tries = 0;
+    loop {
+        let Some(j) = job(id) else { return };
+        if !j.active() {
+            return; // paused or canceled meanwhile
+        }
+        match fetch(app, &j) {
+            Outcome::Done => {
+                let part = j.part();
+                let target = if Path::new(&j.path).exists() { free_path(&j.path) } else { j.path.clone() };
+                let ok = std::fs::rename(&part, &target).is_ok();
+                let size = std::fs::metadata(&target).map(|m| m.len() as i64).unwrap_or(j.received);
+                update(id, |x| {
+                    if ok {
+                        x.state = "done".into();
+                        x.path = target.clone();
+                        x.received = size;
+                        x.total = size;
+                        x.cookie.clear();
+                    } else {
+                        x.state = "failed".into();
+                        x.error = "Не удалось сохранить файл".into();
+                    }
+                });
+                changed(app, true);
+                let _ = app.emit_to("main", "download-done", id);
+                return;
+            }
+            Outcome::Stopped => return,
+            Outcome::NoRange => {
+                // The server cannot continue from the middle: start over.
+                fresh_tries += 1;
+                let _ = std::fs::remove_file(j.part());
+                update(id, |x| x.received = 0);
+                if fresh_tries > 2 {
+                    update(id, |x| {
+                        x.state = "failed".into();
+                        x.error = "Сервер не даёт докачать файл".into();
+                    });
+                    changed(app, true);
+                    return;
+                }
+            }
+            Outcome::Network => {
+                // No internet: wait and try again until it is back.
+                if update(id, |x| if x.state == "progress" { x.state = "waiting".into() }).is_none_or(|x| x.state != "waiting") {
+                    return;
+                }
+                changed(app, true);
+                for _ in 0..10 {
+                    std::thread::sleep(Duration::from_millis(500));
+                    if job(id).is_none_or(|x| x.state != "waiting") {
+                        return;
+                    }
+                }
+                update(id, |x| if x.state == "waiting" { x.state = "progress".into() });
+                changed(app, true);
+            }
+            Outcome::Failed(why) => {
+                update(id, |x| {
+                    if x.active() {
+                        x.state = "failed".into();
+                        x.error = why;
+                    }
+                });
+                changed(app, true);
+                return;
+            }
         }
     }
 }
 
-unsafe fn read_state(op: &ICoreWebView2DownloadOperation) -> (&'static str, i64, i64, String) {
-    let mut st = COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;
-    let _ = op.State(&mut st);
-    let mut total = 0i64;
-    let _ = op.TotalBytesToReceive(&mut total);
-    let mut got = 0i64;
-    let _ = op.BytesReceived(&mut got);
-    let mut p = PWSTR::null();
-    let path = if op.ResultFilePath(&mut p).is_ok() { take_pwstr(p) } else { String::new() };
-    let state = if st == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED {
-        "done"
-    } else if st == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED {
-        let mut why = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;
-        let _ = op.InterruptReason(&mut why);
-        let mut can = windows_core::BOOL(0);
-        let _ = op.CanResume(&mut can);
-        if why == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED {
-            "canceled"
-        } else if why == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED || can.as_bool() {
-            "paused"
-        } else {
-            "failed"
-        }
-    } else {
-        "progress"
+/// One curl run; follows the file size for progress.
+fn fetch(app: &AppHandle, j: &Job) -> Outcome {
+    let part = j.part();
+    let have = std::fs::metadata(&part).map(|m| m.len() as i64).unwrap_or(0);
+    if j.total > 0 && have >= j.total {
+        return Outcome::Done;
+    }
+    let mut cmd = curl();
+    cmd.args(["-s", "-S", "-L", "-f", "--ssl-no-revoke", "--compressed", "--connect-timeout", "15", "--speed-limit", "1", "--speed-time", "40", "-D", "-"]);
+    if have > 0 {
+        cmd.args(["-C", "-"]);
+    }
+    if !j.ua.is_empty() {
+        cmd.args(["-A", &j.ua]);
+    }
+    if !j.referer.is_empty() {
+        cmd.args(["-e", &j.referer]);
+    }
+    if !j.cookie.is_empty() {
+        cmd.arg("-H").arg(format!("Cookie: {}", j.cookie));
+    }
+    if let Some(p) = proxy() {
+        cmd.args(["-x", &p]);
+    }
+    cmd.arg("-o").arg(&part).arg(&j.url);
+    cmd.stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(e) => return Outcome::Failed(format!("Не удалось начать загрузку: {e}")),
     };
-    (state, total, got, path)
+    crate::vpn::kill_with_browser(&child);
+    // Response headers (stdout): the full size of the file.
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let id = j.id;
+    let offset = have;
+    let headers = std::thread::spawn(move || {
+        let mut total: Option<i64> = None;
+        let mut status = 0u32;
+        if let Some(out) = stdout {
+            for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
+                let l = line.trim();
+                let low = l.to_ascii_lowercase();
+                if low.starts_with("http/") {
+                    status = l.split_whitespace().nth(1).and_then(|s| s.parse().ok()).unwrap_or(0);
+                } else if let Some(v) = low.strip_prefix("content-range:") {
+                    if let Some(t) = v.rsplit('/').next().and_then(|t| t.trim().parse::<i64>().ok()) {
+                        total = Some(t);
+                    }
+                } else if let Some(v) = low.strip_prefix("content-length:") {
+                    if let Ok(n) = v.trim().parse::<i64>() {
+                        if status == 200 {
+                            total = Some(n);
+                        } else if status == 206 && total.is_none() {
+                            total = Some(n + offset);
+                        }
+                    }
+                }
+                if let Some(t) = total {
+                    update(id, |x| x.total = t);
+                }
+            }
+        }
+        status
+    });
+    let errors = std::thread::spawn(move || {
+        let mut s = String::new();
+        if let Some(mut e) = stderr {
+            let _ = std::io::Read::read_to_string(&mut e, &mut s);
+        }
+        s
+    });
+    loop {
+        std::thread::sleep(Duration::from_millis(300));
+        let size = std::fs::metadata(&part).map(|m| m.len() as i64).unwrap_or(0);
+        let still = update(id, |x| x.received = size).is_some_and(|x| x.active());
+        changed(app, false);
+        if !still {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Outcome::Stopped;
+        }
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let code = status.code().unwrap_or(-1);
+                let http = headers.join().unwrap_or(0);
+                let err = errors.join().unwrap_or_default();
+                let size = std::fs::metadata(&part).map(|m| m.len() as i64).unwrap_or(0);
+                update(id, |x| x.received = size);
+                return match code {
+                    0 => Outcome::Done,
+                    33 | 36 => Outcome::NoRange,
+                    // 416: asked past the end — the file is already whole.
+                    22 if http == 416 => Outcome::Done,
+                    5 | 6 | 7 | 18 | 28 | 35 | 52 | 55 | 56 | 92 | 97 => Outcome::Network,
+                    22 => Outcome::Failed(if http == 403 || http == 401 || http == 410 {
+                        "Ссылка устарела: скачайте файл заново со страницы".into()
+                    } else if http > 0 {
+                        format!("Сервер ответил ошибкой {http}")
+                    } else {
+                        "Сервер ответил ошибкой".into()
+                    }),
+                    23 => Outcome::Failed("Не удалось записать файл: проверьте место на диске".into()),
+                    _ => Outcome::Failed(err.lines().last().unwrap_or("Ошибка загрузки").trim().trim_start_matches("curl: ").to_string()),
+                };
+            }
+            Ok(None) => {}
+            Err(_) => return Outcome::Network,
+        }
+    }
+}
+
+/// Loads the saved list at start. Downloads that were running when the
+/// browser closed (or the power went off) continue by themselves.
+pub fn init(app: &AppHandle) {
+    let Some(file) = store_file(app) else { return };
+    let list: Vec<Job> = std::fs::read(&file).ok().and_then(|r| serde_json::from_slice(&r).ok()).unwrap_or_default();
+    let mut resume = Vec::new();
+    {
+        let Ok(mut l) = JOBS.lock() else { return };
+        *l = list;
+        for j in l.iter_mut() {
+            if j.native && matches!(j.state.as_str(), "progress" | "waiting" | "paused") {
+                j.state = "failed".into();
+                j.error = "Загрузка прервалась вместе с браузером".into();
+            } else if j.active() {
+                j.received = std::fs::metadata(j.part()).map(|m| m.len() as i64).unwrap_or(0);
+                resume.push(j.id);
+            } else if j.state == "paused" {
+                j.received = std::fs::metadata(j.part()).map(|m| m.len() as i64).unwrap_or(0);
+            }
+        }
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        // Let the window come up first.
+        std::thread::sleep(Duration::from_secs(2));
+        for id in resume {
+            start(&app, id);
+        }
+        emit(&app);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// WebView2
+// ---------------------------------------------------------------------------
+
+unsafe fn text(f: impl FnOnce(*mut PWSTR) -> windows_core::Result<()>) -> String {
+    let mut p = PWSTR::null();
+    if f(&mut p).is_ok() { take_pwstr(p) } else { String::new() }
 }
 
 /// Hooks the downloads of one page view (called on the UI thread).
 pub fn attach(app: &AppHandle, core: &ICoreWebView2) {
     let Ok(core4) = core.cast::<ICoreWebView2_4>() else { return };
     let app = app.clone();
+    let core_main = core.clone();
     let mut token = 0i64;
     unsafe {
         let _ = core4.add_DownloadStarting(
@@ -91,65 +486,71 @@ pub fn attach(app: &AppHandle, core: &ICoreWebView2) {
                 // Our list replaces the Edge download bubble.
                 let _ = args.SetHandled(true);
                 let Ok(op) = args.DownloadOperation() else { return Ok(()) };
-                let mut u = PWSTR::null();
-                let url = if op.Uri(&mut u).is_ok() { take_pwstr(u) } else { String::new() };
-                let mut p = PWSTR::null();
-                let path = if args.ResultFilePath(&mut p).is_ok() { take_pwstr(p) } else { String::new() };
-                let name = std::path::Path::new(&path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.clone());
+                let url = text(|p| op.Uri(p));
+                let path = text(|p| args.ResultFilePath(p));
                 let mut total = 0i64;
                 let _ = op.TotalBytesToReceive(&mut total);
-                let id = NEXT.lock().map(|mut n| { let v = *n; *n += 1; v }).unwrap_or(0);
-                if let Ok(mut l) = LIST.lock() {
-                    l.insert(0, Download { id, url, path, name, total, received: 0, state: "progress", started: chrono::Utc::now().timestamp_millis() });
-                    l.truncate(MAX_KEPT);
+                let web = url.starts_with("http://") || url.starts_with("https://");
+                if !web {
+                    native(&app, op, url, path, total);
+                    return Ok(());
                 }
-                OPS.with(|o| o.borrow_mut().insert(id, op.clone()));
+                // Our engine: the same request with the page's cookies.
+                let ua = core_main.Settings().ok().and_then(|s| s.cast::<ICoreWebView2Settings2>().ok()).map(|s| text(|p| s.UserAgent(p))).unwrap_or_default();
+                let referer = text(|p| core_main.Source(p));
+                let Ok(deferral) = args.GetDeferral() else { return Ok(()) };
+                let _ = args.SetCancel(true);
                 let a = app.clone();
-                let mut t = 0i64;
-                let _ = op.add_BytesReceivedChanged(
-                    &BytesReceivedChangedEventHandler::create(Box::new(move |sender, _| {
-                        let Some(op) = sender else { return Ok(()) };
-                        let (state, total, got, _) = read_state(&op);
-                        update(id, |d| { d.received = got; d.total = total; d.state = state; });
-                        // At most a few updates a second.
-                        let due = LAST_EMIT.with(|m| {
-                            let mut m = m.borrow_mut();
-                            let ok = m.get(&id).is_none_or(|t| t.elapsed().as_millis() > 250);
-                            if ok { m.insert(id, Instant::now()); }
-                            ok
-                        });
-                        if due {
-                            emit(&a);
-                        }
-                        Ok(())
-                    })),
-                    &mut t,
-                );
-                let a = app.clone();
-                let _ = op.add_StateChanged(
-                    &StateChangedEventHandler::create(Box::new(move |sender, _| {
-                        let Some(op) = sender else { return Ok(()) };
-                        let (state, total, got, path) = read_state(&op);
-                        update(id, |d| {
-                            d.state = state;
-                            d.total = total;
-                            d.received = got;
-                            if !path.is_empty() {
-                                d.name = std::path::Path::new(&path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                                d.path = path;
+                let make = move |cookie: String| {
+                    let path = free_path(&path);
+                    let id = next_id();
+                    add(&a, Job {
+                        id,
+                        url: url.clone(),
+                        path,
+                        total: total.max(0),
+                        received: 0,
+                        state: "progress".into(),
+                        error: String::new(),
+                        started: chrono::Utc::now().timestamp_millis(),
+                        ua: ua.clone(),
+                        referer: referer.clone(),
+                        cookie,
+                        native: false,
+                    });
+                    start(&a, id);
+                    let _ = a.emit_to("main", "download-started", id);
+                };
+                let manager = core_main.cast::<ICoreWebView2_2>().ok().and_then(|c| c.CookieManager().ok());
+                let target = text(|p| op.Uri(p));
+                let wide: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
+                let asked = manager.map(|m| {
+                    let d = deferral.clone();
+                    let make = make.clone();
+                    m.GetCookies(
+                        windows_core::PCWSTR(wide.as_ptr()),
+                        &GetCookiesCompletedHandler::create(Box::new(move |_, list| {
+                            let mut parts = Vec::new();
+                            if let Some(list) = list {
+                                let mut n = 0u32;
+                                let _ = list.Count(&mut n);
+                                for i in 0..n {
+                                    if let Ok(c) = list.GetValueAtIndex(i) {
+                                        parts.push(format!("{}={}", text(|p| c.Name(p)), text(|p| c.Value(p))));
+                                    }
+                                }
                             }
-                        });
-                        if matches!(state, "done" | "failed" | "canceled") {
-                            OPS.with(|o| o.borrow_mut().remove(&id));
-                            LAST_EMIT.with(|m| m.borrow_mut().remove(&id));
-                        }
-                        emit(&a);
-                        Ok(())
-                    })),
-                    &mut t,
-                );
-                emit(&app);
-                let _ = app.emit_to("main", "download-started", id);
+                            let _ = d.Complete();
+                            make(parts.join("; "));
+                            Ok(())
+                        })),
+                    )
+                    .is_ok()
+                });
+                if asked != Some(true) {
+                    let _ = deferral.Complete();
+                    make(String::new());
+                }
                 Ok(())
             })),
             &mut token,
@@ -157,55 +558,164 @@ pub fn attach(app: &AppHandle, core: &ICoreWebView2) {
     }
 }
 
-#[tauri::command]
-pub fn downloads_list() -> Vec<Download> {
-    LIST.lock().map(|l| l.clone()).unwrap_or_default()
-}
-
-/// pause, resume, cancel, open, folder, remove, clear (finished ones).
-#[tauri::command]
-pub fn download_action(app: AppHandle, id: u64, action: String) -> Result<(), String> {
-    let path = LIST.lock().ok().and_then(|l| l.iter().find(|d| d.id == id).map(|d| d.path.clone())).unwrap_or_default();
-    match action.as_str() {
-        "pause" | "resume" | "cancel" => {
-            let a = app.clone();
-            let _ = app.run_on_main_thread(move || {
-                OPS.with(|o| {
-                    if let Some(op) = o.borrow().get(&id) {
-                        unsafe {
-                            let _ = match action.as_str() {
-                                "pause" => op.Pause(),
-                                "resume" => op.Resume(),
-                                _ => op.Cancel(),
-                            };
-                            let (state, total, got, _) = read_state(op);
-                            update(id, |d| { d.state = state; d.total = total; d.received = got; });
-                        }
+/// A download WebView2 keeps (generated by the page itself).
+unsafe fn native(app: &AppHandle, op: ICoreWebView2DownloadOperation, url: String, path: String, total: i64) {
+    let id = next_id();
+    add(app, Job {
+        id,
+        url: if url.len() > 300 { String::new() } else { url },
+        path,
+        total: total.max(0),
+        state: "progress".into(),
+        started: chrono::Utc::now().timestamp_millis(),
+        native: true,
+        ..Default::default()
+    });
+    let _ = app.emit_to("main", "download-started", id);
+    OPS.with(|o| o.borrow_mut().insert(id, op.clone()));
+    let read = |op: &ICoreWebView2DownloadOperation| {
+        let mut st = COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;
+        let _ = op.State(&mut st);
+        let mut total = 0i64;
+        let _ = op.TotalBytesToReceive(&mut total);
+        let mut got = 0i64;
+        let _ = op.BytesReceived(&mut got);
+        let state = if st == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED {
+            "done"
+        } else if st == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED {
+            let mut why = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;
+            let _ = op.InterruptReason(&mut why);
+            if why == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED { "canceled" } else { "failed" }
+        } else {
+            "progress"
+        };
+        (state, total, got)
+    };
+    let a = app.clone();
+    let mut t = 0i64;
+    let _ = op.add_BytesReceivedChanged(
+        &BytesReceivedChangedEventHandler::create(Box::new(move |sender, _| {
+            if let Some(op) = sender {
+                let (_, total, got) = read(&op);
+                update(id, |j| { j.received = got; j.total = total.max(0); });
+                changed(&a, false);
+            }
+            Ok(())
+        })),
+        &mut t,
+    );
+    let a = app.clone();
+    let _ = op.add_StateChanged(
+        &StateChangedEventHandler::create(Box::new(move |sender, _| {
+            if let Some(op) = sender {
+                let (state, total, got) = read(&op);
+                let path = text(|p| op.ResultFilePath(p));
+                update(id, |j| {
+                    j.state = state.into();
+                    j.total = total.max(0);
+                    j.received = got;
+                    if !path.is_empty() {
+                        j.path = path;
                     }
                 });
-                emit(&a);
-            });
+                if state != "progress" {
+                    OPS.with(|o| o.borrow_mut().remove(&id));
+                }
+                changed(&a, true);
+            }
+            Ok(())
+        })),
+        &mut t,
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Commands
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn downloads_list() -> Vec<Download> {
+    JOBS.lock().map(|l| l.iter().map(Job::view).collect()).unwrap_or_default()
+}
+
+/// pause, resume, cancel, retry, open, folder, remove, clear (finished ones).
+#[tauri::command]
+pub fn download_action(app: AppHandle, id: u64, action: String) -> Result<(), String> {
+    let j = job(id);
+    match action.as_str() {
+        "pause" => {
+            if j.as_ref().is_some_and(|j| j.native) {
+                return Err("Эту загрузку нельзя поставить на паузу".into());
+            }
+            update(id, |x| if x.active() { x.state = "paused".into() });
+            changed(&app, true);
+        }
+        "resume" | "retry" => {
+            let Some(j) = j else { return Ok(()) };
+            if j.native {
+                return Err("Эту загрузку можно только скачать заново со страницы".into());
+            }
+            if action == "retry" && j.state == "failed" {
+                let _ = std::fs::remove_file(j.part());
+                update(id, |x| x.received = 0);
+            }
+            update(id, |x| x.state = "progress".into());
+            start(&app, id);
+        }
+        "cancel" => {
+            if let Some(j) = &j {
+                if j.native {
+                    let a = app.clone();
+                    let _ = app.run_on_main_thread(move || {
+                        OPS.with(|o| {
+                            if let Some(op) = o.borrow().get(&id) {
+                                unsafe {
+                                    let _ = op.Cancel();
+                                }
+                            }
+                        });
+                        changed(&a, true);
+                    });
+                    return Ok(());
+                }
+            }
+            update(id, |x| x.state = "canceled".into());
+            changed(&app, true);
+            // The engine stops within a moment; then the piece is removed.
+            if let Some(j) = j {
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(900));
+                    let _ = std::fs::remove_file(j.part());
+                });
+            }
         }
         "open" => {
-            if !std::path::Path::new(&path).exists() {
+            let path = j.map(|j| j.path).unwrap_or_default();
+            if !Path::new(&path).exists() {
                 return Err("Файл не найден: возможно, его переместили или удалили".into());
             }
             open::that(&path).map_err(|e| e.to_string())?;
         }
         "folder" => {
-            let _ = std::process::Command::new("explorer").arg(format!("/select,{path}")).spawn();
+            let Some(j) = j else { return Ok(()) };
+            let path = if Path::new(&j.path).exists() { j.path.clone() } else { j.part().to_string_lossy().to_string() };
+            if Path::new(&path).exists() {
+                let _ = std::process::Command::new("explorer").arg(format!("/select,{path}")).spawn();
+            } else if let Some(dir) = Path::new(&j.path).parent() {
+                let _ = open::that(dir);
+            }
         }
         "remove" => {
-            if let Ok(mut l) = LIST.lock() {
-                l.retain(|d| d.id != id || d.state == "progress" || d.state == "paused");
+            if let Ok(mut l) = JOBS.lock() {
+                l.retain(|x| x.id != id || x.active() || x.state == "paused");
             }
-            emit(&app);
+            changed(&app, true);
         }
         "clear" => {
-            if let Ok(mut l) = LIST.lock() {
-                l.retain(|d| d.state == "progress" || d.state == "paused");
+            if let Ok(mut l) = JOBS.lock() {
+                l.retain(|x| x.active() || x.state == "paused");
             }
-            emit(&app);
+            changed(&app, true);
         }
         _ => {}
     }

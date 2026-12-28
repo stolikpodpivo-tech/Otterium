@@ -35,5 +35,6 @@ OT_I18N.lang('sl_si', [
 "Kopirano", "Kopiranje ni uspelo", "Kopiraj", "Kopiraj močno geslo", "Preklopi na zavihek", "Izreži", "Kopiraj", "Prilepi", "Prilepi in pojdi", "Izberi vse", "Kopiraj čisto povezavo", "QR koda strani", "Povezava kopirana brez sledilnih oznak", "Usmerite kamero telefona, da odprete stran na njem", "Ponastavi povečavo strani", "Ustvari geslo", "Močno geslo kopirano", "Mini predvajalnik", "Zavihek", "Ukazi", "Kaj narediti? Na primer: zaznamki, geslo, VPN",
 "KB", "MB", "GB", "Prenosi", "Ni še prenosov", "Prenos ni uspel", "Preklicano", "Začasno ustavljeno", "Prekliči", "Nadaljuj", "Pokaži v mapi", "Odstrani s seznama", "Odpri datoteko", "Kopiraj povezavo do datoteke", "Prenesi znova", "Počisti seznam", "Išči »{0}«", "Prevedi izbor", "Odpri v zavihku v ozadju", "Išči sliko z Googlom", "Išči sliko z Yandexom", "Bralni pogled", "Prevedi stran",
 "B",
-"s", "od", "Končano", "Pokaži vse prenose", "Pripeto v orodno vrstico", "Kliknite za odpiranje", "Več", "Razširitev je izklopljena", "Upravljanje razširitev", "Izklopi", "Vklopi", "Nastavitve razširitve"
+"s", "od", "Končano", "Pokaži vse prenose", "Pripeto v orodno vrstico", "Kliknite za odpiranje", "Več", "Razširitev je izklopljena", "Upravljanje razširitev", "Izklopi", "Vklopi", "Nastavitve razširitve",
+"Ni interneta — nadaljevalo se bo samo"
 ]);

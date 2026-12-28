@@ -37,5 +37,6 @@ OT_I18N.lang('ms_my', [
 "Disalin", "Gagal menyalin", "Salin", "Salin kata laluan kukuh", "Tukar ke tab", "Potong", "Salin", "Tampal", "Tampal dan pergi", "Pilih semua", "Salin pautan bersih", "Kod QR halaman", "Pautan disalin tanpa tag penjejak", "Halakan kamera telefon ke sini untuk membuka halaman padanya", "Tetapkan semula zum halaman", "Jana kata laluan", "Kata laluan kukuh disalin", "Pemain mini", "Tab", "Arahan", "Mahu buat apa? Contohnya: penanda halaman, kata laluan, VPN",
 "KB", "MB", "GB", "Muat turun", "Belum ada muat turun", "Muat turun gagal", "Dibatalkan", "Dijeda", "Batal", "Sambung semula", "Tunjukkan dalam folder", "Alih keluar dari senarai", "Buka fail", "Salin pautan fail", "Muat turun semula", "Kosongkan senarai", "Cari “{0}”", "Terjemah pilihan", "Buka dalam tab latar", "Cari imej dengan Google", "Cari imej dengan Yandex", "Mod bacaan", "Terjemah halaman",
 "B",
-"s", "daripada", "Selesai", "Tunjukkan semua muat turun", "Disemat pada bar alat", "Klik untuk membuka", "Lagi", "Sambungan dimatikan", "Urus sambungan", "Matikan", "Hidupkan", "Tetapan sambungan"
+"s", "daripada", "Selesai", "Tunjukkan semua muat turun", "Disemat pada bar alat", "Klik untuk membuka", "Lagi", "Sambungan dimatikan", "Urus sambungan", "Matikan", "Hidupkan", "Tetapan sambungan",
+"Tiada internet — akan sambung sendiri"
 ]);

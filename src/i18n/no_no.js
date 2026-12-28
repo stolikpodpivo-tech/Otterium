@@ -35,5 +35,6 @@ OT_I18N.lang('no_no', [
 "Kopiert", "Kunne ikke kopiere", "Kopier", "Kopier sterkt passord", "Bytt til fanen", "Klipp ut", "Kopier", "Lim inn", "Lim inn og gå", "Merk alt", "Kopier ren lenke", "Sidens QR-kode", "Lenke kopiert uten sporingsmerker", "Rett telefonkameraet hit for å åpne siden der", "Tilbakestill sidezoom", "Lag passord", "Sterkt passord kopiert", "Minispiller", "Fane", "Kommandoer", "Hva vil du gjøre? For eksempel: bokmerker, passord, VPN",
 "kB", "MB", "GB", "Nedlastinger", "Ingen nedlastinger ennå", "Nedlastingen mislyktes", "Avbrutt", "Satt på pause", "Avbryt", "Fortsett", "Vis i mappe", "Fjern fra listen", "Åpne fil", "Kopier nedlastingslenke", "Last ned på nytt", "Tøm listen", "Søk etter «{0}»", "Oversett markering", "Åpne i bakgrunnsfane", "Søk bilde med Google", "Søk bilde med Yandex", "Lesevisning", "Oversett siden",
 "B",
-"s", "av", "Fullført", "Vis alle nedlastinger", "Festet til verktøylinjen", "Klikk for å åpne", "Mer", "Utvidelsen er slått av", "Administrer utvidelser", "Slå av", "Slå på", "Innstillinger for utvidelsen"
+"s", "av", "Fullført", "Vis alle nedlastinger", "Festet til verktøylinjen", "Klikk for å åpne", "Mer", "Utvidelsen er slått av", "Administrer utvidelser", "Slå av", "Slå på", "Innstillinger for utvidelsen",
+"Ingen internett — fortsetter av seg selv"
 ]);
