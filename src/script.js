@@ -1809,6 +1809,14 @@
      Downloads: toolbar button with a progress ring, list in the panel.
      ------------------------------------------------------------------ */
   let downloads = [];
+  /** How a download goes: "напрямую" or "через VPN · Германия". */
+  const dlRoute = (d) => {
+    if (!d.route) return '';
+    if (d.route === 'direct') return t('напрямую');
+    let land = '';
+    try { if (d.country) land = new Intl.DisplayNames([document.documentElement.lang || 'ru'], { type: 'region' }).of(d.country.toUpperCase()) || ''; } catch {}
+    return t('через VPN') + (land ? ' · ' + land : '');
+  };
   const fmtBytes = (n) => {
     if (!(n > 0)) return '0 ' + t('Б');
     const u = [t('Б'), t('КБ'), t('МБ'), t('ГБ')];
@@ -1844,7 +1852,7 @@
       const text = el('div', 'dock-item-text');
       text.appendChild(el('span', 'dock-item-title', d.name || d.url));
       let sub = d.state === 'failed' && d.error ? d.error : (STATE[d.state] || '');
-      if (d.state === 'progress' || d.state === 'paused' || d.state === 'waiting') sub = `${fmtBytes(d.received)}${d.total > 0 ? ' / ' + fmtBytes(d.total) : ''}${d.state !== 'progress' ? ' · ' + STATE[d.state] : ''}`;
+      if (d.state === 'progress' || d.state === 'paused' || d.state === 'waiting') sub = `${fmtBytes(d.received)}${d.total > 0 ? ' / ' + fmtBytes(d.total) : ''}${d.state !== 'progress' ? ' · ' + STATE[d.state] : (dlRoute(d) ? ' · ' + dlRoute(d) : ' · ' + t('Ищу самый быстрый путь…'))}`;
       else if (d.state === 'done') sub = `${fmtBytes(d.total || d.received)} · ${hostLabel(d.url)}`;
       text.appendChild(el('span', 'dock-item-sub', sub));
       if (d.state === 'progress' || d.state === 'paused' || d.state === 'waiting') {
@@ -1946,9 +1954,11 @@
         const v = dlSpeed[d.id].v;
         if (d.state === 'progress' && v > 0) speed = ` — ${fmtBytes(v)}/${t('с')}`;
         const of = `${fmtBytes(d.received)}${d.total > 0 ? ' ' + t('из') + ' ' + fmtBytes(d.total) : ''}`;
+        const way = dlRoute(d);
         it.sub = d.state === 'paused' ? `${t('Пауза')} — ${of}`
           : d.state === 'waiting' ? `${t('Нет интернета — продолжу сам')} · ${of}`
-          : `${of}${speed}`;
+          : !d.route ? t('Ищу самый быстрый путь…')
+          : `${of}${speed}${way ? ' · ' + way : ''}`;
         it.bar = d.total > 0 ? d.received / d.total : -1;
         if (d.state !== 'paused') it.actions.push({ id: 'p' + d.id, svg: DI.pause, title: t('Пауза'), keep: true });
         else it.actions.push({ id: 'r' + d.id, svg: DI.play, title: t('Продолжить'), keep: true });

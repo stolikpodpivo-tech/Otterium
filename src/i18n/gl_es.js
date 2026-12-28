@@ -38,5 +38,6 @@ OT_I18N.lang('gl_es', [
 "kB", "MB", "GB", "Descargas", "Aínda non hai descargas", "Fallou a descarga", "Cancelada", "En pausa", "Cancelar", "Continuar", "Amosar no cartafol", "Quitar da lista", "Abrir ficheiro", "Copiar ligazón do ficheiro", "Descargar de novo", "Baleirar lista", "Buscar «{0}»", "Traducir o seleccionado", "Abrir nunha lapela en segundo plano", "Buscar imaxe en Google", "Buscar imaxe en Yandex", "Modo lectura", "Traducir páxina",
 "B",
 "s", "de", "Completada", "Amosar todas as descargas", "Fixada na barra de ferramentas", "Preme para abrir", "Máis", "A extensión está desactivada", "Xestionar extensións", "Desactivar", "Activar", "Configuración da extensión",
-"Sen internet — continuará só"
+"Sen internet — continuará só",
+"Buscando o camiño máis rápido…", "directo", "por VPN"
 ]);

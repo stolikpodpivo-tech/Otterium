@@ -36,5 +36,6 @@ OT_I18N.lang('en_us', [
 "KB", "MB", "GB", "Downloads", "No downloads yet", "Download failed", "Canceled", "Paused", "Cancel", "Resume", "Show in folder", "Remove from list", "Open file", "Copy download link", "Download again", "Clear list", "Search for “{0}”", "Translate selection", "Open in background tab", "Search image with Google", "Search image with Yandex", "Reader view", "Translate page",
 "B",
 "s", "of", "Completed", "Show all downloads", "Pinned to toolbar", "Click to open", "More", "Extension is turned off", "Manage extensions", "Turn off", "Turn on", "Extension settings",
-"No internet — will continue by itself"
+"No internet — will continue by itself",
+"Finding the fastest route…", "direct", "via VPN"
 ]);

@@ -38,5 +38,6 @@ OT_I18N.lang('ga_ie', [
 "KB", "MB", "GB", "Íoslódálacha", "Níl aon íoslódáil fós", "Theip ar an íoslódáil", "Cealaithe", "Ar sos", "Cealaigh", "Lean ar aghaidh", "Taispeáin san fhillteán", "Bain den liosta", "Oscail an comhad", "Cóipeáil nasc an chomhaid", "Íoslódáil arís", "Glan an liosta", "Cuardaigh “{0}”", "Aistrigh an roghnúchán", "Oscail i gcluaisín cúlra", "Cuardaigh íomhá le Google", "Cuardaigh íomhá le Yandex", "Amharc léitheoireachta", "Aistrigh an leathanach",
 "B",
 "s", "as", "Críochnaithe", "Taispeáin gach íoslódáil", "Pionnáilte don bharra uirlisí", "Cliceáil chun oscailt", "Tuilleadh", "Tá an síneadh múchta", "Bainistigh síntí", "Múch", "Cas air", "Socruithe an tsínidh",
-"Gan idirlíon — leanfaidh sé air féin"
+"Gan idirlíon — leanfaidh sé air féin",
+"Ag cuardach an bhealaigh is tapúla…", "go díreach", "trí VPN"
 ]);

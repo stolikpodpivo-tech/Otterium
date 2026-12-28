@@ -38,5 +38,6 @@ OT_I18N.lang('eu_es', [
 "kB", "MB", "GB", "Deskargak", "Oraindik ez dago deskargarik", "Deskargak huts egin du", "Bertan behera utzita", "Pausatuta", "Utzi", "Jarraitu", "Erakutsi karpetan", "Kendu zerrendatik", "Ireki fitxategia", "Kopiatu fitxategiaren esteka", "Deskargatu berriro", "Garbitu zerrenda", "Bilatu «{0}»", "Itzuli hautatutakoa", "Ireki atzeko planoko fitxan", "Bilatu irudia Google-n", "Bilatu irudia Yandex-en", "Irakurketa modua", "Itzuli orria",
 "B",
 "s", "/", "Osatuta", "Erakutsi deskarga guztiak", "Tresna-barran ainguratuta", "Egin klik irekitzeko", "Gehiago", "Hedapena desaktibatuta dago", "Kudeatu hedapenak", "Desaktibatu", "Aktibatu", "Hedapenaren ezarpenak",
-"Ez dago internetik — berez jarraituko du"
+"Ez dago internetik — berez jarraituko du",
+"Bide azkarrena bilatzen…", "zuzenean", "VPN bidez"
 ]);

@@ -36,5 +36,6 @@ OT_I18N.lang('fi_fi', [
 "kt", "Mt", "Gt", "Lataukset", "Ei vielä latauksia", "Lataus epäonnistui", "Peruttu", "Keskeytetty", "Peruuta", "Jatka", "Näytä kansiossa", "Poista luettelosta", "Avaa tiedosto", "Kopioi latauslinkki", "Lataa uudelleen", "Tyhjennä luettelo", "Hae ”{0}”", "Käännä valinta", "Avaa taustavälilehteen", "Hae kuvalla Googlesta", "Hae kuvalla Yandexista", "Lukutila", "Käännä sivu",
 "t",
 "s", "/", "Valmis", "Näytä kaikki lataukset", "Kiinnitetty työkaluriville", "Avaa napsauttamalla", "Lisää", "Laajennus on poissa käytöstä", "Hallitse laajennuksia", "Poista käytöstä", "Ota käyttöön", "Laajennuksen asetukset",
-"Ei internetiä — jatkuu itsestään"
+"Ei internetiä — jatkuu itsestään",
+"Etsitään nopeinta reittiä…", "suoraan", "VPN:n kautta"
 ]);

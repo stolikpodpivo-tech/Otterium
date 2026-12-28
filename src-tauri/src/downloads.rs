@@ -38,6 +38,9 @@ pub struct Download {
     pub state: String,
     pub error: String,
     pub started: i64,
+    /// How it is fetched: "" (not chosen yet), "direct" or a server name.
+    pub route: String,
+    pub country: String,
 }
 
 /// A download as kept on disk (with what it takes to ask the server again).
@@ -57,6 +60,8 @@ struct Job {
     cookie: String,
     /// Handled by WebView2 (blob:, data:): cannot be resumed by Otterium.
     native: bool,
+    route: String,
+    country: String,
 }
 
 impl Job {
@@ -71,6 +76,8 @@ impl Job {
             state: self.state.clone(),
             error: self.error.clone(),
             started: self.started,
+            route: self.route.clone(),
+            country: self.country.clone(),
         }
     }
     fn part(&self) -> PathBuf {
@@ -206,11 +213,68 @@ fn curl() -> std::process::Command {
     cmd
 }
 
-fn proxy() -> Option<String> {
-    if crate::vpn::is_on() {
-        crate::vpn::router_port().map(|p| format!("socks5h://127.0.0.1:{p}"))
+/// Below this size the file comes faster than the routes can be measured.
+const PROBE_FROM: i64 = 8 * 1024 * 1024;
+
+/// Bytes a second one route gives for this file (0: does not work).
+fn probe(j: &Job, proxy: Option<&str>, from: i64) -> f64 {
+    let mut cmd = curl();
+    cmd.args(["-s", "-L", "--ssl-no-revoke", "--connect-timeout", "4", "--max-time", "5", "-o", "NUL", "-w", "%{http_code} %{speed_download}"]);
+    cmd.arg("-r").arg(format!("{}-{}", from, from + 4 * 1024 * 1024 - 1));
+    if !j.ua.is_empty() {
+        cmd.args(["-A", &j.ua]);
+    }
+    if !j.referer.is_empty() {
+        cmd.args(["-e", &j.referer]);
+    }
+    if !j.cookie.is_empty() {
+        cmd.arg("-H").arg(format!("Cookie: {}", j.cookie));
+    }
+    if let Some(p) = proxy {
+        cmd.args(["-x", p]);
+    }
+    cmd.arg(&j.url);
+    let Ok(out) = cmd.output() else { return 0.0 };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut it = text.split_whitespace();
+    let code: u32 = it.next().and_then(|c| c.parse().ok()).unwrap_or(0);
+    let speed: f64 = it.next().and_then(|c| c.parse().ok()).unwrap_or(0.0);
+    if code == 200 || code == 206 { speed } else { 0.0 }
+}
+
+/// Picks the quickest way for this download: direct or through a VPN
+/// server. Tries them all at once for a few seconds.
+fn choose_route(app: &AppHandle, id: u64, measure: bool) -> Option<crate::vpn::Route> {
+    let j = job(id)?;
+    let big = measure && (j.total == 0 || j.total - j.received >= PROBE_FROM);
+    let https = j.url.starts_with("https://");
+    let mut routes = crate::vpn::download_routes(if big { 3 } else { 0 }, https);
+    if routes.len() > 1 && big {
+        update(id, |x| x.route.clear());
+        changed(app, true);
+        let from = std::fs::metadata(j.part()).map(|m| m.len() as i64).unwrap_or(0);
+        let speeds: Vec<f64> = std::thread::scope(|sc| {
+            let hs: Vec<_> = routes.iter().map(|r| { let p = r.proxy.clone(); let j = &j; sc.spawn(move || probe(j, p.as_deref(), from)) }).collect();
+            hs.into_iter().map(|h| h.join().unwrap_or(0.0)).collect()
+        });
+        // The browser's own way wins unless another is clearly faster.
+        let default = if crate::vpn::is_on() && routes.len() > 1 { 1 } else { 0 };
+        let mut best = default;
+        for (i, s) in speeds.iter().enumerate() {
+            if *s > speeds[best] * 1.25 {
+                best = i;
+            }
+        }
+        if speeds.iter().all(|s| *s <= 0.0) {
+            best = default;
+        }
+        let r = routes.swap_remove(best);
+        drop(routes); // stops the servers that lost
+        Some(r)
     } else {
-        None
+        // A small file: the browser's own way.
+        let i = if crate::vpn::is_on() && routes.len() > 1 { 1 } else { 0 };
+        Some(routes.swap_remove(i))
     }
 }
 
@@ -249,12 +313,31 @@ enum Outcome {
 
 fn run(app: &AppHandle, id: u64) {
     let mut fresh_tries = 0;
+    let mut route: Option<crate::vpn::Route> = None;
+    // While the internet is down, do not start test servers again and again.
+    let mut offline = 0u32;
     loop {
         let Some(j) = job(id) else { return };
         if !j.active() {
             return; // paused or canceled meanwhile
         }
-        match fetch(app, &j) {
+        if route.is_none() {
+            route = choose_route(app, id, offline < 2);
+            let (label, country) = route.as_ref().map(|r| (if r.proxy.is_none() { "direct".to_string() } else { r.label.clone() }, r.country.clone())).unwrap_or_default();
+            update(id, |x| { x.route = label; x.country = country; });
+            changed(app, true);
+            if !job(id).is_some_and(|x| x.active()) {
+                return;
+            }
+        }
+        let j = job(id).unwrap_or(j);
+        let proxy = route.as_ref().and_then(|r| r.proxy.clone());
+        let before = j.received;
+        let outcome = fetch(app, &j, proxy.as_deref());
+        if job(id).is_some_and(|x| x.received > before) {
+            offline = 0;
+        }
+        match outcome {
             Outcome::Done => {
                 let part = j.part();
                 let target = if Path::new(&j.path).exists() { free_path(&j.path) } else { j.path.clone() };
@@ -292,6 +375,9 @@ fn run(app: &AppHandle, id: u64) {
                 }
             }
             Outcome::Network => {
+                // This way broke: pick again (another may work).
+                route = None;
+                offline += 1;
                 // No internet: wait and try again until it is back.
                 if update(id, |x| if x.state == "progress" { x.state = "waiting".into() }).is_none_or(|x| x.state != "waiting") {
                     return;
@@ -321,7 +407,7 @@ fn run(app: &AppHandle, id: u64) {
 }
 
 /// One curl run; follows the file size for progress.
-fn fetch(app: &AppHandle, j: &Job) -> Outcome {
+fn fetch(app: &AppHandle, j: &Job, proxy: Option<&str>) -> Outcome {
     let part = j.part();
     let have = std::fs::metadata(&part).map(|m| m.len() as i64).unwrap_or(0);
     if j.total > 0 && have >= j.total {
@@ -341,8 +427,8 @@ fn fetch(app: &AppHandle, j: &Job) -> Outcome {
     if !j.cookie.is_empty() {
         cmd.arg("-H").arg(format!("Cookie: {}", j.cookie));
     }
-    if let Some(p) = proxy() {
-        cmd.args(["-x", &p]);
+    if let Some(p) = proxy {
+        cmd.args(["-x", p]);
     }
     cmd.arg("-o").arg(&part).arg(&j.url);
     cmd.stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
@@ -517,6 +603,8 @@ pub fn attach(app: &AppHandle, core: &ICoreWebView2) {
                         referer: referer.clone(),
                         cookie,
                         native: false,
+                        route: String::new(),
+                        country: String::new(),
                     });
                     start(&a, id);
                     let _ = a.emit_to("main", "download-started", id);

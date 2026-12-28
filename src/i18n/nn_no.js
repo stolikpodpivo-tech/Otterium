@@ -36,5 +36,6 @@ OT_I18N.lang('nn_no', [
 "kB", "MB", "GB", "Nedlastingar", "Ingen nedlastingar enno", "Nedlastinga mislukkast", "Avbrote", "Sett på pause", "Avbryt", "Hald fram", "Vis i mappe", "Fjern frå lista", "Opne fil", "Kopier nedlastingslenkje", "Last ned på nytt", "Tøm lista", "Søk etter «{0}»", "Omset markering", "Opne i bakgrunnsfane", "Søk bilete med Google", "Søk bilete med Yandex", "Lesevising", "Omset sida",
 "B",
 "s", "av", "Fullført", "Vis alle nedlastingar", "Festa til verktøylinja", "Klikk for å opne", "Meir", "Utvidinga er slått av", "Handter utvidingar", "Slå av", "Slå på", "Innstillingar for utvidinga",
-"Ikkje internett — held fram av seg sjølv"
+"Ikkje internett — held fram av seg sjølv",
+"Finn raskaste veg…", "direkte", "via VPN"
 ]);

@@ -36,5 +36,6 @@ OT_I18N.lang('it_it', [
 "KB", "MB", "GB", "Download", "Nessun download", "Download non riuscito", "Annullato", "In pausa", "Annulla", "Riprendi", "Mostra nella cartella", "Rimuovi dall'elenco", "Apri file", "Copia link del file", "Scarica di nuovo", "Svuota elenco", "Cerca «{0}»", "Traduci selezione", "Apri in scheda in background", "Cerca immagine con Google", "Cerca immagine con Yandex", "Modalità lettura", "Traduci pagina",
 "B",
 "s", "di", "Completato", "Mostra tutti i download", "Fissata sulla barra", "Fai clic per aprire", "Altro", "L'estensione è disattivata", "Gestisci estensioni", "Disattiva", "Attiva", "Impostazioni dell'estensione",
-"Niente internet — riprenderà da solo"
+"Niente internet — riprenderà da solo",
+"Cerco il percorso più veloce…", "diretto", "tramite VPN"
 ]);

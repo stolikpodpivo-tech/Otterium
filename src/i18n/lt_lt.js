@@ -38,5 +38,6 @@ OT_I18N.lang('lt_lt', [
 "KB", "MB", "GB", "Atsisiuntimai", "Atsisiuntimų dar nėra", "Atsisiuntimas nepavyko", "Atšaukta", "Pristabdyta", "Atšaukti", "Tęsti", "Rodyti aplanke", "Pašalinti iš sąrašo", "Atidaryti failą", "Kopijuoti failo nuorodą", "Atsisiųsti iš naujo", "Išvalyti sąrašą", "Ieškoti „{0}“", "Versti pažymėtą", "Atidaryti fono skirtuke", "Ieškoti paveikslėlio „Google“", "Ieškoti paveikslėlio „Yandex“", "Skaitymo režimas", "Versti puslapį",
 "B",
 "s", "iš", "Baigta", "Rodyti visus atsisiuntimus", "Prisegta prie įrankių juostos", "Spustelėkite, kad atidarytumėte", "Daugiau", "Plėtinys išjungtas", "Tvarkyti plėtinius", "Išjungti", "Įjungti", "Plėtinio nustatymai",
-"Nėra interneto — tęsis savaime"
+"Nėra interneto — tęsis savaime",
+"Ieškau greičiausio kelio…", "tiesiogiai", "per VPN"
 ]);

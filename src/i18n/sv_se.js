@@ -36,5 +36,6 @@ OT_I18N.lang('sv_se', [
 "kB", "MB", "GB", "Hämtningar", "Inga hämtningar än", "Hämtningen misslyckades", "Avbruten", "Pausad", "Avbryt", "Fortsätt", "Visa i mapp", "Ta bort från listan", "Öppna fil", "Kopiera hämtningslänk", "Hämta igen", "Rensa listan", "Sök efter ”{0}”", "Översätt markering", "Öppna i bakgrundsflik", "Sök bild med Google", "Sök bild med Yandex", "Läsläge", "Översätt sidan",
 "B",
 "s", "av", "Slutförd", "Visa alla hämtningar", "Fäst i verktygsfältet", "Klicka för att öppna", "Mer", "Tillägget är avstängt", "Hantera tillägg", "Stäng av", "Slå på", "Tilläggets inställningar",
-"Inget internet — fortsätter av sig själv"
+"Inget internet — fortsätter av sig själv",
+"Söker snabbaste vägen…", "direkt", "via VPN"
 ]);

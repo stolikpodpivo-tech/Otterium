@@ -1593,3 +1593,84 @@ mod tests {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Download routes
+// ---------------------------------------------------------------------------
+
+/// One way to fetch a file: directly, through the browser's VPN, or through
+/// another server started just for the download (stopped when dropped).
+pub(crate) struct Route {
+    /// `None`: straight to the internet.
+    pub proxy: Option<String>,
+    /// Server name, or empty for direct.
+    pub label: String,
+    /// Country of the server (two letters), if known.
+    pub country: String,
+    child: Option<std::process::Child>,
+}
+
+impl Drop for Route {
+    fn drop(&mut self) {
+        if let Some(c) = self.child.as_mut() {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
+    }
+}
+
+/// Servers that answered quickest lately (ids), kept a few minutes.
+static FAST: Mutex<Option<(Instant, Vec<String>)>> = Mutex::new(None);
+
+fn fastest_servers(f: &VpnFile, skip: Option<&str>, n: usize) -> Vec<Server> {
+    let fresh = FAST.lock().ok().and_then(|g| g.as_ref().filter(|(t, _)| t.elapsed() < Duration::from_secs(600)).map(|(_, l)| l.clone()));
+    let ids = fresh.unwrap_or_else(|| {
+        // The user's own servers first, then a sample of the free ones:
+        // pinging hundreds would take too long.
+        let mut pool: Vec<Server> = f.servers.iter().filter(|s| !f.subs.iter().any(|u| u.free && Some(&u.id) == s.sub.as_ref())).take(48).cloned().collect();
+        let free: Vec<Server> = f.servers.iter().filter(|s| !pool.iter().any(|p| p.id == s.id)).cloned().collect();
+        let step = (free.len() / 48).max(1);
+        pool.extend(free.into_iter().step_by(step).take(48));
+        let mut pings: Vec<(String, u32)> = ping_all(&pool, Duration::from_millis(900)).into_iter().filter_map(|(id, ms)| ms.map(|m| (id, m))).collect();
+        pings.sort_by_key(|p| p.1);
+        let ids: Vec<String> = pings.into_iter().take(12).map(|p| p.0).collect();
+        if let Ok(mut g) = FAST.lock() {
+            *g = Some((Instant::now(), ids.clone()));
+        }
+        ids
+    });
+    ids.iter()
+        .filter(|id| Some(id.as_str()) != skip)
+        .filter_map(|id| f.servers.iter().find(|s| &s.id == id).cloned())
+        .take(n)
+        .collect()
+}
+
+/// The routes worth trying for a download: direct, the browser's VPN
+/// server (when on) and up to `spare` other quick servers (only for https,
+/// so nothing readable passes through a stranger's server).
+pub(crate) fn download_routes(spare: usize, https: bool) -> Vec<Route> {
+    let mut out = vec![Route { proxy: None, label: String::new(), country: String::new(), child: None }];
+    let current = ROUTER.lock().ok().and_then(|g| g.as_ref().and_then(|r| r.server.clone().map(|s| (s, r.port))));
+    let skip = current.as_ref().map(|(s, _)| s.id.clone());
+    if let Some((s, port)) = current {
+        out.push(Route { proxy: Some(format!("socks5h://127.0.0.1:{port}")), label: s.name, country: s.country.unwrap_or_default(), child: None });
+    }
+    if spare == 0 || !https || !core_exe().is_some_and(|p| p.exists()) {
+        return out;
+    }
+    let f = load();
+    if f.servers.is_empty() {
+        return out;
+    }
+    let started: Vec<_> = fastest_servers(&f, skip.as_deref(), spare)
+        .into_iter()
+        .map(|s| std::thread::spawn(move || start_core(&s, false).ok().map(|(port, child)| (s, port, child))))
+        .collect();
+    for h in started {
+        if let Ok(Some((s, port, child))) = h.join() {
+            out.push(Route { proxy: Some(format!("socks5h://127.0.0.1:{port}")), label: s.name, country: s.country.unwrap_or_default(), child: Some(child) });
+        }
+    }
+    out
+}

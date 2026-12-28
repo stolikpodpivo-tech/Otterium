@@ -38,5 +38,6 @@ OT_I18N.lang('ms_my', [
 "KB", "MB", "GB", "Muat turun", "Belum ada muat turun", "Muat turun gagal", "Dibatalkan", "Dijeda", "Batal", "Sambung semula", "Tunjukkan dalam folder", "Alih keluar dari senarai", "Buka fail", "Salin pautan fail", "Muat turun semula", "Kosongkan senarai", "Cari “{0}”", "Terjemah pilihan", "Buka dalam tab latar", "Cari imej dengan Google", "Cari imej dengan Yandex", "Mod bacaan", "Terjemah halaman",
 "B",
 "s", "daripada", "Selesai", "Tunjukkan semua muat turun", "Disemat pada bar alat", "Klik untuk membuka", "Lagi", "Sambungan dimatikan", "Urus sambungan", "Matikan", "Hidupkan", "Tetapan sambungan",
-"Tiada internet — akan sambung sendiri"
+"Tiada internet — akan sambung sendiri",
+"Mencari laluan terpantas…", "terus", "melalui VPN"
 ]);

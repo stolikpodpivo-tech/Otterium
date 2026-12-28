@@ -38,5 +38,6 @@ OT_I18N.lang('sq_al', [
 "KB", "MB", "GB", "Shkarkimet", "Ende nuk ka shkarkime", "Shkarkimi dështoi", "U anulua", "Në pauzë", "Anulo", "Vazhdo", "Shfaq në dosje", "Hiqe nga lista", "Hap skedarin", "Kopjo lidhjen e skedarit", "Shkarko përsëri", "Pastro listën", "Kërko “{0}”", "Përkthe përzgjedhjen", "Hap në skedë në sfond", "Kërko imazhin me Google", "Kërko imazhin me Yandex", "Mënyra e leximit", "Përkthe faqen",
 "B",
 "s", "nga", "Përfundoi", "Shfaq të gjitha shkarkimet", "E fiksuar në shiritin e veglave", "Kliko për ta hapur", "Më shumë", "Shtesa është e çaktivizuar", "Menaxho shtesat", "Çaktivizo", "Aktivizo", "Cilësimet e shtesës",
-"Pa internet — do të vazhdojë vetë"
+"Pa internet — do të vazhdojë vetë",
+"Po kërkoj rrugën më të shpejtë…", "drejtpërdrejt", "përmes VPN"
 ]);

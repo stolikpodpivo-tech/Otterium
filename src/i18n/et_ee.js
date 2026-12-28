@@ -36,5 +36,6 @@ OT_I18N.lang('et_ee', [
 "kB", "MB", "GB", "Allalaadimised", "Allalaadimisi veel pole", "Allalaadimine nurjus", "Tühistatud", "Peatatud", "Tühista", "Jätka", "Näita kaustas", "Eemalda loendist", "Ava fail", "Kopeeri faili link", "Laadi uuesti alla", "Tühjenda loend", "Otsi „{0}”", "Tõlgi valik", "Ava taustal vahelehel", "Otsi pilti Google'is", "Otsi pilti Yandexis", "Lugemisvaade", "Tõlgi leht",
 "B",
 "s", "/", "Lõpetatud", "Näita kõiki allalaadimisi", "Kinnitatud tööriistaribale", "Klõpsa avamiseks", "Veel", "Laiendus on välja lülitatud", "Halda laiendusi", "Lülita välja", "Lülita sisse", "Laienduse sätted",
-"Internet puudub — jätkub ise"
+"Internet puudub — jätkub ise",
+"Otsin kiireimat teed…", "otse", "VPN-i kaudu"
 ]);

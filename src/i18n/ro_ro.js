@@ -36,5 +36,6 @@ OT_I18N.lang('ro_ro', [
 "KB", "MB", "GB", "Descărcări", "Încă nu există descărcări", "Descărcarea a eșuat", "Anulată", "Întreruptă", "Anulează", "Reia", "Afișează în dosar", "Elimină din listă", "Deschide fișierul", "Copiază linkul fișierului", "Descarcă din nou", "Golește lista", "Caută „{0}”", "Tradu selecția", "Deschide într-o filă în fundal", "Caută imaginea cu Google", "Caută imaginea cu Yandex", "Mod de citire", "Tradu pagina",
 "B",
 "s", "din", "Finalizată", "Afișează toate descărcările", "Fixată în bara de instrumente", "Clic pentru a deschide", "Mai mult", "Extensia este dezactivată", "Gestionează extensiile", "Dezactivează", "Activează", "Setările extensiei",
-"Fără internet — va continua singur"
+"Fără internet — va continua singur",
+"Caut cea mai rapidă cale…", "direct", "prin VPN"
 ]);

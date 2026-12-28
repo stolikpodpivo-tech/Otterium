@@ -38,5 +38,6 @@ OT_I18N.lang('af_za', [
 "KB", "MB", "GB", "Aflaaie", "Nog geen aflaaie nie", "Aflaai het misluk", "Gekanselleer", "Onderbreek", "Kanselleer", "Hervat", "Wys in vouer", "Verwyder van lys", "Maak lêer oop", "Kopieer lêerskakel", "Laai weer af", "Maak lys skoon", "Soek na “{0}”", "Vertaal keuse", "Maak oop in agtergrondoortjie", "Soek prent met Google", "Soek prent met Yandex", "Leesaansig", "Vertaal bladsy",
 "B",
 "s", "van", "Voltooi", "Wys alle aflaaie", "Op nutsbalk vasgespeld", "Klik om oop te maak", "Meer", "Uitbreiding is afgeskakel", "Bestuur uitbreidings", "Skakel af", "Skakel aan", "Uitbreidinginstellings",
-"Geen internet nie — gaan vanself voort"
+"Geen internet nie — gaan vanself voort",
+"Soek die vinnigste roete…", "direk", "via VPN"
 ]);

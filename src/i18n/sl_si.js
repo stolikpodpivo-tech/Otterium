@@ -36,5 +36,6 @@ OT_I18N.lang('sl_si', [
 "KB", "MB", "GB", "Prenosi", "Ni še prenosov", "Prenos ni uspel", "Preklicano", "Začasno ustavljeno", "Prekliči", "Nadaljuj", "Pokaži v mapi", "Odstrani s seznama", "Odpri datoteko", "Kopiraj povezavo do datoteke", "Prenesi znova", "Počisti seznam", "Išči »{0}«", "Prevedi izbor", "Odpri v zavihku v ozadju", "Išči sliko z Googlom", "Išči sliko z Yandexom", "Bralni pogled", "Prevedi stran",
 "B",
 "s", "od", "Končano", "Pokaži vse prenose", "Pripeto v orodno vrstico", "Kliknite za odpiranje", "Več", "Razširitev je izklopljena", "Upravljanje razširitev", "Izklopi", "Vklopi", "Nastavitve razširitve",
-"Ni interneta — nadaljevalo se bo samo"
+"Ni interneta — nadaljevalo se bo samo",
+"Iščem najhitrejšo pot…", "neposredno", "prek VPN"
 ]);

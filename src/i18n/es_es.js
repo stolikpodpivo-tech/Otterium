@@ -36,5 +36,6 @@ OT_I18N.lang('es_es', [
 "KB", "MB", "GB", "Descargas", "Aún no hay descargas", "Error en la descarga", "Cancelada", "En pausa", "Cancelar", "Reanudar", "Mostrar en la carpeta", "Quitar de la lista", "Abrir archivo", "Copiar enlace de descarga", "Descargar de nuevo", "Vaciar lista", "Buscar «{0}»", "Traducir selección", "Abrir en pestaña de fondo", "Buscar imagen con Google", "Buscar imagen con Yandex", "Modo lectura", "Traducir página",
 "B",
 "s", "de", "Completada", "Mostrar todas las descargas", "Fijada en la barra", "Haz clic para abrir", "Más", "La extensión está desactivada", "Administrar extensiones", "Desactivar", "Activar", "Ajustes de la extensión",
-"Sin internet — continuará solo"
+"Sin internet — continuará solo",
+"Buscando la ruta más rápida…", "directo", "por VPN"
 ]);

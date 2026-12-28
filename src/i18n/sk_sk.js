@@ -36,5 +36,6 @@ OT_I18N.lang('sk_sk', [
 "kB", "MB", "GB", "Stiahnuté súbory", "Zatiaľ žiadne sťahovania", "Sťahovanie zlyhalo", "Zrušené", "Pozastavené", "Zrušiť", "Pokračovať", "Zobraziť v priečinku", "Odstrániť zo zoznamu", "Otvoriť súbor", "Kopírovať odkaz na súbor", "Stiahnuť znova", "Vymazať zoznam", "Hľadať „{0}“", "Preložiť výber", "Otvoriť na karte na pozadí", "Hľadať obrázkom v Google", "Hľadať obrázkom v Yandexe", "Režim čítania", "Preložiť stránku",
 "B",
 "s", "z", "Dokončené", "Zobraziť všetky sťahovania", "Pripnuté na lištu", "Kliknutím otvoríte", "Viac", "Rozšírenie je vypnuté", "Spravovať rozšírenia", "Vypnúť", "Zapnúť", "Nastavenia rozšírenia",
-"Bez internetu — pokračuje samo"
+"Bez internetu — pokračuje samo",
+"Hľadám najrýchlejšiu cestu…", "priamo", "cez VPN"
 ]);

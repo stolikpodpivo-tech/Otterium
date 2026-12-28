@@ -38,5 +38,6 @@ OT_I18N.lang('mt_mt', [
 "KB", "MB", "GB", "Downloads", "Għad m'hemmx downloads", "Id-download falla", "Ikkanċellat", "Imwaqqaf", "Ikkanċella", "Kompli", "Uri fil-folder", "Neħħi mil-lista", "Iftaħ il-fajl", "Ikkopja l-link tal-fajl", "Erġa' niżżel", "Battal il-lista", "Fittex “{0}”", "Ittraduċi l-għażla", "Iftaħ f'tab fl-isfond", "Fittex l-immaġni fuq Google", "Fittex l-immaġni fuq Yandex", "Mod tal-qari", "Ittraduċi l-paġna",
 "B",
 "s", "minn", "Lest", "Uri d-downloads kollha", "Imwaħħla mal-toolbar", "Ikklikkja biex tiftaħ", "Aktar", "L-estensjoni hija mitfija", "Immaniġġja l-estensjonijiet", "Itfi", "Ixgħel", "Settings tal-estensjoni",
-"M'hemmx internet — se jkompli waħdu"
+"M'hemmx internet — se jkompli waħdu",
+"Qed infittex l-iktar triq mgħaġġla…", "dirett", "permezz ta' VPN"
 ]);

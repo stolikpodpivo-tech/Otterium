@@ -36,5 +36,6 @@ OT_I18N.lang('de_de', [
 "KB", "MB", "GB", "Downloads", "Noch keine Downloads", "Download fehlgeschlagen", "Abgebrochen", "Pausiert", "Abbrechen", "Fortsetzen", "Im Ordner anzeigen", "Aus der Liste entfernen", "Datei öffnen", "Download-Link kopieren", "Erneut herunterladen", "Liste leeren", "Nach „{0}“ suchen", "Auswahl übersetzen", "In Hintergrund-Tab öffnen", "Bild mit Google suchen", "Bild mit Yandex suchen", "Leseansicht", "Seite übersetzen",
 "B",
 "s", "von", "Abgeschlossen", "Alle Downloads anzeigen", "An Symbolleiste angeheftet", "Zum Öffnen klicken", "Mehr", "Erweiterung ist deaktiviert", "Erweiterungen verwalten", "Deaktivieren", "Aktivieren", "Erweiterungseinstellungen",
-"Kein Internet — geht von selbst weiter"
+"Kein Internet — geht von selbst weiter",
+"Suche den schnellsten Weg…", "direkt", "über VPN"
 ]);

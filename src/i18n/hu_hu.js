@@ -36,5 +36,6 @@ OT_I18N.lang('hu_hu', [
 "KB", "MB", "GB", "Letöltések", "Még nincs letöltés", "A letöltés sikertelen", "Megszakítva", "Szüneteltetve", "Mégse", "Folytatás", "Megjelenítés a mappában", "Eltávolítás a listából", "Fájl megnyitása", "Letöltési hivatkozás másolása", "Letöltés újra", "Lista törlése", "Keresés: „{0}”", "Kijelölés fordítása", "Megnyitás háttérlapon", "Képkeresés a Google-lel", "Képkeresés a Yandexszel", "Olvasó nézet", "Oldal fordítása",
 "B",
 "mp", "/", "Befejezve", "Összes letöltés megjelenítése", "Rögzítve az eszköztáron", "Kattintson a megnyitáshoz", "Továbbiak", "A bővítmény ki van kapcsolva", "Bővítmények kezelése", "Kikapcsolás", "Bekapcsolás", "Bővítmény beállításai",
-"Nincs internet — magától folytatódik"
+"Nincs internet — magától folytatódik",
+"A leggyorsabb út keresése…", "közvetlenül", "VPN-en át"
 ]);

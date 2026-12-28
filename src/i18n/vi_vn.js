@@ -38,5 +38,6 @@ OT_I18N.lang('vi_vn', [
 "KB", "MB", "GB", "Tải xuống", "Chưa có tải xuống nào", "Tải xuống thất bại", "Đã hủy", "Đã tạm dừng", "Hủy", "Tiếp tục", "Hiện trong thư mục", "Xóa khỏi danh sách", "Mở tệp", "Sao chép liên kết tệp", "Tải lại", "Xóa danh sách", "Tìm “{0}”", "Dịch phần đã chọn", "Mở trong thẻ nền", "Tìm bằng hình ảnh trên Google", "Tìm bằng hình ảnh trên Yandex", "Chế độ đọc", "Dịch trang",
 "B",
 "giây", "/", "Đã hoàn tất", "Hiện tất cả tải xuống", "Đã ghim vào thanh công cụ", "Nhấn để mở", "Thêm", "Tiện ích đang tắt", "Quản lý tiện ích", "Tắt", "Bật", "Cài đặt tiện ích",
-"Không có mạng — sẽ tự tiếp tục"
+"Không có mạng — sẽ tự tiếp tục",
+"Đang tìm đường nhanh nhất…", "trực tiếp", "qua VPN"
 ]);

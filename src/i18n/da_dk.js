@@ -36,5 +36,6 @@ OT_I18N.lang('da_dk', [
 "kB", "MB", "GB", "Overførsler", "Ingen overførsler endnu", "Overførslen mislykkedes", "Annulleret", "Sat på pause", "Annuller", "Genoptag", "Vis i mappe", "Fjern fra listen", "Åbn fil", "Kopiér link til filen", "Hent igen", "Ryd listen", "Søg efter “{0}”", "Oversæt markering", "Åbn i baggrundsfane", "Søg billede med Google", "Søg billede med Yandex", "Læsevisning", "Oversæt siden",
 "B",
 "s", "af", "Fuldført", "Vis alle overførsler", "Fastgjort til værktøjslinjen", "Klik for at åbne", "Mere", "Udvidelsen er slået fra", "Administrer udvidelser", "Slå fra", "Slå til", "Udvidelsens indstillinger",
-"Intet internet — fortsætter af sig selv"
+"Intet internet — fortsætter af sig selv",
+"Finder den hurtigste vej…", "direkte", "via VPN"
 ]);

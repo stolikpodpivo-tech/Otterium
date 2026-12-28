@@ -38,5 +38,6 @@ OT_I18N.lang('ca_es', [
 "kB", "MB", "GB", "Baixades", "Encara no hi ha baixades", "La baixada ha fallat", "Cancel·lada", "En pausa", "Cancel·la", "Reprèn", "Mostra a la carpeta", "Treu de la llista", "Obre el fitxer", "Copia l'enllaç del fitxer", "Torna a baixar", "Buida la llista", "Cerca «{0}»", "Tradueix la selecció", "Obre en una pestanya en segon pla", "Cerca la imatge a Google", "Cerca la imatge a Yandex", "Mode de lectura", "Tradueix la pàgina",
 "B",
 "s", "de", "Completada", "Mostra totes les baixades", "Fixada a la barra d'eines", "Fes clic per obrir", "Més", "L'extensió està desactivada", "Gestiona les extensions", "Desactiva", "Activa", "Configuració de l'extensió",
-"Sense internet — continuarà sol"
+"Sense internet — continuarà sol",
+"Cercant el camí més ràpid…", "directe", "per VPN"
 ]);

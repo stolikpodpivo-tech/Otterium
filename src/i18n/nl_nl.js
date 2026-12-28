@@ -36,5 +36,6 @@ OT_I18N.lang('nl_nl', [
 "kB", "MB", "GB", "Downloads", "Nog geen downloads", "Download mislukt", "Geannuleerd", "Gepauzeerd", "Annuleren", "Hervatten", "Tonen in map", "Uit lijst verwijderen", "Bestand openen", "Downloadlink kopiëren", "Opnieuw downloaden", "Lijst wissen", "Zoeken naar ‘{0}’", "Selectie vertalen", "Openen in tabblad op achtergrond", "Afbeelding zoeken met Google", "Afbeelding zoeken met Yandex", "Leesweergave", "Pagina vertalen",
 "B",
 "s", "van", "Voltooid", "Alle downloads tonen", "Vastgezet op werkbalk", "Klik om te openen", "Meer", "Extensie is uitgeschakeld", "Extensies beheren", "Uitschakelen", "Inschakelen", "Extensie-instellingen",
-"Geen internet — gaat vanzelf verder"
+"Geen internet — gaat vanzelf verder",
+"Snelste route zoeken…", "direct", "via VPN"
 ]);

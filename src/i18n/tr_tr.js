@@ -36,5 +36,6 @@ OT_I18N.lang('tr_tr', [
 "KB", "MB", "GB", "İndirilenler", "Henüz indirme yok", "İndirme başarısız", "İptal edildi", "Duraklatıldı", "İptal", "Devam et", "Klasörde göster", "Listeden kaldır", "Dosyayı aç", "Dosya bağlantısını kopyala", "Yeniden indir", "Listeyi temizle", "“{0}” için ara", "Seçimi çevir", "Arka plan sekmesinde aç", "Görseli Google'da ara", "Görseli Yandex'te ara", "Okuma modu", "Sayfayı çevir",
 "B",
 "sn", "/", "Tamamlandı", "Tüm indirmeleri göster", "Araç çubuğuna sabitlendi", "Açmak için tıklayın", "Diğer", "Uzantı kapalı", "Uzantıları yönet", "Kapat", "Aç", "Uzantı ayarları",
-"İnternet yok — kendiliğinden devam edecek"
+"İnternet yok — kendiliğinden devam edecek",
+"En hızlı yol aranıyor…", "doğrudan", "VPN üzerinden"
 ]);

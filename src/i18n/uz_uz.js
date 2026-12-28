@@ -38,5 +38,6 @@ OT_I18N.lang('uz_uz', [
 "KB", "MB", "GB", "Yuklanmalar", "Hali yuklanma yo'q", "Yuklab bo'lmadi", "Bekor qilindi", "Pauzada", "Bekor qilish", "Davom etish", "Jildda ko'rsatish", "Ro'yxatdan olib tashlash", "Faylni ochish", "Fayl havolasini nusxalash", "Qayta yuklab olish", "Ro'yxatni tozalash", "«{0}» qidirish", "Belgilanganni tarjima qilish", "Fon varag'ida ochish", "Rasmni Google'da qidirish", "Rasmni Yandex'da qidirish", "O'qish rejimi", "Sahifani tarjima qilish",
 "B",
 "s", "/", "Tugallandi", "Barcha yuklanmalarni ko'rsatish", "Panelga qadalgan", "Ochish uchun bosing", "Yana", "Kengaytma o'chirilgan", "Kengaytmalarni boshqarish", "O'chirish", "Yoqish", "Kengaytma sozlamalari",
-"Internet yo'q — o'zi davom etadi"
+"Internet yo'q — o'zi davom etadi",
+"Eng tez yo'l qidirilmoqda…", "to'g'ridan-to'g'ri", "VPN orqali"
 ]);

@@ -36,5 +36,6 @@ OT_I18N.lang('fr_fr', [
 "Ko", "Mo", "Go", "Téléchargements", "Aucun téléchargement", "Échec du téléchargement", "Annulé", "En pause", "Annuler", "Reprendre", "Afficher dans le dossier", "Retirer de la liste", "Ouvrir le fichier", "Copier le lien du fichier", "Télécharger à nouveau", "Vider la liste", "Rechercher « {0} »", "Traduire la sélection", "Ouvrir dans un onglet en arrière-plan", "Rechercher l'image avec Google", "Rechercher l'image avec Yandex", "Mode lecture", "Traduire la page",
 "o",
 "s", "sur", "Terminé", "Afficher tous les téléchargements", "Épinglée à la barre d'outils", "Cliquez pour ouvrir", "Plus", "L'extension est désactivée", "Gérer les extensions", "Désactiver", "Activer", "Paramètres de l'extension",
-"Pas d’internet — reprendra tout seul"
+"Pas d’internet — reprendra tout seul",
+"Recherche du chemin le plus rapide…", "en direct", "via VPN"
 ]);

@@ -38,5 +38,6 @@ OT_I18N.lang('lv_lv', [
 "KB", "MB", "GB", "Lejupielādes", "Lejupielāžu vēl nav", "Lejupielāde neizdevās", "Atcelts", "Pauzēts", "Atcelt", "Turpināt", "Rādīt mapē", "Noņemt no saraksta", "Atvērt failu", "Kopēt faila saiti", "Lejupielādēt vēlreiz", "Notīrīt sarakstu", "Meklēt “{0}”", "Tulkot atlasīto", "Atvērt fona cilnē", "Meklēt attēlu Google", "Meklēt attēlu Yandex", "Lasītāja skats", "Tulkot lapu",
 "B",
 "s", "no", "Pabeigta", "Rādīt visas lejupielādes", "Piesprausts rīkjoslai", "Noklikšķiniet, lai atvērtu", "Vairāk", "Paplašinājums ir izslēgts", "Pārvaldīt paplašinājumus", "Izslēgt", "Ieslēgt", "Paplašinājuma iestatījumi",
-"Nav interneta — turpināsies pats"
+"Nav interneta — turpināsies pats",
+"Meklēju ātrāko ceļu…", "tieši", "caur VPN"
 ]);

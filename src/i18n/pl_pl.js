@@ -36,5 +36,6 @@ OT_I18N.lang('pl_pl', [
 "KB", "MB", "GB", "Pobrane", "Brak pobranych plików", "Pobieranie nie powiodło się", "Anulowano", "Wstrzymano", "Anuluj", "Wznów", "Pokaż w folderze", "Usuń z listy", "Otwórz plik", "Kopiuj link do pliku", "Pobierz ponownie", "Wyczyść listę", "Szukaj „{0}”", "Przetłumacz zaznaczenie", "Otwórz w karcie w tle", "Szukaj obrazem w Google", "Szukaj obrazem w Yandex", "Tryb czytania", "Przetłumacz stronę",
 "B",
 "s", "z", "Ukończono", "Pokaż wszystkie pobrane", "Przypięte do paska", "Kliknij, aby otworzyć", "Więcej", "Rozszerzenie jest wyłączone", "Zarządzaj rozszerzeniami", "Wyłącz", "Włącz", "Ustawienia rozszerzenia",
-"Brak internetu — wznowię samo"
+"Brak internetu — wznowię samo",
+"Szukam najszybszej drogi…", "bezpośrednio", "przez VPN"
 ]);

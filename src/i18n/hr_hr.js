@@ -36,5 +36,6 @@ OT_I18N.lang('hr_hr', [
 "KB", "MB", "GB", "Preuzimanja", "Još nema preuzimanja", "Preuzimanje nije uspjelo", "Otkazano", "Pauzirano", "Odustani", "Nastavi", "Prikaži u mapi", "Ukloni s popisa", "Otvori datoteku", "Kopiraj poveznicu datoteke", "Preuzmi ponovno", "Očisti popis", "Traži „{0}”", "Prevedi odabrano", "Otvori u kartici u pozadini", "Traži sliku na Googleu", "Traži sliku na Yandexu", "Način čitanja", "Prevedi stranicu",
 "B",
 "s", "od", "Dovršeno", "Prikaži sva preuzimanja", "Prikvačeno na traku", "Kliknite za otvaranje", "Više", "Proširenje je isključeno", "Upravljanje proširenjima", "Isključi", "Uključi", "Postavke proširenja",
-"Nema interneta — nastavit će samo"
+"Nema interneta — nastavit će samo",
+"Tražim najbrži put…", "izravno", "preko VPN-a"
 ]);

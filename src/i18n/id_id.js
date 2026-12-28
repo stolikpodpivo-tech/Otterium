@@ -38,5 +38,6 @@ OT_I18N.lang('id_id', [
 "KB", "MB", "GB", "Unduhan", "Belum ada unduhan", "Unduhan gagal", "Dibatalkan", "Dijeda", "Batal", "Lanjutkan", "Tampilkan di folder", "Hapus dari daftar", "Buka file", "Salin tautan file", "Unduh lagi", "Bersihkan daftar", "Cari “{0}”", "Terjemahkan pilihan", "Buka di tab latar belakang", "Cari gambar di Google", "Cari gambar di Yandex", "Mode baca", "Terjemahkan halaman",
 "B",
 "dtk", "dari", "Selesai", "Tampilkan semua unduhan", "Disematkan ke bilah alat", "Klik untuk membuka", "Lainnya", "Ekstensi dinonaktifkan", "Kelola ekstensi", "Nonaktifkan", "Aktifkan", "Setelan ekstensi",
-"Tidak ada internet — akan lanjut sendiri"
+"Tidak ada internet — akan lanjut sendiri",
+"Mencari jalur tercepat…", "langsung", "lewat VPN"
 ]);
