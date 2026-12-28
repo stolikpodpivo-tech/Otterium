@@ -3343,6 +3343,10 @@
     $('#btn-dl').onclick = () => openDownloadsMenu();
     // Widths of tabs come back to normal when the mouse leaves the strip.
     dom.tabs.addEventListener('pointerleave', () => { if (lockedTabW) { lockedTabW = 0; renderTabs(); } });
+    // The mouse can leave the window without passing over the strip's edge.
+    const unlockTabs = () => { if (lockedTabW) { lockedTabW = 0; renderTabs(); } };
+    document.documentElement.addEventListener('mouseleave', unlockTabs);
+    window.addEventListener('blur', unlockTabs);
     // Right click on the empty strip or "+": recently closed tabs.
     dom.tabs.addEventListener('contextmenu', (e) => { if (!e.target.closest('.tab')) { e.preventDefault(); closedTabsMenu(e.clientX, e.clientY); } });
     $('#btn-new-tab') && ($('#btn-new-tab').oncontextmenu = (e) => { e.preventDefault(); closedTabsMenu(e.clientX, e.clientY); });
