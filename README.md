@@ -8,6 +8,7 @@
 [![Загрузки](https://img.shields.io/github/downloads/stolikpodpivo-tech/Otterium/total?label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BE%D0%BA&style=for-the-badge&color=ec4899)](https://github.com/stolikpodpivo-tech/Otterium/releases)
 [![Лицензия](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-6366f1?style=for-the-badge)](https://github.com/stolikpodpivo-tech/Otterium/blob/source/LICENSE)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/stolikpodpivo-tech/Otterium/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-deb%20%7C%20rpm%20%7C%20Arch%20%7C%20Void%20%7C%20AppImage-f59e0b?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/stolikpodpivo-tech/Otterium/releases/latest)
 
 ### Быстрый и приватный браузер на системном WebView2.<br>Без аккаунтов, без телеметрии, с выдрой. 🦦
 
@@ -23,7 +24,7 @@
 
 ## Что такое Otterium
 
-Otterium — браузер для Windows, который не ест память и ничего о тебе не собирает. Внутри — тот же движок, что в Microsoft Edge (WebView2, уже есть в Windows), поэтому сайты открываются как в Chrome, а сам браузер весит около 4 МБ. Ни аккаунтов, ни синхронизации, ни рекламы, ни телеметрии: история, закладки и пароли хранятся только на твоём компьютере.
+Otterium — браузер для Windows и Linux, который не ест память и ничего о тебе не собирает. На Windows внутри тот же движок, что в Microsoft Edge (WebView2, уже есть в системе), поэтому сайты открываются как в Chrome, а сам браузер весит около 4 МБ. На Linux он работает на системном WebKitGTK. Ни аккаунтов, ни синхронизации, ни рекламы, ни телеметрии: история, закладки и пароли хранятся только на твоём компьютере.
 
 Код открыт и распространяется по лицензии MIT — смотри ветку [`source`](https://github.com/stolikpodpivo-tech/Otterium/tree/source).
 
@@ -71,6 +72,7 @@ Otterium — браузер для Windows, который не ест памя�
 - Быстрый доступ на новой вкладке со значками сайтов.
 - Обучение с выдрой при первом запуске и «Что нового» после обновлений.
 - Автообновление: новая версия ставится в один клик.
+- Открывает страницы, PDF и картинки (`.html`, `.pdf`, `.svg`, `.webp`, `.avif` и другие) прямо из проводника, Otterium можно выбрать для них в «Приложениях по умолчанию».
 
 ## 📸 Скриншоты
 
@@ -84,6 +86,8 @@ Otterium — браузер для Windows, который не ест памя�
 
 ## 📥 Установка
 
+### Windows
+
 1. Скачай `Otterium_x.y.z_x64-setup.exe` со страницы **[Releases](https://github.com/stolikpodpivo-tech/Otterium/releases/latest)**.
 2. Запусти установщик — права администратора не нужны.
 3. Готово. Выдра покажет, что где.
@@ -91,6 +95,20 @@ Otterium — браузер для Windows, который не ест памя�
 > Нужна Windows 10 или 11 (x64). WebView2 в Windows 11 уже есть; если его нет, установщик поставит его сам.
 
 Дальше браузер обновляется сам: когда выходит новая версия, он предложит её поставить.
+
+### Linux
+
+Скачай пакет для своей системы со страницы **[Releases](https://github.com/stolikpodpivo-tech/Otterium/releases/latest)** и поставь его:
+
+| Файл | Системы | Как поставить |
+| --- | --- | --- |
+| `.deb` | Debian, Ubuntu, Linux Mint, Pop!_OS | `sudo apt install ./Otterium_*_amd64.deb` |
+| `.rpm` | Fedora, RHEL, openSUSE, Alt Linux | `sudo dnf install ./Otterium-*.x86_64.rpm` (или `sudo zypper install`) |
+| `.pkg.tar.zst` | Arch Linux, Manjaro, EndeavourOS | `sudo pacman -U Otterium_*_x86_64.pkg.tar.zst` |
+| `.xbps` | Void Linux | `xbps-rindex -a *.xbps && sudo xbps-install -R $PWD otterium` |
+| `.AppImage` | Любой Linux, в том числе Solus | `chmod +x Otterium_*.AppImage && ./Otterium_*.AppImage` |
+
+> На Linux браузер работает на движке WebKitGTK. Пока там нет расширений Chrome и менеджера паролей, остальное как на Windows.
 
 ## 🛠️ Сборка из исходников
 
@@ -107,6 +125,8 @@ cargo tauri build --bundles nsis
 ```
 
 Установщик появится в `src-tauri/target/release/bundle/nsis/`. Для быстрой проверки без установщика: `cargo tauri dev`.
+
+На Linux сначала поставь библиотеки (Ubuntu: `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev`), потом `cargo tauri build --bundles deb,rpm,appimage`.
 
 ## 🧩 Как устроено
 

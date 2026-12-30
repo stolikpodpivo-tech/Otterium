@@ -2,7 +2,7 @@
   'use strict';
 
   // Where the "Download" buttons point (GitHub Release).
-  const DOWNLOAD_URL = 'https://github.com/stolikpodpivo-tech/Otterium/releases/download/v0.1.30/Otterium_0.1.30_x64-setup.exe';
+  const DOWNLOAD_URL = 'https://github.com/stolikpodpivo-tech/Otterium/releases/download/v0.1.31/Otterium_0.1.31_x64-setup.exe';
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
