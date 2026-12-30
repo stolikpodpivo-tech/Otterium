@@ -4,6 +4,29 @@
 //! default: the user confirms it in Settings, which we open for them.
 
 pub const PROG_ID: &str = "OtteriumHTML";
+pub const PDF_PROG_ID: &str = "OtteriumPDF";
+
+/// File types Otterium offers to open (Settings → Default apps), like other
+/// browsers do. PDF has its own document type, the rest are web documents.
+pub const FILE_TYPES: [&str; 9] = [".avif", ".htm", ".html", ".pdf", ".shtml", ".svg", ".webp", ".xht", ".xhtml"];
+
+/// `file:///…` for a local file of one of [`FILE_TYPES`] that exists.
+pub fn local_file_url(raw: &str) -> Option<String> {
+    let raw = raw.trim().trim_matches('"');
+    let path = if raw.to_ascii_lowercase().starts_with("file:") {
+        url::Url::parse(raw).ok()?.to_file_path().ok()?
+    } else {
+        std::path::PathBuf::from(raw)
+    };
+    let ext = path.extension()?.to_string_lossy().to_ascii_lowercase();
+    if !FILE_TYPES.iter().any(|t| t[1..] == ext) || !path.is_file() {
+        return None;
+    }
+    let path = path.canonicalize().unwrap_or(path);
+    // canonicalize adds the \\?\ prefix on Windows; a file URL wants it gone.
+    let path = std::path::PathBuf::from(path.to_string_lossy().trim_start_matches(r"\\?\").to_string());
+    url::Url::from_file_path(&path).ok().map(|u| u.to_string())
+}
 pub const APP_KEY: &str = "Otterium";
 
 /// Links Otterium was started with; the first `init` opens them as tabs.
@@ -19,22 +42,27 @@ pub fn take_launch_urls() -> Vec<String> {
     LAUNCH_URLS.lock().map(|mut v| std::mem::take(&mut *v)).unwrap_or_default()
 }
 
-/// URLs and files passed on the command line (`otterium.exe "https://…"`).
-/// Only web addresses are taken: the browser never opens file: URLs.
+/// URLs and files passed on the command line (`otterium.exe "https://…"`,
+/// or a page, PDF or picture opened from Explorer). Other local files and
+/// other schemes are never opened.
 pub fn urls_from_args<I: IntoIterator<Item = String>>(args: I) -> Vec<String> {
     args.into_iter()
         .skip(1)
         .map(|a| a.trim().trim_matches('"').to_string())
-        .filter(|a| {
+        .filter_map(|a| {
             let l = a.to_ascii_lowercase();
-            l.starts_with("http://") || l.starts_with("https://")
+            if l.starts_with("http://") || l.starts_with("https://") {
+                Some(a)
+            } else {
+                local_file_url(&a)
+            }
         })
         .collect()
 }
 
 #[cfg(windows)]
 mod imp {
-    use super::{APP_KEY, PROG_ID};
+    use super::{APP_KEY, FILE_TYPES, PDF_PROG_ID, PROG_ID};
     use winreg::enums::{HKEY_CURRENT_USER, KEY_READ};
     use winreg::RegKey;
 
@@ -52,15 +80,17 @@ mod imp {
         let open = format!("\"{exe}\" \"%1\"");
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
 
-        // The document type links point at.
-        let cls = format!(r"Software\Classes\{PROG_ID}");
-        set(&hkcu, &cls, "", "Otterium HTML Document")?;
-        set(&hkcu, &cls, "FriendlyTypeName", "Otterium HTML Document")?;
-        set(&hkcu, &format!(r"{cls}\Application"), "ApplicationName", "Otterium")?;
-        set(&hkcu, &format!(r"{cls}\Application"), "ApplicationIcon", &icon)?;
-        set(&hkcu, &format!(r"{cls}\Application"), "ApplicationCompany", "Silentium")?;
-        set(&hkcu, &format!(r"{cls}\DefaultIcon"), "", &icon)?;
-        set(&hkcu, &format!(r"{cls}\shell\open\command"), "", &open)?;
+        // The document types links and files point at.
+        for (id, name) in [(PROG_ID, "Otterium HTML Document"), (PDF_PROG_ID, "Otterium PDF Document")] {
+            let cls = format!(r"Software\Classes\{id}");
+            set(&hkcu, &cls, "", name)?;
+            set(&hkcu, &cls, "FriendlyTypeName", name)?;
+            set(&hkcu, &format!(r"{cls}\Application"), "ApplicationName", "Otterium")?;
+            set(&hkcu, &format!(r"{cls}\Application"), "ApplicationIcon", &icon)?;
+            set(&hkcu, &format!(r"{cls}\Application"), "ApplicationCompany", "Silentium")?;
+            set(&hkcu, &format!(r"{cls}\DefaultIcon"), "", &icon)?;
+            set(&hkcu, &format!(r"{cls}\shell\open\command"), "", &open)?;
+        }
 
         // The browser entry shown in Default apps.
         let client = r"Software\Clients\StartMenuInternet\Otterium";
@@ -73,6 +103,12 @@ mod imp {
         set(&hkcu, &format!(r"{CAPS}\StartMenu"), "StartMenuInternet", APP_KEY)?;
         for scheme in ["http", "https"] {
             set(&hkcu, &format!(r"{CAPS}\URLAssociations"), scheme, PROG_ID)?;
+        }
+        for ext in FILE_TYPES {
+            let id = if ext == ".pdf" { PDF_PROG_ID } else { PROG_ID };
+            set(&hkcu, &format!(r"{CAPS}\FileAssociations"), ext, id)?;
+            // "Open with" lists Otterium for the type.
+            set(&hkcu, &format!(r"Software\Classes\{ext}\OpenWithProgids"), id, "")?;
         }
         set(&hkcu, r"Software\RegisteredApplications", APP_KEY, CAPS)?;
         Ok(())

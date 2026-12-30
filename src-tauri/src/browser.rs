@@ -95,7 +95,7 @@ fn err_state<T>(_: T) -> String {
 }
 
 fn is_web(url: &str) -> bool {
-    url.starts_with("http://") || url.starts_with("https://") || url.starts_with("chrome-extension://")
+    url.starts_with("http://") || url.starts_with("https://") || url.starts_with("chrome-extension://") || url.starts_with("file:///")
 }
 
 // ---------------------------------------------------------------------------
@@ -757,7 +757,7 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
             NewWindowResponse::Deny
         })
         .on_navigation(move |url| match url.scheme() {
-            "http" | "https" | "about" | "blob" | "data" | "chrome-extension" => true,
+            "http" | "https" | "about" | "blob" | "data" | "chrome-extension" | "file" => true,
             "mailto" | "tel" => {
                 let _ = open::that(url.as_str());
                 false
@@ -1115,10 +1115,14 @@ pub fn init(app: AppHandle) -> Result<InitPayload, String> {
 pub(crate) fn open_tab(app: &AppHandle, url: Option<String>, next_to_active: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     let target = match url {
-        Some(raw) if !raw.trim().is_empty() => {
-            let config = state.config.lock().map_err(err_state)?.clone();
-            Some(resolve_input(&raw, &config)?)
-        }
+        Some(raw) if !raw.trim().is_empty() => match crate::default_browser::local_file_url(&raw).filter(|_| raw.starts_with("file:///")) {
+            // A page, PDF or picture opened from Explorer.
+            Some(file) => Some(file),
+            None => {
+                let config = state.config.lock().map_err(err_state)?.clone();
+                Some(resolve_input(&raw, &config)?)
+            }
+        },
         _ => None,
     };
     let leaving_fullscreen = {
