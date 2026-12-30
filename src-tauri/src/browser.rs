@@ -718,6 +718,7 @@ fn exit_fullscreen(app: &AppHandle) {
 // ---------------------------------------------------------------------------
 
 fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, String> {
+    let _ = APP.set(app.clone());
     let parsed = url::Url::parse(url).map_err(|_| "Некорректный адрес".to_string())?;
     let window = app
         .get_window("main")
@@ -736,6 +737,7 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
         .initialization_script(MEDIA_SCRIPT)
         .on_new_window(move |url, features| {
             if !matches!(url.scheme(), "http" | "https") {
+                open_app_link(&url);
                 return NewWindowResponse::Deny;
             }
             // Sized popups (OAuth sign-in, payment windows) need `window.opener`,
@@ -758,11 +760,10 @@ fn create_tab_webview(app: &AppHandle, id: &str, url: &str) -> Result<Webview, S
         })
         .on_navigation(move |url| match url.scheme() {
             "http" | "https" | "about" | "blob" | "data" | "chrome-extension" | "file" => true,
-            "mailto" | "tel" => {
-                let _ = open::that(url.as_str());
+            _ => {
+                open_app_link(url);
                 false
             }
-            _ => false,
         })
         .on_page_load(move |_webview, payload| {
             handle_page_event(&load_app, &load_id, payload.event(), payload.url().as_str());
@@ -2021,6 +2022,7 @@ fn reposition_dock(app: &AppHandle) {
 #[tauri::command(async)]
 /// Returns the label of the view that shows the site.
 pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64, mobile: Option<bool>) -> Result<String, String> {
+    let _ = APP.set(app.clone());
     let mobile = mobile.unwrap_or(false);
     let z = ui_zoom();
     let (x, y, w, h) = (x * z, y * z, w * z, h * z);
@@ -2139,12 +2141,11 @@ pub fn open_dock(app: AppHandle, url: String, x: f64, y: f64, w: f64, h: f64, mo
         NewWindowResponse::Deny
     })
     .on_navigation(move |url| match url.scheme() {
-        "http" | "https" | "about" | "blob" | "data" | "chrome-extension" => true,
-        "mailto" | "tel" => {
-            let _ = open::that(url.as_str());
+        "http" | "https" | "about" | "blob" | "data" | "chrome-extension" | "file" => true,
+        _ => {
+            open_app_link(url);
             false
         }
-        _ => false,
     });
     let webview = window
         .add_child(builder, LogicalPosition::new(bx, by), LogicalSize::new(bw, bh))
@@ -2459,4 +2460,63 @@ fn with_downloads(builder: WebviewBuilder<tauri::Wry>, app: &AppHandle) -> Webvi
         }
         _ => true,
     })
+}
+
+/// Link schemes of apps a page may start (Telegram's "Start bot", Discord,
+/// Steam, Zoom and the like). Others (system tools, scripts) stay blocked.
+const APP_SCHEMES: [&str; 22] = [
+    "mailto", "tel", "tg", "discord", "steam", "spotify", "zoommtg", "zoomus", "slack", "skype", "msteams",
+    "whatsapp", "viber", "magnet", "roblox", "roblox-player", "com.epicgames.launcher", "battlenet",
+    "obsidian", "notion", "figma", "vk",
+];
+
+/// Whether some app on this computer opens `scheme:` links.
+#[cfg(windows)]
+fn has_handler(scheme: &str) -> bool {
+    use winreg::enums::HKEY_CLASSES_ROOT;
+    winreg::RegKey::predef(HKEY_CLASSES_ROOT)
+        .open_subkey(format!(r"{scheme}\shell\open\command"))
+        .is_ok()
+}
+
+#[cfg(not(windows))]
+fn has_handler(_scheme: &str) -> bool {
+    true
+}
+
+/// Telegram links without the app go to Telegram Web instead.
+fn telegram_web(url: &url::Url) -> Option<String> {
+    let q: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
+    let target = match url.host_str().unwrap_or(url.path().trim_start_matches('/')) {
+        "resolve" => q.get("domain").map(|d| format!("@{d}")),
+        "join" => q.get("invite").map(|i| format!("+{i}")),
+        _ => None,
+    };
+    Some(match target {
+        Some(t) => format!("https://web.telegram.org/k/#{t}"),
+        None => "https://web.telegram.org/k/".to_string(),
+    })
+}
+
+/// The app, for link handlers that only get a URL.
+static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+
+/// Opens an app link from a page in its app; Telegram falls back to the web.
+fn open_app_link(url: &url::Url) {
+    let scheme = url.scheme().to_ascii_lowercase();
+    if !APP_SCHEMES.contains(&scheme.as_str()) {
+        return;
+    }
+    if has_handler(&scheme) {
+        let _ = open::that_detached(url.as_str());
+        return;
+    }
+    if scheme == "tg" {
+        if let (Some(web), Some(app)) = (telegram_web(url), APP.get()) {
+            let app = app.clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let _ = open_tab(&app, Some(web), true);
+            });
+        }
+    }
 }

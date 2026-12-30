@@ -853,8 +853,13 @@ pub fn download_action(app: AppHandle, id: u64, action: String) -> Result<(), St
             let Some(j) = j else { return Ok(()) };
             let path = if Path::new(&j.path).exists() { j.path.clone() } else { j.part().to_string_lossy().to_string() };
             if Path::new(&path).exists() {
+                // Explorer reads `/select,"path"` itself: a path with spaces
+                // quoted as one whole argument opens Documents instead.
                 #[cfg(windows)]
-                let _ = std::process::Command::new("explorer").arg(format!("/select,{path}")).spawn();
+                {
+                    use std::os::windows::process::CommandExt;
+                    let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{path}\"")).spawn();
+                }
                 #[cfg(not(windows))]
                 let _ = open::that(Path::new(&path).parent().unwrap_or(Path::new(&path)));
             } else if let Some(dir) = Path::new(&j.path).parent() {
