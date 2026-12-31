@@ -33,6 +33,19 @@
   // ---- Download links ----
   $$('a[href^="download/"]').forEach((a) => { a.href = DOWNLOAD_URL; });
 
+  // ---- Linux package picker (without <dialog> the card just opens the release page) ----
+  const linuxDialog = $('#linux-dialog');
+  if (linuxDialog && linuxDialog.showModal) {
+    $('#dl-linux').addEventListener('click', (e) => { e.preventDefault(); linuxDialog.showModal(); });
+    $('.pk-close').addEventListener('click', () => linuxDialog.close());
+    // A click on the dimmed area lands on the dialog itself, outside its box.
+    linuxDialog.addEventListener('click', (e) => {
+      if (e.target !== linuxDialog) return;
+      const r = linuxDialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) linuxDialog.close();
+    });
+  }
+
   // ---- Theme ----
   const toggle = $('#theme-toggle');
   toggle.addEventListener('click', () => {
