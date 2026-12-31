@@ -399,3 +399,10 @@ h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.1; letter-spacing: -0.03e
 .wn-rel li { margin: 3px 0; }
 @keyframes wn-in { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 760px) { .header-actions .wn-link { display: inline-flex; } }
+
+/* Linux packages */
+.os-linux { flex-wrap: wrap; }
+.os-pkgs { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.os-pkgs a { display: flex; flex-direction: column; flex: 1 1 130px; padding: 9px 13px; border-radius: 11px; border: 1px solid var(--border); color: var(--text); font-size: 13px; transition: border-color 0.2s, background 0.2s; }
+.os-pkgs a:hover { border-color: var(--accent); background: rgba(168, 85, 247, 0.14); }
+.os-pkgs span { color: var(--text-3); font-size: 12px; }
